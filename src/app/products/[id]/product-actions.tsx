@@ -2,6 +2,7 @@
 
 import { MapPin } from "lucide-react";
 import { ShareActions, pillClass } from "@/components/share-actions";
+import { customerText, type CustomerLocale } from "@/lib/customer-locale";
 import { SaveButton } from "../saved-products";
 
 /**
@@ -16,12 +17,14 @@ export function ProductActions({
   shareTitle,
   hasMap,
   className,
+  locale = "th",
 }: {
   productId: string;
   productName: string;
   shareTitle: string;
   hasMap: boolean;
   className?: string;
+  locale?: CustomerLocale;
 }) {
   function showMap() {
     const root = document.getElementById("shop-map");
@@ -36,13 +39,14 @@ export function ProductActions({
     <ShareActions
       title={shareTitle}
       compact
+      locale={locale}
       className={className}
-      leading={<SaveButton productId={productId} productName={productName} pill transition />}
+      leading={<SaveButton productId={productId} productName={productName} pill transition locale={locale} />}
     >
       {hasMap ? (
         <button type="button" onClick={showMap} className={pillClass}>
           <MapPin className="size-5" aria-hidden="true" />
-          ดูตำแหน่งร้าน
+          {customerText(locale, "ดูตำแหน่งร้าน", "View shop location")}
         </button>
       ) : null}
     </ShareActions>

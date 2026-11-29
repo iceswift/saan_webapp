@@ -12,8 +12,9 @@ import { CardGrid, TwoColumn } from "@/components/page-layout";
 import { Rise } from "@/components/rise";
 import { buttonVariants } from "@/components/ui/button";
 import { EmptyState } from "@/components/visuals";
-import { AREAS, AREA_CODES, SHRINE_KINDS, SHRINE_KIND_CODES } from "@/lib/constants";
-import { formatBaht } from "@/lib/format";
+import { AREA_CODES, SHRINE_KIND_CODES } from "@/lib/constants";
+import { customerArea, customerMoney, customerShrineKind, customerText } from "@/lib/customer-locale";
+import { getCustomerLocale } from "@/server/customer-locale";
 import { isInThailand } from "@/lib/geo";
 import { cn } from "@/lib/utils";
 import { firstValue, pickCode } from "@/app/new/options";
@@ -22,13 +23,15 @@ import { listProducts } from "@/server/queries";
 import { BudgetForm } from "./budget-form";
 import { NearMe } from "./near-me";
 
-export const metadata: Metadata = { title: "เลือกดูศาล" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: customerText(await getCustomerLocale(), "เลือกดูศาล", "Browse shrines") };
+}
 
 const SORT_CODES = ["price_asc", "price_desc", "newest", "nearest"] as const;
-const SORT_OPTIONS: { value: Exclude<(typeof SORT_CODES)[number], "nearest">; label: string }[] = [
-  { value: "price_asc", label: "ราคาต่ำไปสูง" },
-  { value: "price_desc", label: "ราคาสูงไปต่ำ" },
-  { value: "newest", label: "มาใหม่" },
+const SORT_OPTIONS: { value: Exclude<(typeof SORT_CODES)[number], "nearest">; label: string; english: string }[] = [
+  { value: "price_asc", label: "ราคาต่ำไปสูง", english: "Price: low to high" },
+  { value: "price_desc", label: "ราคาสูงไปต่ำ", english: "Price: high to low" },
+  { value: "newest", label: "มาใหม่", english: "Newest" },
 ];
 
 /** ตัวเลือกงบสูงสุดในแผ่นตัวกรอง (ค่าอื่นที่มากับ URL ยังใช้ได้ เพียงไม่มีปุ่มเลือก) */
@@ -134,7 +137,9 @@ function SheetGroup({
 }
 
 export default async function BrowsePage({ searchParams }: PageProps<"/browse">) {
-  const sp = await searchParams;
+  const [sp, locale] = await Promise.all([searchParams, getCustomerLocale()]);
+  const text = (thai: string, english: string) => customerText(locale, thai, english);
+  const under = (amount: number) => text(`ไม่เกิน ${customerMoney(locale, amount)}`, `Up to ${customerMoney(locale, amount)}`);
   const q = firstValue(sp.q)?.trim().slice(0, 100) || undefined;
   const kind = pickCode(firstValue(sp.kind), SHRINE_KIND_CODES);
   const area = pickCode(firstValue(sp.area), AREA_CODES);
@@ -155,33 +160,33 @@ export default async function BrowsePage({ searchParams }: PageProps<"/browse">)
   const hasFilter = Boolean(q || kind || area || max || near);
 
   const kindOptions: FilterOption[] = [
-    { label: "ทั้งหมด", href: browseHref({ ...filters, kind: undefined }), active: kind === undefined },
+    { label: text("ทั้งหมด", "All types"), href: browseHref({ ...filters, kind: undefined }), active: kind === undefined },
     ...SHRINE_KIND_CODES.map((code) => ({
-      label: SHRINE_KINDS[code],
+      label: customerShrineKind(locale, code),
       href: browseHref({ ...filters, kind: code }),
       active: kind === code,
     })),
   ];
   const areaOptions: FilterOption[] = [
-    { label: "ทุกพื้นที่", href: browseHref({ ...filters, area: undefined }), active: area === undefined },
+    { label: text("ทุกพื้นที่", "All areas"), href: browseHref({ ...filters, area: undefined }), active: area === undefined },
     ...AREA_CODES.map((code) => ({
-      label: AREAS[code],
+      label: customerArea(locale, code),
       href: browseHref({ ...filters, area: code }),
       active: area === code,
     })),
   ];
   const sortOptions: FilterOption[] = (
-    near ? [{ value: "nearest" as const, label: "ใกล้สุด" }, ...SORT_OPTIONS] : SORT_OPTIONS
+    near ? [{ value: "nearest" as const, label: "ใกล้สุด", english: "Nearest" }, ...SORT_OPTIONS] : SORT_OPTIONS
   ).map((option) => ({
-    label: option.label,
+    label: text(option.label, option.english),
     href: browseHref({ ...filters, sort: option.value }),
     active: activeSort === option.value,
   }));
 
   const maxOptions: FilterOption[] = [
-    { label: "ทุกราคา", href: browseHref({ ...filters, max: undefined }), active: max === undefined },
+    { label: text("ทุกราคา", "Any price"), href: browseHref({ ...filters, max: undefined }), active: max === undefined },
     ...MAX_OPTIONS.map((value) => ({
-      label: `ไม่เกิน ${formatBaht(value)}`,
+      label: under(value),
       href: browseHref({ ...filters, max: value }),
       active: max === value,
     })),
@@ -192,15 +197,15 @@ export default async function BrowsePage({ searchParams }: PageProps<"/browse">)
   // ตัวกรองที่ใช้อยู่ (แสดงเป็นป้ายที่กดเอาออกได้ เฉพาะเดสก์ท็อป)
   const activeFilters: { label: string; href: string }[] = [
     ...(q ? [{ label: `“${q}”`, href: browseHref({ ...filters, q: undefined }) }] : []),
-    ...(kind ? [{ label: SHRINE_KINDS[kind], href: browseHref({ ...filters, kind: undefined }) }] : []),
-    ...(area ? [{ label: AREAS[area], href: browseHref({ ...filters, area: undefined }) }] : []),
+    ...(kind ? [{ label: customerShrineKind(locale, kind), href: browseHref({ ...filters, kind: undefined }) }] : []),
+    ...(area ? [{ label: customerArea(locale, area), href: browseHref({ ...filters, area: undefined }) }] : []),
     ...(max
-      ? [{ label: `ไม่เกิน ${formatBaht(max)}`, href: browseHref({ ...filters, max: undefined }) }]
+      ? [{ label: under(max), href: browseHref({ ...filters, max: undefined }) }]
       : []),
     ...(near
       ? [
           {
-            label: "ใกล้ฉัน",
+            label: text("ใกล้ฉัน", "Near me"),
             href: browseHref({
               ...filters,
               near: undefined,
@@ -213,7 +218,13 @@ export default async function BrowsePage({ searchParams }: PageProps<"/browse">)
 
   return (
     <AppShell nav width="full">
-      <PageHeader title="เลือกดูศาล" action={<LinkButton href="/shops" variant="outline" size="xl">แผนที่ร้าน</LinkButton>} />
+      <PageHeader
+        title={text("เลือกดูศาล", "Browse shrines")}
+        action={<LinkButton href="/shops" variant="outline" size="xl">{text("แผนที่ร้าน", "Shop map")}</LinkButton>}
+      />
+      <div className="mb-5">
+        <LinkButton href="/request/new" variant="outline" size="xl">{text("ขอใบเสนอราคา", "Request a quote")}</LinkButton>
+      </div>
 
       <TwoColumn
         side="left"
@@ -224,21 +235,21 @@ export default async function BrowsePage({ searchParams }: PageProps<"/browse">)
             <Rise>
               {/* มือถือ: แตะช่องนี้แล้วเปิดแผ่นค้นหาเต็มความสูง (ค้นหาล่าสุด คำแนะนำสด Enter ไป /browse?q= คงตัวกรอง) เดสก์ท็อปใช้ช่องในส่วนหัว */}
               <div className="lg:hidden">
-                <MobileSearch variant="field" placeholder="ค้นหาศาล เช่น ศาลพระภูมิ" defaultQuery={q ?? ""} />
+                <MobileSearch variant="field" placeholder={text("ค้นหาศาล เช่น ศาลพระภูมิ", "Search shrines, e.g. Phra Phum")} defaultQuery={q ?? ""} />
               </div>
             </Rise>
 
             <Rise i={1}>
               {/* มือถือ: แถวเดียว = ปุ่มตัวกรอง (เปิดแผ่น พื้นที่ งบ เรียงตาม) + ชิปประเภทศาล */}
-              <ChipRow label="ประเภทศาล" className="lg:hidden">
+              <ChipRow label={text("ประเภทศาล", "Shrine type")} className="lg:hidden">
                 <BottomSheet
-                  title="ตัวกรอง"
+                  title={text("ตัวกรอง", "Filters")}
                   stagger
                   triggerClassName={chipClass(sheetCount > 0)}
                   trigger={
                     <>
                       <SlidersHorizontal className="size-4" aria-hidden="true" />
-                      ตัวกรอง
+                      {text("ตัวกรอง", "Filters")}
                       {sheetCount > 0 ? (
                         <span className="numeric flex size-5 items-center justify-center rounded-full bg-primary-foreground text-sm text-primary">
                           {sheetCount}
@@ -248,22 +259,22 @@ export default async function BrowsePage({ searchParams }: PageProps<"/browse">)
                   }
                 >
                   <div style={{ "--i": 0 } as React.CSSProperties}>
-                    <p className="mb-2 text-base font-medium">ตำแหน่ง</p>
-                    <div role="group" aria-label="ตำแหน่ง" className="flex flex-wrap gap-2">
+                    <p className="mb-2 text-base font-medium">{text("ตำแหน่ง", "Location")}</p>
+                    <div role="group" aria-label={text("ตำแหน่ง", "Location")} className="flex flex-wrap gap-2">
                       <NearMe active={Boolean(near)} />
                     </div>
                   </div>
-                  <SheetGroup label="พื้นที่" options={areaOptions} index={1} />
-                  <SheetGroup label="ราคาเฉพาะตัวศาล" options={maxOptions} index={2} />
+                  <SheetGroup label={text("พื้นที่", "Area")} options={areaOptions} index={1} />
+                  <SheetGroup label={text("ราคาเฉพาะตัวศาล", "Shrine price")} options={maxOptions} index={2} />
                   <BudgetForm query={browseQuery} current={max} id="budget-phone" />
-                  <SheetGroup label="เรียงตาม" options={sortOptions} index={3} />
+                  <SheetGroup label={text("เรียงตาม", "Sort by")} options={sortOptions} index={3} />
                   <div style={{ "--i": 4 } as React.CSSProperties} className="flex flex-col gap-2">
                     <BottomSheetClose className={cn(buttonVariants({ variant: "default", size: "xl" }), "w-full")}>
-                      ดูผลลัพธ์ {products.length} รายการ
+                      {text(`ดูผลลัพธ์ ${products.length} รายการ`, `Show ${products.length} results`)}
                     </BottomSheetClose>
                     {hasFilter ? (
                       <LinkButton href="/browse" variant="ghost" className="w-full">
-                        ล้างตัวกรองทั้งหมด
+                        {text("ล้างตัวกรองทั้งหมด", "Clear all filters")}
                       </LinkButton>
                     ) : null}
                   </div>
@@ -277,21 +288,21 @@ export default async function BrowsePage({ searchParams }: PageProps<"/browse">)
 
               {/* เดสก์ท็อป: แผงตัวกรองด้านซ้ายเหมือนเดิม */}
               <div className="hidden lg:block">
-                <h2 className="mb-5 font-display text-xl font-medium">ตัวกรอง</h2>
-                <FilterGroup label="ประเภทศาล" options={kindOptions} />
+                <h2 className="mb-5 font-display text-xl font-medium">{text("ตัวกรอง", "Filters")}</h2>
+                <FilterGroup label={text("ประเภทศาล", "Shrine type")} options={kindOptions} />
                 <FilterGroup
-                  label="พื้นที่"
+                  label={text("พื้นที่", "Area")}
                   options={areaOptions}
                   className="mt-5 border-t border-border pt-5"
                 />
                 <FilterGroup
-                  label="ราคาเฉพาะตัวศาล"
+                  label={text("ราคาเฉพาะตัวศาล", "Shrine price")}
                   options={maxOptions}
                   className="mt-5 border-t border-border pt-5"
                 />
                 <BudgetForm query={browseQuery} current={max} id="budget-desktop" />
-                <div role="group" aria-label="ตำแหน่ง" className="mt-5 border-t border-border pt-5">
-                  <p className="mb-2 text-base font-medium">ตำแหน่ง</p>
+                <div role="group" aria-label={text("ตำแหน่ง", "Location")} className="mt-5 border-t border-border pt-5">
+                  <p className="mb-2 text-base font-medium">{text("ตำแหน่ง", "Location")}</p>
                   <NearMe variant="row" active={Boolean(near)} />
                 </div>
               </div>
@@ -312,12 +323,12 @@ export default async function BrowsePage({ searchParams }: PageProps<"/browse">)
         <div className="mt-5 mb-4 flex flex-wrap items-center justify-between gap-x-3 gap-y-2 lg:mt-0 lg:mb-5">
           <p className="text-base text-muted-foreground">
             <span>
-              พบ <span className="numeric font-medium text-foreground">{products.length}</span> รายการ
-              <span className="lg:hidden">{max ? ` · ไม่เกิน ${formatBaht(max)}` : ""}</span>
+              {text("พบ ", "Results: ")}<span className="numeric font-medium text-foreground">{products.length}</span>{text(" รายการ", "")}
+              <span className="lg:hidden">{max ? ` · ${under(max)}` : ""}</span>
             </span>
           </p>
           {near ? (
-            <p className="w-full text-sm text-muted-foreground">แสดงเฉพาะร้านที่ให้บริการถึงที่ของคุณ</p>
+            <p className="w-full text-sm text-muted-foreground">{text("แสดงเฉพาะร้านที่ให้บริการถึงที่ของคุณ", "Showing shops that serve your location")}</p>
           ) : null}
           {activeFilters.length > 0 ? (
             <ul className="flex w-full flex-wrap items-center gap-2">
@@ -325,7 +336,7 @@ export default async function BrowsePage({ searchParams }: PageProps<"/browse">)
                 <li key={f.label}>
                   <Link
                     href={f.href}
-                    aria-label={`เอาตัวกรอง ${f.label} ออก`}
+                    aria-label={text(`เอาตัวกรอง ${f.label} ออก`, `Remove filter: ${f.label}`)}
                     className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-foreground/20 pr-2.5 pl-4 text-base font-medium transition-colors hover:bg-muted"
                   >
                     {f.label}
@@ -341,14 +352,14 @@ export default async function BrowsePage({ searchParams }: PageProps<"/browse">)
               className="inline-flex min-h-11 items-center gap-1 text-base font-medium underline-offset-4 hover:underline lg:min-h-9"
             >
               <X className="size-4" aria-hidden="true" />
-              ล้างตัวกรอง
+              {text("ล้างตัวกรอง", "Clear filters")}
             </Link>
           ) : null}
         </div>
 
         <div className="mb-5 hidden items-center gap-3 lg:flex">
-          <p className="text-base text-muted-foreground">เรียงตาม</p>
-          <ChipRow label="เรียงตาม">
+          <p className="text-base text-muted-foreground">{text("เรียงตาม", "Sort by")}</p>
+          <ChipRow label={text("เรียงตาม", "Sort by")}>
             {sortOptions.map((o) => (
               <Chip key={o.label} href={o.href} active={o.active}>
                 {o.label}
@@ -357,15 +368,15 @@ export default async function BrowsePage({ searchParams }: PageProps<"/browse">)
           </ChipRow>
         </div>
 
-        <p className="mb-5 text-sm text-muted-foreground">ราคาในรายการเป็นค่าตัวศาล ยังไม่รวมพิธีและบริการเสริม</p>
+        <p className="mb-5 text-sm text-muted-foreground">{text("ราคาในรายการเป็นค่าตัวศาล ยังไม่รวมพิธีและบริการเสริม", "Prices are for the shrine only. Ceremonies and add-ons are extra.")}</p>
         {products.length === 0 ? (
           <EmptyState
             art="search"
-            title="ไม่พบศาลที่ตรงกับเงื่อนไข"
-            description="ลองเอาตัวกรองด้านบนออกทีละตัว เพื่อคงเงื่อนไขอื่นที่คุณเลือกไว้"
+            title={text("ไม่พบศาลที่ตรงกับเงื่อนไข", "No matching shrines")}
+            description={text("ลองเอาตัวกรองด้านบนออกทีละตัว เพื่อคงเงื่อนไขอื่นที่คุณเลือกไว้", "Remove individual filters to keep the rest of your search.")}
             action={
               <LinkButton href="/browse" variant="outline">
-                ล้างตัวกรอง
+                {text("ล้างตัวกรอง", "Clear filters")}
               </LinkButton>
             }
           />
@@ -373,7 +384,7 @@ export default async function BrowsePage({ searchParams }: PageProps<"/browse">)
           <CardGrid cols="products-side">
             {products.map((product) => (
               <Reveal as="li" key={product.id}>
-                <ProductCard product={product} href={`/products/${product.id}?${new URLSearchParams({ ...(area ? { area } : {}), ...(nearParam ? { near: nearParam } : {}), from: browseHref(filters) })}`} />
+                <ProductCard locale={locale} product={product} href={`/products/${product.id}?${new URLSearchParams({ ...(area ? { area } : {}), ...(nearParam ? { near: nearParam } : {}), from: browseHref(filters) })}`} />
               </Reveal>
             ))}
           </CardGrid>

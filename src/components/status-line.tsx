@@ -25,6 +25,7 @@ export function StatusLine({
   detail,
   steps,
   step,
+  progressText,
   tone = "info",
   children,
   className,
@@ -33,6 +34,7 @@ export function StatusLine({
   detail?: string;
   steps?: string[];
   step?: number;
+  progressText?: string;
   tone?: keyof typeof DOT;
   children?: React.ReactNode;
   className?: string;
@@ -54,9 +56,9 @@ export function StatusLine({
           aria-valuemin={0}
           aria-valuemax={total}
           aria-valuenow={current}
-          aria-valuetext={
+          aria-valuetext={progressText ?? (
             current >= total ? "เสร็จสิ้น" : `ขั้นที่ ${current + 1} จาก ${total}: ${steps?.[current] ?? ""}`
-          }
+          )}
           className="mt-4 flex gap-1"
         >
           {steps?.map((label, i) => {

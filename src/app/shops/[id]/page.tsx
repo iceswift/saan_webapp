@@ -99,13 +99,13 @@ export default async function ShopPage({ params }: PageProps<"/shops/[id]">) {
 
       <Rise>
         {provider.coverUrl ? <div className="relative h-52 overflow-hidden rounded-2xl bg-muted sm:h-64 lg:h-80"><Image src={provider.coverUrl} alt={`ภาพร้าน ${provider.name} ที่ร้านอัปโหลด`} fill sizes="(min-width: 1024px) 1100px, 100vw" className="object-cover" priority /></div> : <CoverBand />}
-        <div className="-mt-9 flex flex-col gap-4 px-4 lg:flex-row lg:items-end lg:gap-6 lg:px-8">
+        <div className="relative mt-3 flex flex-col gap-4 px-4 lg:flex-row lg:items-start lg:gap-6 lg:px-8">
           {/* ต่อกับโมโนแกรมในแถว "ร้านที่ขายศาลนี้" ของหน้าสินค้า (ชื่อเดียวกันต่อร้าน) */}
           <ViewTransition name={`shop-${provider.id}`} share="morph-mark" default="none">
             <Monogram
               name={monogramName(provider.name)}
               size="lg"
-              className="border-4 border-background"
+              className="-mt-12 border-4 border-background"
             />
           </ViewTransition>
           <div className="flex min-w-0 flex-col gap-1.5 lg:pb-2">

@@ -323,6 +323,134 @@ try {
     assert.equal((await db.order.findUniqueOrThrow({where:{id:orderId}})).status,'CONFIRMED');
     assert.ok((await (await fetch(base+`/orders/${orderId}`,{headers:{Cookie:buyerCookie}})).text()).includes(input.address));
   });
+  await check('D2-T4-01 shop owns catalog edits and stored order prices stay fixed', async () => {
+    const route = '/provider?tab=catalog';
+    const productInput = {
+      name: 'T4 SYNTHETIC CATALOG ORIGINAL', kind: 'MODERN', price: 2490, active: true,
+    };
+    const created = await action('saveProduct', productInput, providerCookie, route);
+    assert.equal(created.result.ok, true);
+    const productId = created.result.data.productId;
+    const saved = await db.product.findUniqueOrThrow({ where: { id: productId } });
+    assert.equal(saved.providerId, shop.id);
+    const order = await action('createInstallOrder', { ...input, productId }, buyerCookie, '/new/checkout');
+    assert.equal(order.result.ok, true);
+
+    const updated = { ...productInput, id: productId, name: 'T4 SYNTHETIC CATALOG UPDATED', price: 2890 };
+    for (const cookie of ['', buyerCookie, otherProviderCookie]) {
+      assert.equal((await action('saveProduct', updated, cookie, route)).result.ok, false);
+    }
+    assert.deepEqual(await db.product.findUniqueOrThrow({ where: { id: productId } }), saved);
+    assert.equal((await action('saveProduct', updated, providerCookie, route)).result.ok, true);
+    const persisted = await db.product.findUniqueOrThrow({ where: { id: productId } });
+    assert.equal(persisted.name, updated.name);
+    assert.equal(persisted.price, 2890);
+
+    const ownerPage = await fetch(base + route, { headers: { Cookie: providerCookie } });
+    const publicPage = await fetch(base + '/products/' + productId);
+    const publicDetails = await publicPage.text();
+    assert.ok((await ownerPage.text()).includes(updated.name));
+    assert.ok(publicDetails.includes(updated.name) && publicDetails.includes('2,890'));
+    const existing = await db.order.findUniqueOrThrow({
+      where: { id: order.result.data.orderId }, include: { items: true },
+    });
+    assert.equal(existing.total, 2590);
+    assert.equal(existing.items.find((item) => item.productId === productId).price, 2490);
+
+    assert.equal((await action('saveProduct', { ...updated, active: false }, providerCookie, route)).result.ok, true);
+    const hidden = await fetch(base + '/products/' + productId);
+    assert.equal((await hidden.text()).includes(updated.name), false);
+    console.log(JSON.stringify({ test: 'D2-T4-01', productId, updatedPrice: persisted.price,
+      storedOrderTotal: existing.total, storedOrderItemPrice: 2490, inactiveHidden: true }));
+  });
+
+  await check('D2-T4-02A existing finance summaries are shop-scoped and state-aware', async () => {
+    const financeRoute = '/provider/finance';
+    const summary = async (cookie) => {
+      const response = await fetch(base + financeRoute, { headers: { Cookie: cookie } });
+      assert.equal(response.status, 200);
+      return (await response.text()).replaceAll('<!-- -->', '');
+    };
+    const amountUnder = (html, label) => {
+      const pair = [...html.matchAll(/<dt[^>]*>([^<]+)<\/dt><dd[^>]*>([^<]+)<\/dd>/g)]
+        .find(([, title]) => title === label);
+      assert.ok(pair, 'Missing finance summary: ' + label);
+      return Number(pair[2].replace(/[฿,]/g, ''));
+    };
+    const awaiting = 'ยอดรอจ่ายจากงานที่ตรวจรับแล้ว';
+    const successful = 'ยอดจ่ายสำเร็จในรายการที่แสดง';
+    const beforeA = await summary(providerCookie);
+    const beforeB = await summary(otherProviderCookie);
+    const fixtures = [
+      { code: 'T4-A-COMPLETE', providerId: shop.id, status: 'COMPLETED', total: 2400, paid: 2400 },
+      { code: 'T4-A-CANCELLED', providerId: shop.id, status: 'CANCELLED', total: 1700, paid: 510 },
+      { code: 'T4-A-INCOMPLETE', providerId: shop.id, status: 'CONFIRMED', total: 1800, paid: 540 },
+      { code: 'T4-A-SETTLED', providerId: shop.id, status: 'COMPLETED', total: 1300, paid: 1300, payout: 130000 },
+      { code: 'T4-B-COMPLETE', providerId: otherShop.id, status: 'COMPLETED', total: 3600, paid: 3600 },
+    ];
+    for (const fixture of fixtures) {
+      const order = await db.order.create({ data: {
+        code: fixture.code, providerId: fixture.providerId, userId: buyer.id, status: fixture.status,
+        type: 'REPAIR', area: 'BKK', address: 'Synthetic finance scope case',
+        total: fixture.total, deposit: Math.round(fixture.total * 0.3),
+        payments: { create: {
+          kind: 'DEPOSIT', amount: fixture.paid, method: 'PROMPTPAY', status: 'PAID', gateway: 'mock',
+        } },
+      } });
+      const payout = fixture.payout;
+      await db.moneyOperation.create({ data: {
+        orderId: order.id, requestedBy: buyer.id, key: 'T4-JOURNAL-' + fixture.code,
+        kind: payout ? 'PAYOUT' : 'PAYMENT_DEPOSIT', amountMinor: payout ?? fixture.paid * 100,
+        status: 'SUCCEEDED', gateway: 'mock',
+      } });
+    }
+    const afterA = await summary(providerCookie);
+    const afterB = await summary(otherProviderCookie);
+    for (const fixture of fixtures) {
+      assert.equal(afterA.includes(fixture.code), fixture.providerId === shop.id);
+      assert.equal(afterB.includes(fixture.code), fixture.providerId === otherShop.id);
+    }
+    assert.equal(amountUnder(afterA, awaiting) - amountUnder(beforeA, awaiting), 2400);
+    assert.equal(amountUnder(afterA, successful) - amountUnder(beforeA, successful), 1300);
+    assert.equal(amountUnder(afterB, awaiting) - amountUnder(beforeB, awaiting), 3600);
+    assert.equal(amountUnder(afterB, successful) - amountUnder(beforeB, successful), 0);
+    console.log(JSON.stringify({ test: 'D2-T4-02A', pendingPayoutIncrease: [2400, 3600],
+      completedPayoutIncrease: [1300, 0], scope: 'shop finance, latest eligible orders' }));
+  });
+
+  await check('D2-T4-02B monthly sales use Bangkok boundaries and shop ownership', async () => {
+    const fixtures = [
+      { code: 'SALES-A-BEFORE', providerId: shop.id, status: 'COMPLETED', total: 900, at: '2025-10-31T16:59:59Z' },
+      { code: 'SALES-A-FIRST', providerId: shop.id, status: 'COMPLETED', total: 2100, at: '2025-10-31T17:00:00Z' },
+      { code: 'SALES-A-CANCEL', providerId: shop.id, status: 'CANCELLED', total: 1500, at: '2025-11-10T04:00:00Z' },
+      { code: 'SALES-A-LAST', providerId: shop.id, status: 'COMPLETED', total: 3200, at: '2025-11-30T16:59:59Z' },
+      { code: 'SALES-A-AFTER', providerId: shop.id, status: 'COMPLETED', total: 1200, at: '2025-11-30T17:00:00Z' },
+      { code: 'SALES-B-COMPLETE', providerId: otherShop.id, status: 'COMPLETED', total: 700, at: '2025-11-12T04:00:00Z' },
+    ];
+    for (const { at, ...fixture } of fixtures) {
+      await db.order.create({ data: {
+        ...fixture, userId: buyer.id, type: 'REPAIR', area: 'BKK', address: 'Synthetic sales scope',
+        deposit: Math.round(fixture.total * 0.3), createdAt: new Date(at),
+      } });
+    }
+    const route = '/provider/finance?month=2025-11';
+    async function values(cookie, url) {
+      const response = await fetch(base + url, { headers: { Cookie: cookie } });
+      assert.equal(response.status, 200);
+      const html = (await response.text()).replaceAll('<!-- -->', '');
+      assert.ok(html.includes('สรุปยอดขายรายเดือน'));
+      return [...html.matchAll(/<dt>(คำสั่งซื้อทั้งหมด|งานที่ตรวจรับแล้ว|มูลค่างานที่ตรวจรับแล้ว)<\/dt><dd[^>]*>([^<]+)<\/dd>/g)]
+        .map(([, , number]) => Number(number.replace(/[฿,]/g, '')));
+    }
+    assert.deepEqual(await values(providerCookie, route), [3, 2, 5300]);
+    assert.deepEqual(await values(otherProviderCookie, route + '&providerId=' + shop.id), [1, 1, 700]);
+    assert.deepEqual(await values(providerCookie, '/provider/finance?month=2025-10'), [1, 1, 900]);
+    assert.deepEqual(await values(providerCookie, '/provider/finance?month=2025-12'), [1, 1, 1200]);
+    const unrelated = await fetch(base + route, { headers: { Cookie: buyerCookie }, redirect: 'manual' });
+    assert.equal((await unrelated.text()).includes('สรุปยอดขายรายเดือน'), false);
+    console.log(JSON.stringify({ test: 'D2-T4-02B', month: '2025-11', shopA: [3, 2, 5300], shopB: [1, 1, 700] }));
+  });
+
   const vowInput = {
     place: 'F07 SYNTHETIC PRIVATE PLACE',
     wish: 'F07 SYNTHETIC PRIVATE WISH',
@@ -876,8 +1004,8 @@ try {
 
   const accept = (quoteId, id, cookie = buyerCookie) =>
     action('acceptQuote', { quoteId }, cookie, '/requests/' + id);
-  const createQuotedRequest = async () => {
-    const created = await action('createRequest', requestInput, buyerCookie, requestPage);
+  const createQuotedRequest = async (cookie = buyerCookie) => {
+    const created = await action('createRequest', requestInput, cookie, requestPage);
     assert.equal(created.result.ok, true);
     const id = created.result.data.requestId;
     for (const [cookie, price] of [[providerCookie, 2593], [otherProviderCookie, 3491]]) {
@@ -930,6 +1058,72 @@ try {
     assert.ok(html.includes(order.code) && html.includes('2,593') && html.includes('778'));
     console.log(JSON.stringify({ test: 'F05-AC-05', requestId: id, quoteId: winner.id, orderId: order.id,
       code: order.code, total: order.total, deposit: order.deposit, status: order.status }));
+  });
+
+  await check('F61-AC-02 localized request and quote pages preserve the owner and stored prices', async () => {
+    const route = '/request/new?type=REPAIR';
+    const setLanguage = async (value, cookie = '') => {
+      const response = await fetch(base + '/browse', {
+        method: 'POST',
+        headers: {
+          'Next-Action': actionId('saveCustomerLocale'),
+          'Content-Type': 'text/plain;charset=UTF-8',
+          Accept: 'text/x-component',
+          Origin: base,
+          ...(cookie ? { Cookie: cookie } : {}),
+        },
+        body: JSON.stringify([value]),
+      });
+      await response.text();
+      assert.equal(response.status, 200, 'Language action must complete');
+      return response.headers.getSetCookie().find((part) => part.startsWith('saan_customer_locale='));
+    };
+    const enPreference = await setLanguage('en');
+    assert.match(enPreference ?? '', /^saan_customer_locale=en;/);
+    assert.match(enPreference, /(?:^|;)\s*HttpOnly(?:;|$)/i);
+    assert.equal(await setLanguage('unsupported'), undefined);
+    const enCookie = enPreference.split(';')[0];
+    const enBuyer = buyerCookie + '; ' + enCookie;
+    const anonymous = await fetch(base + route, { headers: { Cookie: enCookie }, redirect: 'manual' });
+    const returnLink = '/login?next=' + encodeURIComponent(route);
+    const redirectEvidence = anonymous.headers.get('location') ?? await anonymous.clone().text();
+    assert.ok(redirectEvidence.includes(returnLink), 'English login retains the exact request return path');
+    await assertLoginRedirect(anonymous);
+    assert.match(await readPage(returnLink, enCookie), /<html[^>]*\blang="en"/);
+    const enForm = await readPage(route, enBuyer);
+    assert.match(enForm, /<html[^>]*\blang="en"/);
+    assert.ok(enForm.includes('Request a quote') && enForm.includes('Repair or restore'));
+    const thPreference = await setLanguage('th', enBuyer);
+    assert.match(thPreference ?? '', /^saan_customer_locale=th;/);
+    const thBuyer = buyerCookie + '; ' + thPreference.split(';')[0];
+    const thForm = await readPage(route, thBuyer);
+    assert.match(thForm, /<html[^>]*\blang="th"/);
+    assert.ok(thForm.includes('ขอใบเสนอราคา') && thForm.includes('ซ่อมและบูรณะ'));
+
+    const { id, quotes: [winner, alternative] } = await createQuotedRequest(enBuyer);
+    const detailsRoute = '/requests/' + id;
+    const stored = await readConversion(id);
+    const enDetails = await readPage(detailsRoute, enBuyer);
+    const thDetails = await readPage(detailsRoute, thBuyer);
+    for (const expected of ['2 quotes received', 'THB 2,593', 'THB 3,491', requestInput.description]) {
+      assert.ok(enDetails.includes(expected), 'English quote comparison is missing: ' + expected);
+    }
+    for (const expected of ['ได้รับใบเสนอราคา 2 ใบ', '฿2,593', '฿3,491', requestInput.description]) {
+      assert.ok(thDetails.includes(expected), 'Thai quote comparison is missing: ' + expected);
+    }
+    const foreignCookie = outsiderCookie + '; ' + enCookie;
+    assert.equal((await readPage(detailsRoute, foreignCookie)).includes(requestInput.address), false);
+    assert.equal((await accept(winner.id, id, foreignCookie)).result.ok, false);
+    assert.deepEqual(await readConversion(id), stored, 'Locale and foreign access cannot change request or quote data');
+
+    const notices = await selectedNotices();
+    const accepted = await accept(winner.id, id, enBuyer);
+    assert.equal(accepted.result.ok, true);
+    const order = await assertConversion(id, winner, accepted.result, notices);
+    const enSelected = await readPage(detailsRoute, enBuyer);
+    assert.ok(enSelected.includes('You chose a shop') && enSelected.includes('View order'));
+    assert.match(await readPage('/orders/' + order.id, enBuyer), /<html[^>]*\blang="th"/);
+    console.log(JSON.stringify({ test: 'F61-AC-02', status: order.status, quotePrices: [winner.price, alternative.price], deposit: order.deposit }));
   });
 
   await check('F05-AC-06 denies foreign, stale and repeated acceptances without writes', async () => {
@@ -1013,6 +1207,120 @@ try {
     assert.equal(stored.price, order.total);
     console.log(JSON.stringify({ test: 'F05-AC-08', closureWon: closure.result.ok,
       editCommitted: edit.result.ok, acceptedTotal: order.total }));
+  });
+
+  await check('F09-AC-01 approval is admin-only and reaches the shop', async () => {
+    const providerId = otherShop.id;
+    const readProvider = () => db.provider.findUniqueOrThrow({ where: { id: providerId } });
+    const notices = () => db.notification.findMany({
+      where: { userId: otherShop.userId, kind: 'SYSTEM', href: '/provider' }, orderBy: { id: 'asc' },
+    });
+    await db.provider.update({ where: { id: providerId }, data: { status: 'PENDING' } });
+    const pending = await readProvider();
+    const beforeNotices = await notices();
+    const setStatus = (status, cookie) =>
+      action('setProviderStatus', { providerId, status }, cookie, '/admin');
+    try {
+      for (const cookie of ['', buyerCookie, providerCookie, otherProviderCookie]) {
+        assert.equal((await setStatus('VERIFIED', cookie)).result.ok, false);
+      }
+      assert.equal((await setStatus('INVALID', adminCookie)).result.ok, false);
+      assert.deepEqual(await readProvider(), pending);
+      assert.deepEqual(await notices(), beforeNotices);
+      const adminDashboard = await fetch(base + '/admin', { headers: { Cookie: adminCookie } });
+      assert.equal(adminDashboard.status, 200);
+      assert.ok((await adminDashboard.text()).includes(pending.name));
+      assert.equal((await setStatus('VERIFIED', adminCookie)).result.ok, true);
+      assert.equal((await readProvider()).status, 'VERIFIED');
+      const added = (await notices()).filter(({ id }) => !beforeNotices.some((notice) => notice.id === id));
+      assert.equal(added.length, 1);
+      const shopPage = await fetch(base + '/provider', { headers: { Cookie: otherProviderCookie } });
+      const html = await shopPage.text();
+      assert.ok(html.includes(pending.name) && html.includes('ดูหน้าร้านที่ลูกค้าเห็น'));
+      console.log(JSON.stringify({ test: 'F09-AC-01', providerId, status: 'VERIFIED',
+        deniedRoles: 4, newNotices: added.length }));
+    } finally {
+      const current = await readProvider();
+      if (current.status !== otherShop.status) {
+        await db.provider.update({ where: { id: providerId }, data: { status: otherShop.status } });
+      }
+    }
+  });
+
+  await check('F09-AC-02 admin operations reconcile mock journal and protect private views', async () => {
+    const age = new Date(Date.now() - 60 * 60_000);
+    const scenarios = [
+      { status: 'ACTION_REQUIRED', kind: 'REFUND', amountMinor: 33000, entersQueue: true },
+      { status: 'UNKNOWN', kind: 'PAYMENT_DEPOSIT', amountMinor: 41000, entersQueue: true },
+      { status: 'PENDING', kind: 'PAYMENT_DEPOSIT', amountMinor: 47000, createdAt: age, entersQueue: true },
+      { status: 'PENDING', kind: 'PAYMENT_DEPOSIT', amountMinor: 49000, entersQueue: false },
+      { status: 'SUCCEEDED', kind: 'PAYMENT_DEPOSIT', amountMinor: 33000, entersQueue: false },
+    ];
+    const fixtures = [];
+    for (const { entersQueue, ...journal } of scenarios) {
+      const id = await communicationFixture();
+      const order = await db.order.findUniqueOrThrow({ where: { id } });
+      const reference = 'F09-SYNTHETIC-' + order.code;
+      if (journal.kind === 'REFUND') {
+        await db.order.update({ where: { id }, data: { status: 'CANCELLED' } });
+        await db.payment.create({ data: {
+          orderId: id, kind: 'DEPOSIT', amount: 330, method: 'PROMPTPAY', status: 'PAID', gateway: 'mock',
+          gatewayRef: reference,
+        } });
+      }
+      const operation = await db.moneyOperation.create({ data: {
+        ...journal, key: reference, gatewayRef: reference, orderId: id, requestedBy: buyer.id, gateway: 'mock',
+      } });
+      fixtures.push({ code: order.code, reference, entersQueue, operation });
+    }
+
+    const financeRoute = '/admin/finance';
+    const operationsRoute = '/admin/operations';
+    const page = (route, cookie) => fetch(base + route, { headers: { Cookie: cookie }, redirect: 'manual' });
+    const financeResponse = await page(financeRoute, adminCookie);
+    const operationsResponse = await page(operationsRoute, adminCookie);
+    assert.equal(financeResponse.status, 200);
+    assert.equal(operationsResponse.status, 200);
+    const finance = (await financeResponse.text()).replaceAll('<!-- -->', '');
+    const operations = await operationsResponse.text();
+    assert.ok(finance.includes('โหมดทดสอบ') && finance.includes('ยอดที่ต้องคืน'));
+    assert.ok(operations.includes('รอผลเกิน 30 นาที') && operations.includes('ยังยืนยันผลไม่ได้'));
+    const labels = {
+      ACTION_REQUIRED: 'ต้องตรวจสอบขั้นตอนคืนเงิน ยังไม่ได้ส่งคำสั่ง',
+      UNKNOWN: 'รอตรวจสอบผล',
+      PENDING: 'รอดำเนินการ',
+      SUCCEEDED: 'สำเร็จ',
+    };
+    for (const { code, reference, entersQueue, operation } of fixtures) {
+      const kind = operation.kind === 'REFUND' ? 'คืนเงิน' : 'รับมัดจำ';
+      const amount = '฿' + (operation.amountMinor / 100);
+      assert.ok(finance.includes(code) && finance.includes(reference));
+      assert.ok(finance.includes(kind + ' · ' + amount + ' · ' + labels[operation.status]));
+      assert.equal(operations.includes(code), entersQueue);
+      if (entersQueue) assert.ok(operations.includes(code + ' · ' + kind + ' · ' + amount));
+    }
+    for (const cookie of [buyerCookie, providerCookie, outsiderCookie]) {
+      for (const route of [financeRoute, operationsRoute]) {
+        const response = await page(route, cookie);
+        const html = await response.text();
+        for (const { code, reference } of fixtures) {
+          assert.equal(html.includes(code), false);
+          assert.equal(html.includes(reference), false);
+        }
+        if ([303, 307, 308].includes(response.status)) {
+          assert.equal(response.headers.get('location'), '/');
+        } else {
+          assert.equal(response.status, 200);
+          assert.match(html, /NEXT_REDIRECT;replace;\/;|url=\/(?:["'])/);
+        }
+      }
+    }
+    for (const { operation } of fixtures) {
+      assert.deepEqual(await db.moneyOperation.findUnique({ where: { id: operation.id } }), operation);
+    }
+    console.log(JSON.stringify({ test: 'F09-AC-02', queue: fixtures.map(({ code, entersQueue, operation }) => ({
+      code, entersQueue, status: operation.status, amountMinor: operation.amountMinor,
+    })) }));
   });
 
   await check('HTTP-09 logout deletes session and replayed cookie is denied',async()=>{

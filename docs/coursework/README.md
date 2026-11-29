@@ -4,6 +4,9 @@ This folder adapts the existing Saan product for Project Deliverable 1. It does 
 
 ## Deliverables and reproducibility
 
+- [Deliverable 2 working report](DELIVERABLE-2-WORKING-REPORT.md): current report source, release evidence and open submission items.
+- To generate the Deliverable 2 review PDF, run `python -X utf8 docs/coursework/build_deliverable_2.py` with Pandoc, Chrome/Chromium/Edge and Python's `pypdf`. The generator verifies section page references, writes the ignored PDF under `output/coursework/` and accepts `--revision` for repository evidence links at a published SHA.
+
 - `RELEASE-STATUS.md`: current publication, fresh verification, teammate-evidence receipt and remaining gates; supersedes historical status statements below.
 - `GITHUB-REVIEW-POLICY.md`: verified owner-controlled integration and individual PR-only review exception.
 - `KANBAN.md`: Sprint 1 working board, GitHub issue links, ownership, completion rules and GitHub synchronization status.

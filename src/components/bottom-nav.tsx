@@ -1,5 +1,8 @@
 "use client";
 
+import { useCustomerLocale } from "@/components/customer-locale";
+import { customerText } from "@/lib/customer-locale";
+
 import { ViewTransition } from "react";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
@@ -12,11 +15,11 @@ import { cn } from "@/lib/utils";
  * bases = เส้นทางที่ถือว่าอยู่ในแท็บนั้น (หน้าแรกเทียบเท่ากับ / เท่านั้น)
  */
 const items = [
-  { href: "/", label: "หน้าแรก", icon: Home, bases: [] as string[] },
-  { href: "/browse", label: "เลือกดู", icon: Compass, bases: ["/browse", "/products", "/new", "/shops"] },
-  { href: "/orders", label: "งานของฉัน", icon: ClipboardList, bases: ["/orders", "/requests", "/request"] },
-  { href: "/vows", label: "สมุดบน", icon: BookHeart, bases: ["/vows"] },
-  { href: "/account", label: "บัญชี", icon: UserRound, bases: ["/account", "/settings", "/shrines", "/notifications"] },
+  { href: "/", label: "หน้าแรก", english: "Home", icon: Home, bases: [] as string[] },
+  { href: "/browse", label: "เลือกดู", english: "Browse", icon: Compass, bases: ["/browse", "/products", "/new", "/shops"] },
+  { href: "/orders", label: "งานของฉัน", english: "My jobs", icon: ClipboardList, bases: ["/orders", "/requests", "/request"] },
+  { href: "/vows", label: "สมุดบน", english: "Vows", icon: BookHeart, bases: ["/vows"] },
+  { href: "/account", label: "บัญชี", english: "Account", icon: UserRound, bases: ["/account", "/settings", "/shrines", "/notifications"] },
 ];
 
 function inSection(pathname: string, bases: string[]) {
@@ -30,13 +33,15 @@ function inSection(pathname: string, bases: string[]) {
  */
 export function BottomNav() {
   const pathname = usePathname();
+  const locale = useCustomerLocale();
+  const text = (thai: string, english: string) => customerText(locale, thai, english);
   return (
     <nav
-      aria-label="เมนูหลัก"
+      aria-label={text("เมนูหลัก", "Main navigation")}
       className="sticky bottom-0 z-20 border-t border-border bg-background pb-[env(safe-area-inset-bottom)] lg:hidden"
     >
       <div className="grid grid-cols-5">
-        {items.map(({ href, label, icon: Icon, bases }) => {
+        {items.map(({ href, label, english, icon: Icon, bases }) => {
           const active = href === "/" ? pathname === "/" : inSection(pathname, bases);
           return (
             <Link
@@ -66,7 +71,7 @@ export function BottomNav() {
                 )}
                 strokeWidth={active ? 2 : 1.5}
               />
-              {label}
+              {text(label, english)}
             </Link>
           );
         })}

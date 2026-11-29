@@ -1,5 +1,14 @@
 # Deployment status
 
+## Deliverable 2 main candidate — 29 November 2026
+
+- PR [#70](https://github.com/iceswift/saan_webapp/pull/70) was independently approved and merged at `6683bc9bb4affd7b9c8e9ba0bfe46b33bd0f1bf0`. The Docker, PostgreSQL and types/lint/integration jobs passed on that exact main commit. The [GCP release run](https://github.com/iceswift/saan_webapp/actions/runs/46249941319) was waiting on the existing `lab5-gcp` environment approval when checked. Serving revision and post-deployment customer readback remain pending. The Sprint 3 review branch is a separate candidate.
+
+## Coursework F-09 local recovery drill — 29 November 2026
+
+- Tested staging application `45163ee` with two disposable PostgreSQL 16 Compose projects on the local Docker engine. The backup checksums passed. The scripts refused occupied database and upload destinations before restoring into an empty target.
+- Source and restored counts matched across User, Provider, Order, Payment, MoneyOperation and OrderEvent, including the synthetic order's totals and appointment. The recovered app passed its database health check and returned the restored upload with the same SHA-256. The drill projects were shut down. Cloud Run and the home installation were outside this drill. [Detailed results](coursework/F09-ISSUE-56-EVIDENCE.md)
+
 ## Lab 5 GCP release preparation — 10 November 2026
 
 - Prepared a reusable CI entry point and a Cloud Run release workflow for reviewed `main`: enforced immutable full-SHA image tags, digest deployment, migration before candidate rollout, tagged candidate smoke checks, traffic promotion, post-promotion health check, and previous-revision recovery. Manual image rollback requires a full SHA and explicit schema-compatibility confirmation. PR [#27](https://github.com/iceswift/saan_webapp/pull/27) is open against `staging`. A teammate's read-only AI review found that the candidate revision URL lookup needed a Cloud Run traffic tag; the correction uses `--tag=candidate` and reads the matching tagged URL from service status. CI run 119 passed all three required jobs with this correction. Formal GitHub review is still pending; the PR is not merged.

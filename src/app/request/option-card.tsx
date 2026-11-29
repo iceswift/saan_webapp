@@ -28,7 +28,7 @@ export function OptionCard({
     >
       {leading}
       <span className="min-w-0 flex-1">
-        <span className="block text-base font-medium">{title}</span>
+        <span className="block break-words text-base font-medium">{title}</span>
         {description ? (
           <span className="block text-sm text-muted-foreground">{description}</span>
         ) : null}

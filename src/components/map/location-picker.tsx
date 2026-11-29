@@ -9,6 +9,7 @@ import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Notice } from "@/components/notice";
 import { DEFAULT_CENTER, distanceKm, isInThailand, type LatLng } from "@/lib/geo";
+import { customerText, type CustomerLocale } from "@/lib/customer-locale";
 import { cn } from "@/lib/utils";
 import {
   createBaseMap,
@@ -19,6 +20,14 @@ import {
 } from "./map-core";
 
 type GeoHit = { label: string; lat: number; lng: number };
+const ENGLISH_WARNINGS: Record<string, string> = {
+  "ตำแหน่งนี้อยู่นอกประเทศไทย ลองเลือกตำแหน่งใหม่": "This location is outside Thailand. Choose another location.",
+  "เครื่องนี้ไม่รองรับการหาตำแหน่ง แตะบนแผนที่เพื่อปักหมุดเอง": "This device does not support geolocation. Tap the map to place a pin.",
+  "ยังไม่ได้อนุญาตให้ใช้ตำแหน่ง เปิดสิทธิ์ในเบราว์เซอร์ หรือแตะบนแผนที่เพื่อปักหมุดเอง": "Enable location access in your browser or tap the map to place a pin.",
+  "หาตำแหน่งนานเกินไป ลองอีกครั้ง หรือแตะบนแผนที่เพื่อปักหมุดเอง": "Finding your location took too long. Try again or tap the map to place a pin.",
+  "หาตำแหน่งของเครื่องไม่ได้ แตะบนแผนที่เพื่อปักหมุดเอง": "Could not find your location. Tap the map to place a pin.",
+  "พิมพ์ชื่อสถานที่อย่างน้อย 3 ตัวอักษร": "Enter at least three characters to search.",
+};
 
 const round6 = (p: LatLng): LatLng => ({
   lat: Math.round(p.lat * 1e6) / 1e6,
@@ -39,6 +48,7 @@ const round6 = (p: LatLng): LatLng => ({
 export function LocationPicker({
   value,
   onChange,
+  locale = "th",
   provider,
   circleKm,
   height = "18rem",
@@ -47,12 +57,16 @@ export function LocationPicker({
 }: {
   value: LatLng | null;
   onChange: (value: LatLng | null) => void;
+  locale?: CustomerLocale;
   provider?: { location: LatLng | null; serviceRadiusKm: number | null } | null;
   circleKm?: number | null;
   height?: string;
   className?: string;
   id?: string;
 }) {
+  const t = (th: string, en: string) => customerText(locale, th, en);
+  const markerTitle = t("หมุดที่ตั้ง ลากเพื่อย้าย", "Location pin. Drag to move.");
+  const markerAlt = t("หมุดที่ตั้ง", "Location pin");
   const autoId = useId();
   const baseId = id ?? autoId;
   const helpId = `${baseId}-help`;
@@ -138,8 +152,8 @@ export function LocationPicker({
         icon: pinIcon(L, "customer"),
         draggable: true,
         keyboard: true,
-        title: "หมุดที่ตั้ง ลากเพื่อย้าย",
-        alt: "หมุดที่ตั้ง",
+        title: markerTitle,
+        alt: markerAlt,
       }).addTo(map);
       marker.on("dragend", () => {
         const ll = marker.getLatLng();
@@ -151,11 +165,14 @@ export function LocationPicker({
       markerRef.current = marker;
     } else {
       markerRef.current.setLatLng([value.lat, value.lng]);
+      const icon = markerRef.current.getElement();
+      icon?.setAttribute("title", markerTitle);
+      if (icon) icon.setAttribute(icon.tagName === "IMG" ? "alt" : "aria-label", markerAlt);
     }
     if (!map.getBounds().contains([value.lat, value.lng])) {
       map.setView([value.lat, value.lng], Math.max(map.getZoom(), 14));
     }
-  }, [value, ready, place]);
+  }, [value, ready, place, markerTitle, markerAlt]);
 
   // วงรัศมีของร้าน
   const ownCircle = Boolean(circleKm);
@@ -279,12 +296,13 @@ export function LocationPicker({
   if (!ownCircle && value && pLat !== undefined && pLng !== undefined && pRadius) {
     const km = distanceKm(value, { lat: pLat, lng: pLng });
     const shown = km < 1 ? "ไม่ถึง 1" : `ประมาณ ${Math.round(km)}`;
+    const shownEn = km < 1 ? "less than 1" : `about ${Math.round(km)}`;
     radiusMsg =
       km <= pRadius
-        ? { inside: true, text: `อยู่ในพื้นที่ให้บริการ (ห่างร้าน${shown} กม.)` }
+        ? { inside: true, text: t(`อยู่ในพื้นที่ให้บริการ (ห่างร้าน${shown} กม.)`, `Within the service area (${shownEn} km from the shop).`) }
         : {
             inside: false,
-            text: `อยู่นอกรัศมีบริการของร้าน (ห่างร้าน${shown} กม. ร้านรับในรัศมี ${pRadius} กม.)`,
+            text: t(`อยู่นอกรัศมีบริการของร้าน (ห่างร้าน${shown} กม. ร้านรับในรัศมี ${pRadius} กม.)`, `Outside the shop’s ${pRadius} km service radius (${shownEn} km away).`),
           };
   }
 
@@ -304,21 +322,21 @@ export function LocationPicker({
           type="search"
           value={query}
           onChange={(e) => setQuery(e.target.value)}
-          placeholder="ค้นหาชื่อสถานที่ ย่าน หรือถนน"
-          aria-label="ค้นหาสถานที่"
+          placeholder={t("ค้นหาชื่อสถานที่ ย่าน หรือถนน", "Search for a place, neighbourhood or road")}
+          aria-label={t("ค้นหาสถานที่", "Search for a place")}
           autoComplete="off"
           className="min-w-0 flex-1"
         />
         <Button type="button" variant="outline" size="xl" loading={searching} onClick={() => void search()}>
           <Search aria-hidden="true" />
-          ค้นหา
+          {t("ค้นหา", "Search")}
         </Button>
       </div>
 
       {hits ? (
-        <ul className="surface divide-y divide-border overflow-hidden" aria-label="ผลการค้นหา">
+        <ul className="surface divide-y divide-border overflow-hidden" aria-label={t("ผลการค้นหา", "Search results")}>
           {hits.length === 0 ? (
-            <li className="p-4 text-sm text-muted-foreground">ไม่พบสถานที่ ลองพิมพ์ชื่อย่านหรือถนนแทน</li>
+            <li className="p-4 text-sm text-muted-foreground">{t("ไม่พบสถานที่ ลองพิมพ์ชื่อย่านหรือถนนแทน", "No places found. Try a neighbourhood or road name.")}</li>
           ) : (
             hits.map((h, i) => (
               <li key={`${h.lat},${h.lng},${i}`}>
@@ -341,23 +359,23 @@ export function LocationPicker({
           ref={mapElRef}
           id={baseId}
           role="application"
-          aria-label="แผนที่ปักหมุดที่ตั้ง"
+          aria-label={t("แผนที่ปักหมุดที่ตั้ง", "Map for pinning a location")}
           aria-describedby={helpId}
           className="size-full"
         />
       </div>
       <p id={helpId} className="px-1 text-sm text-muted-foreground">
-        {value ? "ลากหมุดหรือแตะแผนที่เพื่อย้ายตำแหน่ง" : "แตะบนแผนที่เพื่อปักหมุด"}
+        {value ? t("ลากหมุดหรือแตะแผนที่เพื่อย้ายตำแหน่ง", "Drag the pin or tap the map to move it.") : t("แตะบนแผนที่เพื่อปักหมุด", "Tap the map to place a pin.")}
         <span className="sr-only">
           {" "}
-          ใช้แป้นพิมพ์: ลูกศรเลื่อนแผนที่ Enter ปักหมุดกลางแผนที่ Shift กับลูกศรขยับหมุด
+          {t("ใช้แป้นพิมพ์: ลูกศรเลื่อนแผนที่ Enter ปักหมุดกลางแผนที่ Shift กับลูกศรขยับหมุด", "Keyboard: Use the arrow keys to pan, Enter to place a pin at the centre, and Shift with an arrow key to move the pin.")}
         </span>
       </p>
 
       <div className="flex flex-wrap items-center gap-2">
         <Button type="button" variant="outline" size="xl" loading={locating} onClick={useMyLocation}>
           <LocateFixed aria-hidden="true" />
-          ใช้ตำแหน่งปัจจุบัน
+          {t("ใช้ตำแหน่งปัจจุบัน", "Use current location")}
         </Button>
         {value ? (
           <button
@@ -369,13 +387,13 @@ export function LocationPicker({
             className="inline-flex min-h-11 items-center gap-1.5 rounded-full px-4 text-base font-medium transition-colors hover:bg-muted"
           >
             <X className="size-4" aria-hidden="true" />
-            ล้างหมุด
+            {t("ล้างหมุด", "Clear pin")}
           </button>
         ) : null}
       </div>
 
       <div aria-live="polite" className="flex flex-col gap-2">
-        {warn ? <Notice tone="amber">{warn}</Notice> : null}
+        {warn ? <Notice tone="amber">{t(warn, ENGLISH_WARNINGS[warn] ?? "Could not load the location. Try again.")}</Notice> : null}
         {radiusMsg ? (
           radiusMsg.inside ? (
             <p className="flex items-start gap-2 px-1 text-sm text-muted-foreground">

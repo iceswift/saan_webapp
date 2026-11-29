@@ -1,5 +1,21 @@
 import "server-only";
 import { db } from "./db";
+
+export async function getShopSalesSummary(ownerId: string, start: Date, end: Date) {
+  const groups = await db.order.groupBy({
+    by: ["status"],
+    where: { provider: { userId: ownerId }, createdAt: { gte: start, lt: end } },
+    _count: { _all: true },
+    _sum: { total: true },
+  });
+  const completed = groups.find(group => group.status === "COMPLETED");
+  return {
+    orders: groups.reduce((count, group) => count + group._count._all, 0),
+    completed: completed?._count._all ?? 0,
+    sales: completed?._sum.total ?? 0,
+  };
+}
+
 export type RefundCaseView = {
   id: string; amountMinor: number; status: string; version: number; destination: string;
   transferReference: string | null; evidence: string; verification: string;
