@@ -15,7 +15,7 @@ Deliverable 1 identifies 8984429 as the inspected baseline, 9377577 as the propo
 | Finding | Existing reference | Candidate evidence needed |
 | --- | --- | --- |
 | Lab 5 deployment | Issues #18–#22 | CI, commit and verified serving revision. |
-| Lab 6 appointment status | A-06 and PR #46 | Check candidate ancestry and record the UAT retest. |
+| Lab 6 appointment status | A-06 and PR #46, merged at 4860c2e on the controlled exercise branch | The local rehearsal lacks that merge. Record the release decision and rerun A-06 independently on the submitted candidate. |
 | Lab 7 booking lead time | PRs #43–#45 | Local L7-T02/T03/T05 results are in the #49 run. Record candidate regression and actual approval. |
 | Course scope | Deliverable 1 and Group Work Specification v1, p. 6 | Theme 4 names catalog management, ordering, fulfillment, simulated payments and order/sales summaries. Record the agreed reporting scope and sprint allocation in #53. |
 
@@ -27,7 +27,7 @@ Deliverable 1 identifies 8984429 as the inspected baseline, 9377577 as the propo
 | F-05 quote acceptance | D2-F05-02, F05-AC-05–08. [Contract](F05-QUOTE-ACCEPTANCE-CONTRACT.md) and [execution](F05-ISSUE-49-EVIDENCE.md). PR #62 merged into staging at cb3c82d. | Submitted candidate verification. |
 | F-06 delivery and mock settlement | D2-F06-01, F06-AC-01–03. [Contract](F06-FULFILLMENT-CONTRACT.md) and [execution](F06-ISSUE-50-EVIDENCE.md). PR #63 merged into staging at 482de63. | Submitted candidate verification. |
 | F-06 cancellation | D2-F06-02, F06-AC-04–06. [Contract](F06-CANCELLATION-CONTRACT.md) and [execution](F06-ISSUE-51-EVIDENCE.md). PR #65 merged into staging at d94458c. | Submitted candidate verification. |
-| F-06 messaging and review | D2-F06-03/04, F06-AC-07–08. [Contract](F06-MESSAGING-REVIEW-CONTRACT.md) and [execution](F06-ISSUE-52-EVIDENCE.md). PR #66 approved. | Staging integration and submitted candidate verification. |
+| F-06 messaging and review | D2-F06-03/04, F06-AC-07–08. [Contract](F06-MESSAGING-REVIEW-CONTRACT.md) and [execution](F06-ISSUE-52-EVIDENCE.md). PR #66 merged into staging at 24aad41. | Submitted candidate verification. |
 
 Selected demo 1 uses a Bangkok repair request and competing quotes. The buyer chooses a saved quote and compares the order amount and state to persisted records. The #49 record includes the unrelated actor denial, red/green execution and two test excerpts. Demo 2 uses the F-06 delivery, settlement and order readback in the #50 record. **Pending** — Embed captioned browser views from the assessed SHA and tie the observed event and ledger values to that run.
 
@@ -132,6 +132,8 @@ The Next.js App Router calls session-backed Server Actions and server queries. Z
 Run npm ci, configure an isolated DATABASE_URL and PAYMENT_PROVIDER=mock, generate the Prisma client, and run repository build and test commands. After building, node docs/coursework/check-http.mjs uses a loopback server with disposable SQLite data.
 
 The latest recorded successful main deployment is Lab 7 SHA 4a9d1cd. Its workflow conclusion establishes deployment history. The submitted candidate needs a new serving-revision and post-deploy verification record. [Cloud Run deployment run 46041064586](https://github.com/iceswift/saan_webapp/actions/runs/46041064586)
+
+The Sprint 2 integration point before including the Sprint 3 slice is staging SHA 24aad41cc9c38af997fa17830df9f89f38a79d36 from PR #66.
 
 ### Local integration rehearsal, 29 November 2026 ICT
 
