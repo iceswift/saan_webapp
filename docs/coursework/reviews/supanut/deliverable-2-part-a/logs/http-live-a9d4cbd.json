@@ -1,0 +1,177 @@
+{
+  "checkedAt": "2026-11-29T09:19:19.963Z",
+  "baseURL": "http://127.0.0.1:3201",
+  "isolatedDatabase": "D:\\saan_webapp\\storage\\worktree-d2-s1-01\\storage\\tests\\coursework-http\\2026-11-29T09-19-08-541Z-IA42mL\\money-test.db",
+  "buildManifestHash": "ddf28fc730c2d9396ae7bea1bb07c07e42ab9d06ea4fc52ef29923e15266f049",
+  "sourceIdentity": "a9d4cbd86a7444264740152adc2df0153ed81b64",
+  "sourceFiles": {
+    "next.config.ts": "ce534361b123ec918f0966d4f4c57dd41dcf729ee51e5ea1df13ee2ab13b7a2e",
+    "postcss.config.mjs": "9aff00f6f91f2f70bdaa8fed93ed4f2884a4e4cd9173ed211565986f3eed6a98",
+    "package.json": "bc28a299d234d9315b7197132a1ae0fa80e45212416dab270a78cc5993417275",
+    "package-lock.json": "56db5979403408b1e6ae8b4890062810a38413ad529f764f27697facda9d627b",
+    "docs/coursework/check-http.mjs": "0f0f2de3322910e831c80f025919d94d72caf490f6fdaea7e5d3fa96bc8bf777",
+    "src/server/actions/customer.ts": "020ba664dfd3990c4c7fbc55c35e1f0eed9ac688ec92dbd7a663406cf9a4bcd0",
+    "src/server/actions/auth.ts": "7e4a12471079b5eab7e7a5fd6b4151a4934fc2939a46e953e39d778983289fed",
+    "src/server/actions/orders.ts": "002cc0a3e1bf7cb336c5b0492d6e822998e7aa0a7bf9b855609d609a0d1a8547",
+    "src/server/actions/provider.ts": "de16b4808603add6a5dfadb7417dabfe1e7366d2863a4441300ad7af2d69672a",
+    "src/server/auth.ts": "f94a828f903fdcff6609444b895504821ee4f15a11962f1f2f62b67d9a6d3ad1",
+    "src/server/queries.ts": "e351467d038dc35d1c4be7405dc2c8fa2b6a13e41e4e809bc4160f02685fa9b9",
+    "src/server/provider-order-service.ts": "3172ecda9850a1a33f616513929675a92310992e3c99fcc42f564988b0802813",
+    "prisma/schema.prisma": "0566e7a9a96d7153db0c37265ed33bac42eb87f7d267938f35c9fc955f438e2d"
+  },
+  "transport": "Real built Next.js actions and pages; action IDs resolved from this build only",
+  "paymentProvider": "mock",
+  "results": [
+    {
+      "id": "HTTP-01 unauthenticated page and order creation are denied",
+      "result": "PASS"
+    },
+    {
+      "id": "HTTP-02 invalid login establishes no session",
+      "result": "PASS"
+    },
+    {
+      "id": "HTTP-03 valid login resolves the seeded buyer and protects its session",
+      "result": "PASS"
+    },
+    {
+      "id": "HTTP-04 real action persists server totals and deduplicates packages",
+      "result": "PASS"
+    },
+    {
+      "id": "HTTP-05 invalid order actions leave the order count unchanged",
+      "result": "PASS"
+    },
+    {
+      "id": "HTTP-10 impossible future dates reject without persisted side effects",
+      "result": "PASS"
+    },
+    {
+      "id": "HTTP-11 leap day and Bangkok tomorrow pass while Bangkok today rejects",
+      "result": "PASS"
+    },
+    {
+      "id": "HTTP-12 stale product provider and package eligibility reject without writes",
+      "result": "PASS"
+    },
+    {
+      "id": "HTTP-13 repeated valid submissions are distinct unpaid purchase intents",
+      "result": "PASS"
+    },
+    {
+      "id": "HTTP-06 unrelated session cannot read private order fields or confirm",
+      "result": "PASS"
+    },
+    {
+      "id": "F06-AC-04 cancels an unpaid order without starting a payment",
+      "result": "PASS"
+    },
+    {
+      "id": "F06-AC-05 paid cancellation preserves the mock deposit and journal",
+      "result": "PASS"
+    },
+    {
+      "id": "F06-AC-06 rejects unauthorized or late cancellation and serializes confirmation",
+      "result": "PASS"
+    },
+    {
+      "id": "HTTP-07 mock deposit advances once and enables the owning shop",
+      "result": "PASS"
+    },
+    {
+      "id": "HTTP-08 blocked confirmation rolls back then open date confirms once",
+      "result": "PASS"
+    },
+    {
+      "id": "F07-AC-01 private vow pin persists, validates, and clears",
+      "result": "PASS"
+    },
+    {
+      "id": "F07-AC-02 owner controls vow status, reminder and deletion",
+      "result": "PASS"
+    },
+    {
+      "id": "F07-AC-03 shrine and care history are scoped to the owner",
+      "result": "PASS"
+    },
+    {
+      "id": "F07-AC-04 invalid calendar dates do not write personal records",
+      "result": "PASS"
+    },
+    {
+      "id": "L7-T03 current shop lead time rejects a stale earliest date without writes",
+      "result": "PASS"
+    },
+    {
+      "id": "F06-AC-07 persists participant messages and enforces chat boundaries",
+      "result": "PASS"
+    },
+    {
+      "id": "F06-AC-08 completed order accepts exactly one eligible review",
+      "result": "PASS"
+    },
+    {
+      "id": "L7-T02 verified owners set only their own valid lead time",
+      "result": "PASS"
+    },
+    {
+      "id": "L7-T05 raising lead time leaves an existing order confirmable",
+      "result": "PASS"
+    },
+    {
+      "id": "F06-AC-01 quote-derived repair rejects premature and foreign transitions",
+      "result": "PASS"
+    },
+    {
+      "id": "F06-AC-02 delivers and settles one mock balance on the quote-derived repair",
+      "result": "PASS"
+    },
+    {
+      "id": "F06-AC-03 direct installation still completes with one owned shrine",
+      "result": "PASS"
+    },
+    {
+      "id": "F05-AC-01 validates and persists an owned repair request",
+      "result": "PASS"
+    },
+    {
+      "id": "F05-AC-02 persists two shops’ quotes and compares saved offers",
+      "result": "PASS"
+    },
+    {
+      "id": "F05-AC-03 denies forbidden reads and quote writes",
+      "result": "PASS"
+    },
+    {
+      "id": "F05-AC-04 closed requests leave the queue and reject quote changes",
+      "result": "PASS"
+    },
+    {
+      "id": "F05-AC-05 accepts the saved quote and reopens the priced order",
+      "result": "PASS"
+    },
+    {
+      "id": "F05-AC-06 denies foreign, stale and repeated acceptances without writes",
+      "result": "PASS"
+    },
+    {
+      "id": "F05-AC-07 competing acceptances produce one structured winner",
+      "result": "PASS"
+    },
+    {
+      "id": "F05-AC-08 acceptance serializes with request closure and quote editing",
+      "result": "PASS"
+    },
+    {
+      "id": "HTTP-09 logout deletes session and replayed cookie is denied",
+      "result": "PASS"
+    }
+  ],
+  "serverStarted": true,
+  "diagnosticErrors": [],
+  "limitations": [
+    "No browser UI execution claimed",
+    "No real money or SMS",
+    "No teammate execution claimed"
+  ]
+}
