@@ -536,6 +536,147 @@ try {
     assert.deepEqual(await quoteSnapshot(), before);
   });
 
+  const accept = (quoteId, id, cookie = buyerCookie) =>
+    action('acceptQuote', { quoteId }, cookie, '/requests/' + id);
+  const createQuotedRequest = async () => {
+    const created = await action('createRequest', requestInput, buyerCookie, requestPage);
+    assert.equal(created.result.ok, true);
+    const id = created.result.data.requestId;
+    for (const [cookie, price] of [[providerCookie, 2593], [otherProviderCookie, 3491]]) {
+      const sent = await action('sendQuote', { requestId: id, price }, cookie, providerPage);
+      assert.equal(sent.result.ok, true);
+    }
+    const quotes = await db.quote.findMany({ where: { requestId: id }, orderBy: { price: 'asc' } });
+    assert.equal(quotes.length, 2);
+    return { id, quotes };
+  };
+  const selectedNotices = () => db.notification.findMany({
+    where: { kind: 'QUOTE', userId: { in: [owner.id, users[3].id] } },
+    orderBy: { id: 'asc' },
+  });
+  const readConversion = (id) => db.serviceRequest.findUniqueOrThrow({
+    where: { id }, include: { quotes: { orderBy: { id: 'asc' } }, order: { include: { items: true, events: true } } },
+  });
+  const assertConversion = async (id, winner, result, noticesBefore) => {
+    const saved = await readConversion(id);
+    assert.equal(saved.status, 'ACCEPTED');
+    assert.ok(saved.order);
+    assert.equal(await db.order.count({ where: { requestId: id } }), 1);
+    assert.equal(saved.order.id, result.data.orderId);
+    assert.equal(saved.order.userId, buyer.id);
+    assert.equal(saved.order.providerId, winner.providerId);
+    assert.equal(saved.order.status, 'AWAITING_DEPOSIT');
+    assert.equal(saved.order.total, winner.price);
+    assert.equal(saved.order.deposit, Math.round(winner.price * 0.3));
+    assert.deepEqual(saved.order.items.map(({ price }) => price), [winner.price]);
+    assert.deepEqual(saved.order.events.map(({ byRole }) => byRole), ['CUSTOMER']);
+    for (const quote of saved.quotes) {
+      assert.equal(quote.status, quote.id === winner.id ? 'ACCEPTED' : 'DECLINED');
+    }
+    const previousIds = new Set(noticesBefore.map(({ id }) => id));
+    const newNotices = (await selectedNotices()).filter(({ id }) => !previousIds.has(id));
+    assert.deepEqual(newNotices.map(({ userId }) => userId), [
+      winner.providerId === shop.id ? owner.id : users[3].id,
+    ]);
+    return saved.order;
+  };
+
+  await check('F05-AC-05 accepts the saved quote and reopens the priced order', async () => {
+    const { id, quotes: [winner] } = await createQuotedRequest();
+    const notices = await selectedNotices();
+    const accepted = await accept(winner.id, id);
+    assert.equal(accepted.result.ok, true);
+    const order = await assertConversion(id, winner, accepted.result, notices);
+    assert.equal(order.deposit, 778);
+    const html = await readPage('/orders/' + order.id, buyerCookie);
+    assert.ok(html.includes(order.code) && html.includes('2,593') && html.includes('778'));
+    console.log(JSON.stringify({ test: 'F05-AC-05', requestId: id, quoteId: winner.id, orderId: order.id,
+      code: order.code, total: order.total, deposit: order.deposit, status: order.status }));
+  });
+
+  await check('F05-AC-06 denies foreign, stale and repeated acceptances without writes', async () => {
+    const { id, quotes: [quote, otherQuote] } = await createQuotedRequest();
+    const before = await readConversion(id);
+    const notices = await selectedNotices();
+    for (const cookie of ['', outsiderCookie, providerCookie]) {
+      assert.equal((await accept(quote.id, id, cookie)).result.ok, false);
+    }
+    await db.quote.update({ where: { id: quote.id }, data: { status: 'DECLINED' } });
+    const declined = await readConversion(id);
+    assert.equal((await accept(quote.id, id)).result.ok, false);
+    assert.deepEqual(await readConversion(id), declined);
+    await db.quote.update({ where: { id: quote.id }, data: { status: 'SENT' } });
+    await db.provider.update({ where: { id: shop.id }, data: { status: 'PENDING' } });
+    try {
+      assert.equal((await accept(quote.id, id)).result.ok, false);
+      assert.deepEqual(await readConversion(id), before);
+      assert.deepEqual(await selectedNotices(), notices);
+    } finally {
+      await db.provider.update({ where: { id: shop.id }, data: { status: 'VERIFIED' } });
+    }
+
+    const closedQuote = await db.quote.findFirstOrThrow({ where: { requestId } });
+    const closedBefore = await readConversion(requestId);
+    assert.equal((await accept(closedQuote.id, requestId)).result.ok, false);
+    assert.deepEqual(await readConversion(requestId), closedBefore);
+    assert.deepEqual(await selectedNotices(), notices);
+
+    const accepted = await accept(quote.id, id);
+    assert.equal(accepted.result.ok, true);
+    await assertConversion(id, quote, accepted.result, notices);
+    const acceptedBefore = await readConversion(id);
+    const acceptedNotices = await selectedNotices();
+    for (const rejected of [quote, otherQuote]) {
+      assert.equal((await accept(rejected.id, id)).result.ok, false);
+    }
+    assert.deepEqual(await readConversion(id), acceptedBefore);
+    assert.deepEqual(await selectedNotices(), acceptedNotices);
+  });
+
+  await check('F05-AC-07 competing acceptances produce one structured winner', async () => {
+    const { id, quotes } = await createQuotedRequest();
+    const notices = await selectedNotices();
+    const attempts = await Promise.all(quotes.map(({ id: quoteId }) => accept(quoteId, id)));
+    const outcomes = attempts.map(({ result }) => result.ok);
+    assert.equal(outcomes.filter(Boolean).length, 1);
+    const winnerIndex = outcomes.indexOf(true);
+    const order = await assertConversion(id, quotes[winnerIndex], attempts[winnerIndex].result, notices);
+    console.log(JSON.stringify({ test: 'F05-AC-07', requestId: id, outcomes, orderId: order.id, total: order.total }));
+  });
+
+  await check('F05-AC-08 acceptance serializes with request closure and quote editing', async () => {
+    const { id, quotes: [quote] } = await createQuotedRequest();
+    const notices = await selectedNotices();
+    const [acceptance, closure] = await Promise.all([
+      accept(quote.id, id),
+      action('closeRequest', { requestId: id }, buyerCookie, '/requests/' + id),
+    ]);
+    assert.notEqual(acceptance.result.ok, closure.result.ok);
+    if (acceptance.result.ok) {
+      await assertConversion(id, quote, acceptance.result, notices);
+    } else {
+      const saved = await readConversion(id);
+      assert.equal(saved.status, 'CLOSED');
+      assert.equal(saved.order, null);
+      assert.ok(saved.quotes.every(({ status }) => status === 'SENT'));
+      assert.deepEqual(await selectedNotices(), notices);
+    }
+
+    const { id: editId, quotes: [edited] } = await createQuotedRequest();
+    const editNotices = await selectedNotices();
+    const [accepted, edit] = await Promise.all([
+      accept(edited.id, editId),
+      action('sendQuote', { requestId: editId, price: 2717 }, providerCookie, providerPage),
+    ]);
+    assert.equal(accepted.result.ok, true);
+    const expected = edit.result.ok ? 2717 : edited.price;
+    const order = await assertConversion(editId, { ...edited, price: expected }, accepted.result, editNotices);
+    const stored = await db.quote.findUniqueOrThrow({ where: { id: edited.id } });
+    assert.equal(stored.price, order.total);
+    console.log(JSON.stringify({ test: 'F05-AC-08', closureWon: closure.result.ok,
+      editCommitted: edit.result.ok, acceptedTotal: order.total }));
+  });
+
   await check('HTTP-09 logout deletes session and replayed cookie is denied',async()=>{
     const token=decodeURIComponent(buyerCookie.split('=')[1]);
     assert.equal((await action('logout',undefined,buyerCookie,'/account')).result.ok,true);
