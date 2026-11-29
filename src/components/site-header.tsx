@@ -3,6 +3,7 @@ import Link from "next/link";
 import { getCurrentUser } from "@/server/auth";
 import { countUnreadNotifications, getMyProvider } from "@/server/queries";
 import { ArchMark } from "./brand";
+import { CustomerCopy } from "./customer-locale";
 import { HeaderIsland, NavProgress } from "./header-island";
 import { HeaderSearch } from "./header-search";
 import { LinkButton } from "./link-button";
@@ -16,7 +17,7 @@ async function HeaderActions() {
   if (!user) {
     return (
       <LinkButton href="/login" variant="default" size="lg" className="h-10 px-5 text-base">
-        เข้าสู่ระบบ
+        <CustomerCopy thai="เข้าสู่ระบบ" english="Sign in" />
       </LinkButton>
     );
   }
@@ -73,13 +74,12 @@ export function SiteHeader() {
       <HeaderIsland>
         <Link
           href="/"
-          aria-label="Saan หน้าแรก"
           className="mr-1 flex shrink-0 items-center gap-2 rounded-full py-1 pr-2 pl-2 transition-colors hover:bg-muted"
         >
           <ArchMark className="size-7" />
           <span className="font-display text-2xl leading-none font-normal">
-            <span className="sr-only">Saan </span>
-            <span aria-hidden="true">ศาล</span>
+            <span className="sr-only"><CustomerCopy thai="Saan หน้าแรก" english="Saan home" /></span>
+            <span aria-hidden="true" lang="th">ศาล</span>
           </span>
           <span
             aria-hidden="true"

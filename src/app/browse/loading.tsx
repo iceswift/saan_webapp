@@ -1,13 +1,17 @@
+import { customerText } from "@/lib/customer-locale";
+import { getCustomerLocale } from "@/server/customer-locale";
 import { AppShell } from "@/components/app-shell";
 import { TwoColumn } from "@/components/page-layout";
 import { HeaderSkeleton, ProductGridSkeleton } from "@/components/skeletons";
 import { Skeleton } from "@/components/ui/skeleton";
 
 /** โครงรอโหลดของหน้าเลือกดูศาล: ตัวกรองด้านซ้าย กริดการ์ดด้านขวา */
-export default function BrowseLoading() {
+export default async function BrowseLoading() {
+  const locale = await getCustomerLocale();
+  const text = (thai: string, english: string) => customerText(locale, thai, english);
   return (
     <AppShell nav width="full">
-      <div aria-busy="true" aria-label="กำลังโหลด">
+      <div aria-busy="true" aria-label={text("กำลังโหลด", "Loading")}>
         <HeaderSkeleton />
         <TwoColumn
           side="left"

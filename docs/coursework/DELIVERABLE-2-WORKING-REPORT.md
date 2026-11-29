@@ -6,7 +6,7 @@ Suwiwat Sinsomboon and Supanut Sopha
 
 [Repository](https://github.com/iceswift/saan_webapp)
 
-**Pending for submission** — Confirm both student IDs from Deliverable 1, the accepted Sprint 2 SHA, submitted main SHA/tag, application URL and serving revision. Insert PDF page numbers after layout.
+**Pending for submission** — Obtain team acceptance of the Sprint 1 and Sprint 2 boundaries. Record the submitted main SHA/tag, application URL, serving revision and post-deployment results. The review PDF generator resolves contents page numbers at export.
 
 ## A — Sprint 1 continuity and changes
 
@@ -40,7 +40,7 @@ All six reported cases passed. The live-clock HTTP run passed 36/36. The separat
 | F-06 cancellation | D2-F06-02, F06-AC-04–06. [Contract](F06-CANCELLATION-CONTRACT.md) and [execution](F06-ISSUE-51-EVIDENCE.md). PR #65 merged into staging at d94458c. | Submitted candidate verification. |
 | F-06 messaging and review | D2-F06-03/04, F06-AC-07–08. [Contract](F06-MESSAGING-REVIEW-CONTRACT.md) and [execution](F06-ISSUE-52-EVIDENCE.md). PR #66 merged into staging at 24aad41. | Submitted candidate verification. |
 
-Selected demo 1 uses a Bangkok repair request and competing quotes. The buyer chooses a saved quote and compares the order amount and state to persisted records. The #49 record includes the unrelated actor denial, red/green execution and two test excerpts. Demo 2 uses the F-06 delivery, settlement and order readback in the #50 record. **Pending** — Embed captioned browser views from the assessed SHA and tie the observed event and ledger values to that run.
+Selected demo 1 uses a Bangkok repair request and competing quotes. The buyer chooses a saved quote and compares the order amount and state to persisted records. The #49 record includes the unrelated actor denial, red/green execution and two test excerpts. Demo 2 uses the F-06 delivery, settlement and order readback in the #50 record. The review PDF includes captioned browser readbacks on the locally built application source matching the main checkpoint. [Browser results](D2-MAIN-LOCAL-BROWSER-EVIDENCE.md)
 
 ### Selected process chains
 
@@ -49,12 +49,16 @@ Selected demo 1 uses a Bangkok repair request and competing quotes. The buyer ch
 | #49 / [PR #62](https://github.com/iceswift/saan_webapp/pull/62) | iceswift. ikmie approved at 13:16 ICT on 29 Nov on 3e2493b after inspecting the shared request write boundary and red/green evidence. | cb3c82d at 13:16 ICT on 29 Nov. |
 | #50 / [PR #63](https://github.com/iceswift/saan_webapp/pull/63) | iceswift. ikmie approved at 13:17 ICT on 29 Nov, checking balance payment consistency, authorization, and direct-install continuity. | 482de63 at 14:29 ICT on 29 Nov. |
 
+### Theme 4 catalog and reporting coverage
+
+D2-T4-01 verified that a shop can manage its own catalog and that later catalog changes preserve earlier order prices. D2-T4-02A verified shop-level access and state filtering for settlement summaries. The Sprint 3 review branch adds a calendar-month order and sales summary by order creation date in Bangkok time. The sales metric is the order total for work the customer accepted, before fees. D2-T4-02B checks date boundaries, eligibility and isolation between two shops. Team acceptance of this reporting definition is pending. [Audit and execution evidence](THEME-4-ISSUE-53-EVIDENCE.md)
+
 ## C — Sprint 3 progress and finish plan
 
 | Scope | Acceptance to document and execute | Owner / target |
 | --- | --- | --- |
-| F-07 private shrine and vow records (#54) | [Contract](F07-PRIVATE-RECORDS-CONTRACT.md) and [local verification](F07-ISSUE-54-EVIDENCE.md). Passed owner pin save/reload/clear, invalid and unauthorized inputs, lifecycle checks and impossible-date rejection. PR #64 was approved and merged into staging at a9d4cbd. **Pending** candidate demo and post-deploy evidence. | Suwiwat / checkpoint slice |
-| F-08 shop discovery (#55) | F08-AC-01–03 below. **Pending** checkpoint results and owner review. | Supanut / 5 Dec |
+| F-07 private shrine and vow records (#54) | [Contract](F07-PRIVATE-RECORDS-CONTRACT.md) and [local verification](F07-ISSUE-54-EVIDENCE.md). Passed owner pin save/reload/clear, invalid and unauthorized inputs, lifecycle checks and impossible-date rejection. PR #64 was approved and merged into staging at a9d4cbd. [Local candidate browser](D2-MAIN-LOCAL-BROWSER-EVIDENCE.md) confirmed a fresh vow pin after reload. **Pending** post-deployment evidence. | Suwiwat / checkpoint slice |
+| F-08 shop discovery (#55) | Supanut's [checkpoint report](reviews/supanut/f08-shop-discovery/F08-VERIFICATION-REPORT.md) passed local projection, owner update and layout checks. The [keyboard addendum](F08-KEYBOARD-EVIDENCE.md) verifies filters, visible focus and unpinned shop selection at 325 px. **Pending** consolidated review and deployed check. | Supanut / 5 Dec |
 | F-09 oversight and operations (#56) | F09-AC-01–03 passed in local isolated HTTP and PostgreSQL recovery runs. **Pending** teammate review and final acceptance. [Execution record](F09-ISSUE-56-EVIDENCE.md) | Suwiwat / 7 Dec |
 
 ### F-08 shop discovery contract and planned verification
@@ -77,7 +81,11 @@ FR-09, BR-04, BR-05, NFR-01 and NFR-05. The admin dashboard reviews provider app
 | F09-AC-02 / D2-F09-02 | Seed succeeded, outstanding and aged pending money operations. Open the operations and finance views as admin. Verify queue selection, amounts/status against the journal, and the mock-mode notice using the approved synthetic setup. Ordinary responses omit the seeded finance identifiers. |
 | F09-AC-03 / D2-F09-03 | Use a versioned synthetic backup and the isolated restore procedure from the operations guide. The occupied-target case refuses restore. The empty-target case verifies bundle checksums, selected table counts, upload SHA-256 values and readback after starting the matching version. Retain commands, versions, exact results and limitations. |
 
-#59 tracks remaining defects, independent UAT retests, final video and release by 13 December. #61 tracks the stretch item for the English customer journey.
+#59 tracks remaining defects, independent UAT retests, final video and release by 13 December. The [retest and video plan](SPRINT-3-RETEST-AND-DEMO.md) records the candidate checks, evidence to retain and sequence for recording. **Pending** — Confirm independent tester availability and enter actual execution results, the approved SHA and video link.
+
+### Customer language stretch item
+
+The Sprint 3 review branch adds Thai/English switching to browse, product detail, sign-in, request creation and quote comparison. The app defaults to Thai and keeps shop/customer content as entered. A first-party cookie persists the preference. F61-AC-02 passed for both languages, the guest sign-in return path, quote acceptance at its stored price and unrelated-account denial. Fourteen Chrome checkpoints at 325 CSS px passed. [Scope and browser evidence](F61-CUSTOMER-LANGUAGE-CONTRACT.md) · [Consolidated review results](SPRINT-3-REVIEW-RESULTS.md)
 
 ## D — Requirements, design and traceability
 
@@ -132,7 +140,7 @@ The Next.js App Router calls session-backed Server Actions and server queries. Z
 | FR-05, BR-01/04/05, NFR-01 | F-05, S2 | D2-F05-01/02, F05-AC-01–08 in docs/coursework/check-http.mjs. Local #48/#49 records. Candidate pending. |
 | FR-06, BR-04/05 | F-06, S2 | D2-F06-01–04, F06-AC-01–08. Local execution records in #50–#52. Candidate pending. |
 | FR-07, BR-05 | F-07, S3 | D2-F07-01, F07-AC-01–04. Local execution record in #54. Candidate pending. |
-| FR-08, BR-05, NFR-03 | F-08, S3 | D2-F08-01–03 and F08-AC-01–03. Current public projection has integration coverage. Candidate checks and layout measurements pending. |
+| FR-08, BR-05, NFR-03 | F-08, S3 | D2-F08-01–03 and F08-AC-01–03. Local integration, public projection and layout passed on the `a9d4cbd` app build. The keyboard retest measured visible focus across four theme/text settings. Candidate deployed checks pending. |
 | FR-09, BR-04/05, NFR-01/05 | F-09, S3 | D2-F09-01–03 and F09-AC-01–03. Admin access, finance queues and isolated PostgreSQL restore passed on the staging application baseline. Final acceptance pending. [Execution record](F09-ISSUE-56-EVIDENCE.md) |
 | NFR-04 | S1 and each release | Reproducible synthetic setup, build and test record. Candidate pending. |
 
@@ -142,7 +150,7 @@ The Next.js App Router calls session-backed Server Actions and server queries. Z
 
 Run npm ci, configure an isolated DATABASE_URL and PAYMENT_PROVIDER=mock, generate the Prisma client, and run repository build and test commands. After building, node docs/coursework/check-http.mjs uses a loopback server with disposable SQLite data.
 
-The latest recorded successful main deployment is Lab 7 SHA 4a9d1cd. Its workflow conclusion establishes deployment history. The submitted candidate needs a new serving-revision and post-deploy verification record. [Cloud Run deployment run 46041064586](https://github.com/iceswift/saan_webapp/actions/runs/46041064586)
+PR #70 was approved by ikmie and merged at `6683bc9bb4affd7b9c8e9ba0bfe46b33bd0f1bf0`. Docker, PostgreSQL and types/lint/integration jobs passed on that exact main commit. At the recorded check, the release job awaited ikmie’s `lab5-gcp` environment approval. The served revision, immutable submission tag and post-deployment readback remain pending. The earlier Lab 7 deployment is historical release evidence. [Deliverable 2 release run](https://github.com/iceswift/saan_webapp/actions/runs/46249941319) · [Lab 7 deployment run](https://github.com/iceswift/saan_webapp/actions/runs/46041064586)
 
 ### Staging verification, 29 November 2026 ICT
 

@@ -10,11 +10,13 @@ export function ProgressBar({
   value,
   max,
   label,
+  valueText,
   className,
 }: {
   value: number;
   max: number;
   label?: string;
+  valueText?: string;
   className?: string;
 }) {
   const pct = Math.max(0, Math.min(100, (value / max) * 100));
@@ -31,7 +33,7 @@ export function ProgressBar({
         aria-valuemin={1}
         aria-valuemax={max}
         aria-valuenow={value}
-        aria-valuetext={`ขั้นที่ ${value} จาก ${max}${label ? `: ${label}` : ""}`}
+        aria-valuetext={valueText ?? `ขั้นที่ ${value} จาก ${max}${label ? `: ${label}` : ""}`}
         className="h-1 overflow-hidden rounded-full bg-border"
       >
         <div className="progress-fill h-full rounded-full bg-primary" style={{ width: `${pct}%` }} />

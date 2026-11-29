@@ -3,7 +3,7 @@
 import "leaflet/dist/leaflet.css";
 import "@/components/map/map.css";
 import "./shop-directory.css";
-import { useCallback, useEffect, useMemo, useRef, useState } from "react";
+import { useCallback, useEffect, useMemo, useRef, useState, type FocusEvent } from "react";
 import type * as Leaflet from "leaflet";
 import Image from "next/image";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -21,6 +21,19 @@ import { LinkButton } from "@/components/link-button";
 import { EmptyState } from "@/components/visuals";
 
 type ViewBounds = { north: number; south: number; east: number; west: number };
+
+function revealFocusedFilter({ target }: FocusEvent<HTMLDivElement>) {
+  if (!target.matches("button:focus-visible")) return;
+  const row = target.closest<HTMLElement>('[role="group"]');
+  if (!row || row.scrollWidth <= row.clientWidth) return;
+
+  const chip = target.getBoundingClientRect();
+  const clip = row.getBoundingClientRect();
+  // Leave room for the 2px outline and its 2px offset.
+  if (chip.left < clip.left + 4 || chip.right > clip.right - 4) {
+    row.scrollLeft += chip.left - clip.left - (clip.width - chip.width) / 2;
+  }
+}
 
 export function ShopDirectory({ shops, testMode }: { shops: DirectoryShop[]; testMode: boolean }) {
   const [q, setQ] = useState("");
@@ -42,7 +55,7 @@ export function ShopDirectory({ shops, testMode }: { shops: DirectoryShop[]; tes
   const visible = filtered.filter(shop => !searchBounds || (shop.location && shop.location.lat >= searchBounds.south && shop.location.lat <= searchBounds.north && shop.location.lng >= searchBounds.west && shop.location.lng <= searchBounds.east));
   const active = visible.find(shop => shop.id === selected);
   function reset() { setQ(""); setArea(""); setKind(""); setSearchBounds(null); setSelected(null); }
-  return <div className="shop-explorer" data-expanded={expanded}>
+  return <div className="shop-explorer" data-expanded={expanded} data-test-mode={testMode || undefined}>
     <div className="shop-explorer-map">
       <div className="shop-map-brand"><LinkButton href="/" variant="outline" size="xl" className="bg-background"><Wordmark size="sm" /></LinkButton><ThemeToggle variant="button" className="size-11" /></div>
       {testMode ? <p className="shop-test-label">พื้นที่ทดสอบ · ไม่มีร้านหรือการซื้อขายจริง</p> : null}
@@ -63,10 +76,16 @@ export function ShopDirectory({ shops, testMode }: { shops: DirectoryShop[]; tes
         <BottomSheet title="ตัวกรองร้าน" description="พื้นที่รับงานคือพื้นที่ที่ร้านให้บริการ ไม่ใช่ตำแหน่งหน้าร้าน"
           trigger={<>ตัวกรอง{area || kind ? " · กำลังใช้งาน" : ""}</>}
           triggerClassName={buttonVariants({ variant: "outline", size: "xl", className: "mt-3 w-full" })}>
-          <p className="text-base font-medium">พื้นที่รับงาน</p>
-          <ChipRow label="พื้นที่รับงาน"><Chip active={!area} onClick={() => { setArea(""); setSearchBounds(null); }}>ทุกพื้นที่</Chip>{AREA_CODES.map(code => <Chip key={code} active={area === code} onClick={() => { setArea(code); setSearchBounds(null); }}>{AREAS[code]}</Chip>)}</ChipRow>
-          <p className="text-base font-medium">ประเภทผู้ให้บริการ</p>
-          <ChipRow label="ประเภทผู้ให้บริการ"><Chip active={!kind} onClick={() => { setKind(""); setSearchBounds(null); }}>ทุกประเภท</Chip>{PROVIDER_KIND_CODES.map(code => <Chip key={code} active={kind === code} onClick={() => { setKind(code); setSearchBounds(null); }}>{PROVIDER_KINDS[code]}</Chip>)}</ChipRow>
+          <div onFocus={revealFocusedFilter} className="flex flex-col gap-4">
+            <div className="flex flex-col gap-2">
+              <p className="text-base font-medium">พื้นที่รับงาน</p>
+              <ChipRow label="พื้นที่รับงาน"><Chip active={!area} onClick={() => { setArea(""); setSearchBounds(null); }}>ทุกพื้นที่</Chip>{AREA_CODES.map(code => <Chip key={code} active={area === code} onClick={() => { setArea(code); setSearchBounds(null); }}>{AREAS[code]}</Chip>)}</ChipRow>
+            </div>
+            <div className="flex flex-col gap-2">
+              <p className="text-base font-medium">ประเภทผู้ให้บริการ</p>
+              <ChipRow label="ประเภทผู้ให้บริการ"><Chip active={!kind} onClick={() => { setKind(""); setSearchBounds(null); }}>ทุกประเภท</Chip>{PROVIDER_KIND_CODES.map(code => <Chip key={code} active={kind === code} onClick={() => { setKind(code); setSearchBounds(null); }}>{PROVIDER_KINDS[code]}</Chip>)}</ChipRow>
+            </div>
+          </div>
           <Button variant="ghost" size="xl" onClick={reset}>ล้างตัวกรองทั้งหมด</Button>
           <BottomSheetClose className={buttonVariants({ size: "xl" })}>ดูร้าน {visible.length} แห่ง</BottomSheetClose>
         </BottomSheet>

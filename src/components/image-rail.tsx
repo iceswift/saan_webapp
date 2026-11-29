@@ -3,6 +3,7 @@
 import { useCallback, useRef, useState, ViewTransition } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { PhotoViewer } from "@/components/lightbox";
+import { customerText, type CustomerLocale } from "@/lib/customer-locale";
 import { cn } from "@/lib/utils";
 
 /**
@@ -22,12 +23,14 @@ export function ImageRail({
   fallback,
   transitionName,
   className,
+  locale = "th",
 }: {
   images: string[];
   alt: string;
   fallback: React.ReactNode;
   transitionName?: string;
   className?: string;
+  locale?: CustomerLocale;
 }) {
   const scroller = useRef<HTMLDivElement>(null);
   const raf = useRef<number | null>(null);
@@ -76,8 +79,8 @@ export function ImageRail({
           onKeyDown={onKeyDown}
           tabIndex={many ? 0 : undefined}
           role={many ? "group" : undefined}
-          aria-roledescription={many ? "ภาพหมุน" : undefined}
-          aria-label={many ? `รูปของ ${alt} ทั้งหมด ${images.length} รูป ใช้ลูกศรซ้ายขวาเพื่อเลื่อน` : undefined}
+          aria-roledescription={many ? customerText(locale, "ภาพหมุน", "Carousel") : undefined}
+          aria-label={many ? customerText(locale, `รูปของ ${alt} ทั้งหมด ${images.length} รูป ใช้ลูกศรซ้ายขวาเพื่อเลื่อน`, `${images.length} photos of ${alt}. Use the left and right arrow keys to browse.`) : undefined}
           className="flex size-full snap-x snap-mandatory overflow-x-auto overscroll-x-contain outline-offset-[-3px]"
         >
           {images.map((src, i) => (
@@ -85,14 +88,14 @@ export function ImageRail({
               key={`${src}-${i}`}
               type="button"
               onClick={() => setViewer(i)}
-              aria-label={many ? `ขยายดูรูปที่ ${i + 1} จาก ${images.length}` : `ขยายดูรูป ${alt}`}
+              aria-label={many ? customerText(locale, `ขยายดูรูปที่ ${i + 1} จาก ${images.length}`, `Enlarge photo ${i + 1} of ${images.length}`) : customerText(locale, `ขยายดูรูป ${alt}`, `Enlarge photo of ${alt}`)}
               className="relative size-full shrink-0 snap-center cursor-zoom-in"
               tabIndex={many ? -1 : undefined}
             >
               {/* eslint-disable-next-line @next/next/no-img-element */}
               <img
                 src={src}
-                alt={i === 0 ? alt : `${alt} รูปที่ ${i + 1}`}
+                alt={i === 0 ? alt : customerText(locale, `${alt} รูปที่ ${i + 1}`, `${alt}, photo ${i + 1}`)}
                 draggable={false}
                 loading={i === 0 ? "eager" : "lazy"}
                 className="size-full object-cover"
@@ -110,7 +113,7 @@ export function ImageRail({
             </span>
             <button
               type="button"
-              aria-label="รูปก่อนหน้า"
+              aria-label={customerText(locale, "รูปก่อนหน้า", "Previous photo")}
               onClick={() => goTo(index - 1)}
               disabled={index === 0}
               className="absolute top-1/2 left-3 flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-background opacity-0 transition-[opacity,background-color] duration-(--dur-fast) group-focus-within/rail:opacity-100 group-hover/rail:opacity-100 hover:bg-muted disabled:hidden max-lg:hidden"
@@ -119,7 +122,7 @@ export function ImageRail({
             </button>
             <button
               type="button"
-              aria-label="รูปถัดไป"
+              aria-label={customerText(locale, "รูปถัดไป", "Next photo")}
               onClick={() => goTo(index + 1)}
               disabled={index === images.length - 1}
               className="absolute top-1/2 right-3 flex size-11 -translate-y-1/2 items-center justify-center rounded-full border border-border bg-background opacity-0 transition-[opacity,background-color] duration-(--dur-fast) group-focus-within/rail:opacity-100 group-hover/rail:opacity-100 hover:bg-muted disabled:hidden max-lg:hidden"
@@ -145,13 +148,13 @@ export function ImageRail({
         frame
       )}
       {many ? (
-        <div role="group" aria-label="เลือกรูป" className="mt-1 flex items-center justify-center">
+        <div role="group" aria-label={customerText(locale, "เลือกรูป", "Choose photo")} className="mt-1 flex items-center justify-center">
           {images.map((_, i) => (
             <button
               key={i}
               type="button"
               onClick={() => goTo(i)}
-              aria-label={`ไปรูปที่ ${i + 1}`}
+              aria-label={customerText(locale, `ไปรูปที่ ${i + 1}`, `Go to photo ${i + 1}`)}
               aria-current={i === index ? "true" : undefined}
               className="rail-dot flex h-11 w-7 items-center justify-center"
             >
@@ -170,6 +173,7 @@ export function ImageRail({
           if (next !== null) goTo(next, true);
         }}
         alt={alt}
+        locale={locale}
       />
     </div>
   );

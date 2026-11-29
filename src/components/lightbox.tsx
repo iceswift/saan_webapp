@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { Dialog, DialogContent, DialogClose, DialogTitle } from "@/components/ui/dialog";
+import { customerText, type CustomerLocale } from "@/lib/customer-locale";
 import { cn } from "@/lib/utils";
 
 /**
@@ -15,11 +16,13 @@ export function PhotoViewer({
   index,
   onIndexChange,
   alt,
+  locale = "th",
 }: {
   urls: string[];
   index: number | null;
   onIndexChange: (index: number | null) => void;
   alt: string;
+  locale?: CustomerLocale;
 }) {
   const open = index !== null && urls[index] !== undefined;
   const many = urls.length > 1;
@@ -51,7 +54,7 @@ export function PhotoViewer({
               <>
                 <button
                   type="button"
-                  aria-label="รูปก่อนหน้า"
+                  aria-label={customerText(locale, "รูปก่อนหน้า", "Previous photo")}
                   onClick={() => go(-1)}
                   className="absolute top-1/2 left-2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-background text-foreground transition-colors hover:bg-muted"
                 >
@@ -59,7 +62,7 @@ export function PhotoViewer({
                 </button>
                 <button
                   type="button"
-                  aria-label="รูปถัดไป"
+                  aria-label={customerText(locale, "รูปถัดไป", "Next photo")}
                   onClick={() => go(1)}
                   className="absolute top-1/2 right-2 flex size-11 -translate-y-1/2 items-center justify-center rounded-full bg-background text-foreground transition-colors hover:bg-muted"
                 >
@@ -73,7 +76,7 @@ export function PhotoViewer({
           </div>
         ) : null}
         <DialogClose
-          aria-label="ปิดรูป"
+          aria-label={customerText(locale, "ปิดรูป", "Close photo")}
           className="absolute top-2 right-2 flex size-11 items-center justify-center rounded-full bg-background text-foreground transition-colors hover:bg-muted"
         >
           <X className="size-5" aria-hidden="true" />
@@ -92,11 +95,13 @@ export function PhotoThumbs({
   alt = "รูปงานจริงจากลูกค้า",
   variant = "thumb",
   className,
+  locale = "th",
 }: {
   urls: string[];
   alt?: string;
   variant?: "thumb" | "message";
   className?: string;
+  locale?: CustomerLocale;
 }) {
   const [index, setIndex] = useState<number | null>(null);
   if (urls.length === 0) return null;
@@ -107,7 +112,7 @@ export function PhotoThumbs({
           <li key={url}>
             <button
               type="button"
-              aria-label={`${alt} ขยายดูรูปที่ ${i + 1}`}
+              aria-label={customerText(locale, `${alt} ขยายดูรูปที่ ${i + 1}`, `${alt}. Enlarge photo ${i + 1}`)}
               onClick={() => setIndex(i)}
               className={cn(
                 "block overflow-hidden rounded-lg border border-border bg-muted transition-opacity hover:opacity-90",
@@ -129,7 +134,7 @@ export function PhotoThumbs({
           </li>
         ))}
       </ul>
-      <PhotoViewer urls={urls} index={index} onIndexChange={setIndex} alt={alt} />
+      <PhotoViewer urls={urls} index={index} onIndexChange={setIndex} alt={alt} locale={locale} />
     </>
   );
 }
