@@ -12,6 +12,8 @@ export function InlineConfirm({
   question,
   confirmLabel,
   confirmVariant = "destructive",
+  cancelLabel = "ยกเลิก",
+  pendingLabel = "กำลังดำเนินการ",
   pending,
   onConfirm,
 }: {
@@ -19,6 +21,8 @@ export function InlineConfirm({
   question: string;
   confirmLabel: string;
   confirmVariant?: "default" | "destructive";
+  cancelLabel?: string;
+  pendingLabel?: string;
   pending: boolean;
   onConfirm: () => void;
 }) {
@@ -49,7 +53,7 @@ export function InlineConfirm({
           disabled={pending}
           onClick={() => setAsking(false)}
         >
-          ยกเลิก
+          {cancelLabel}
         </Button>
         <Button
           type="button"
@@ -58,7 +62,7 @@ export function InlineConfirm({
           disabled={pending}
           onClick={onConfirm}
         >
-          {pending ? "กำลังดำเนินการ" : confirmLabel}
+          {pending ? pendingLabel : confirmLabel}
         </Button>
       </div>
     </div>

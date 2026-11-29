@@ -3,6 +3,7 @@
 import { useSyncExternalStore } from "react";
 import { MessageCircle, Share2 } from "lucide-react";
 import { toast } from "sonner";
+import { customerText, type CustomerLocale } from "@/lib/customer-locale";
 import { cn } from "@/lib/utils";
 
 export const pillClass =
@@ -22,6 +23,7 @@ export function ShareActions({
   leading,
   compact = false,
   children,
+  locale = "th",
 }: {
   title: string;
   className?: string;
@@ -31,6 +33,7 @@ export function ShareActions({
   compact?: boolean;
   /** ปุ่มที่ต่อท้ายในแถวเดียวกัน (เช่น ดูตำแหน่งร้าน) */
   children?: React.ReactNode;
+  locale?: CustomerLocale;
 }) {
   // ฝั่งเซิร์ฟเวอร์ยังไม่รู้โดเมน จึงเป็นข้อความว่างก่อนแล้วเติมหลังโหลดหน้า
   const url = useSyncExternalStore(noop, pageUrl, () => "");
@@ -47,9 +50,9 @@ export function ShareActions({
     }
     try {
       await navigator.clipboard.writeText(link);
-      toast.success("คัดลอกลิงก์แล้ว");
+      toast.success(customerText(locale, "คัดลอกลิงก์แล้ว", "Link copied"));
     } catch {
-      toast.error("คัดลอกลิงก์ไม่ได้ ลองคัดลอกจากแถบที่อยู่");
+      toast.error(customerText(locale, "คัดลอกลิงก์ไม่ได้ ลองคัดลอกจากแถบที่อยู่", "Could not copy the link. Try copying it from the address bar."));
     }
   }
 
@@ -58,17 +61,17 @@ export function ShareActions({
       {leading}
       <button type="button" onClick={share} className={pillClass}>
         <Share2 className="size-5" aria-hidden="true" />
-        แชร์
+        {customerText(locale, "แชร์", "Share")}
       </button>
       <a
         href={`https://line.me/R/share?text=${encodeURIComponent(url ? `${title} ${url}` : title)}`}
         target="_blank"
         rel="noopener noreferrer"
-        aria-label={compact ? "แชร์ทาง LINE" : undefined}
+        aria-label={compact ? customerText(locale, "แชร์ทาง LINE", "Share on LINE") : undefined}
         className={pillClass}
       >
         <MessageCircle className="size-5" aria-hidden="true" />
-        {compact ? "LINE" : "แชร์ทาง LINE"}
+        {compact ? "LINE" : customerText(locale, "แชร์ทาง LINE", "Share on LINE")}
       </a>
       {children}
     </div>

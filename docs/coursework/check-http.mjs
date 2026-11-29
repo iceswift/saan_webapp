@@ -418,6 +418,39 @@ try {
       completedPayoutIncrease: [1300, 0], scope: 'shop finance, latest eligible orders' }));
   });
 
+  await check('D2-T4-02B monthly sales use Bangkok boundaries and shop ownership', async () => {
+    const fixtures = [
+      { code: 'SALES-A-BEFORE', providerId: shop.id, status: 'COMPLETED', total: 900, at: '2025-10-31T16:59:59Z' },
+      { code: 'SALES-A-FIRST', providerId: shop.id, status: 'COMPLETED', total: 2100, at: '2025-10-31T17:00:00Z' },
+      { code: 'SALES-A-CANCEL', providerId: shop.id, status: 'CANCELLED', total: 1500, at: '2025-11-10T04:00:00Z' },
+      { code: 'SALES-A-LAST', providerId: shop.id, status: 'COMPLETED', total: 3200, at: '2025-11-30T16:59:59Z' },
+      { code: 'SALES-A-AFTER', providerId: shop.id, status: 'COMPLETED', total: 1200, at: '2025-11-30T17:00:00Z' },
+      { code: 'SALES-B-COMPLETE', providerId: otherShop.id, status: 'COMPLETED', total: 700, at: '2025-11-12T04:00:00Z' },
+    ];
+    for (const { at, ...fixture } of fixtures) {
+      await db.order.create({ data: {
+        ...fixture, userId: buyer.id, type: 'REPAIR', area: 'BKK', address: 'Synthetic sales scope',
+        deposit: Math.round(fixture.total * 0.3), createdAt: new Date(at),
+      } });
+    }
+    const route = '/provider/finance?month=2025-11';
+    async function values(cookie, url) {
+      const response = await fetch(base + url, { headers: { Cookie: cookie } });
+      assert.equal(response.status, 200);
+      const html = (await response.text()).replaceAll('<!-- -->', '');
+      assert.ok(html.includes('สรุปยอดขายรายเดือน'));
+      return [...html.matchAll(/<dt>(คำสั่งซื้อทั้งหมด|งานที่ตรวจรับแล้ว|มูลค่างานที่ตรวจรับแล้ว)<\/dt><dd[^>]*>([^<]+)<\/dd>/g)]
+        .map(([, , number]) => Number(number.replace(/[฿,]/g, '')));
+    }
+    assert.deepEqual(await values(providerCookie, route), [3, 2, 5300]);
+    assert.deepEqual(await values(otherProviderCookie, route + '&providerId=' + shop.id), [1, 1, 700]);
+    assert.deepEqual(await values(providerCookie, '/provider/finance?month=2025-10'), [1, 1, 900]);
+    assert.deepEqual(await values(providerCookie, '/provider/finance?month=2025-12'), [1, 1, 1200]);
+    const unrelated = await fetch(base + route, { headers: { Cookie: buyerCookie }, redirect: 'manual' });
+    assert.equal((await unrelated.text()).includes('สรุปยอดขายรายเดือน'), false);
+    console.log(JSON.stringify({ test: 'D2-T4-02B', month: '2025-11', shopA: [3, 2, 5300], shopB: [1, 1, 700] }));
+  });
+
   const vowInput = {
     place: 'F07 SYNTHETIC PRIVATE PLACE',
     wish: 'F07 SYNTHETIC PRIVATE WISH',
@@ -971,8 +1004,8 @@ try {
 
   const accept = (quoteId, id, cookie = buyerCookie) =>
     action('acceptQuote', { quoteId }, cookie, '/requests/' + id);
-  const createQuotedRequest = async () => {
-    const created = await action('createRequest', requestInput, buyerCookie, requestPage);
+  const createQuotedRequest = async (cookie = buyerCookie) => {
+    const created = await action('createRequest', requestInput, cookie, requestPage);
     assert.equal(created.result.ok, true);
     const id = created.result.data.requestId;
     for (const [cookie, price] of [[providerCookie, 2593], [otherProviderCookie, 3491]]) {
@@ -1025,6 +1058,72 @@ try {
     assert.ok(html.includes(order.code) && html.includes('2,593') && html.includes('778'));
     console.log(JSON.stringify({ test: 'F05-AC-05', requestId: id, quoteId: winner.id, orderId: order.id,
       code: order.code, total: order.total, deposit: order.deposit, status: order.status }));
+  });
+
+  await check('F61-AC-02 localized request and quote pages preserve the owner and stored prices', async () => {
+    const route = '/request/new?type=REPAIR';
+    const setLanguage = async (value, cookie = '') => {
+      const response = await fetch(base + '/browse', {
+        method: 'POST',
+        headers: {
+          'Next-Action': actionId('saveCustomerLocale'),
+          'Content-Type': 'text/plain;charset=UTF-8',
+          Accept: 'text/x-component',
+          Origin: base,
+          ...(cookie ? { Cookie: cookie } : {}),
+        },
+        body: JSON.stringify([value]),
+      });
+      await response.text();
+      assert.equal(response.status, 200, 'Language action must complete');
+      return response.headers.getSetCookie().find((part) => part.startsWith('saan_customer_locale='));
+    };
+    const enPreference = await setLanguage('en');
+    assert.match(enPreference ?? '', /^saan_customer_locale=en;/);
+    assert.match(enPreference, /(?:^|;)\s*HttpOnly(?:;|$)/i);
+    assert.equal(await setLanguage('unsupported'), undefined);
+    const enCookie = enPreference.split(';')[0];
+    const enBuyer = buyerCookie + '; ' + enCookie;
+    const anonymous = await fetch(base + route, { headers: { Cookie: enCookie }, redirect: 'manual' });
+    const returnLink = '/login?next=' + encodeURIComponent(route);
+    const redirectEvidence = anonymous.headers.get('location') ?? await anonymous.clone().text();
+    assert.ok(redirectEvidence.includes(returnLink), 'English login retains the exact request return path');
+    await assertLoginRedirect(anonymous);
+    assert.match(await readPage(returnLink, enCookie), /<html[^>]*\blang="en"/);
+    const enForm = await readPage(route, enBuyer);
+    assert.match(enForm, /<html[^>]*\blang="en"/);
+    assert.ok(enForm.includes('Request a quote') && enForm.includes('Repair or restore'));
+    const thPreference = await setLanguage('th', enBuyer);
+    assert.match(thPreference ?? '', /^saan_customer_locale=th;/);
+    const thBuyer = buyerCookie + '; ' + thPreference.split(';')[0];
+    const thForm = await readPage(route, thBuyer);
+    assert.match(thForm, /<html[^>]*\blang="th"/);
+    assert.ok(thForm.includes('ขอใบเสนอราคา') && thForm.includes('ซ่อมและบูรณะ'));
+
+    const { id, quotes: [winner, alternative] } = await createQuotedRequest(enBuyer);
+    const detailsRoute = '/requests/' + id;
+    const stored = await readConversion(id);
+    const enDetails = await readPage(detailsRoute, enBuyer);
+    const thDetails = await readPage(detailsRoute, thBuyer);
+    for (const expected of ['2 quotes received', 'THB 2,593', 'THB 3,491', requestInput.description]) {
+      assert.ok(enDetails.includes(expected), 'English quote comparison is missing: ' + expected);
+    }
+    for (const expected of ['ได้รับใบเสนอราคา 2 ใบ', '฿2,593', '฿3,491', requestInput.description]) {
+      assert.ok(thDetails.includes(expected), 'Thai quote comparison is missing: ' + expected);
+    }
+    const foreignCookie = outsiderCookie + '; ' + enCookie;
+    assert.equal((await readPage(detailsRoute, foreignCookie)).includes(requestInput.address), false);
+    assert.equal((await accept(winner.id, id, foreignCookie)).result.ok, false);
+    assert.deepEqual(await readConversion(id), stored, 'Locale and foreign access cannot change request or quote data');
+
+    const notices = await selectedNotices();
+    const accepted = await accept(winner.id, id, enBuyer);
+    assert.equal(accepted.result.ok, true);
+    const order = await assertConversion(id, winner, accepted.result, notices);
+    const enSelected = await readPage(detailsRoute, enBuyer);
+    assert.ok(enSelected.includes('You chose a shop') && enSelected.includes('View order'));
+    assert.match(await readPage('/orders/' + order.id, enBuyer), /<html[^>]*\blang="th"/);
+    console.log(JSON.stringify({ test: 'F61-AC-02', status: order.status, quotePrices: [winner.price, alternative.price], deposit: order.deposit }));
   });
 
   await check('F05-AC-06 denies foreign, stale and repeated acceptances without writes', async () => {

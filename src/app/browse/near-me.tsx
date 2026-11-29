@@ -1,5 +1,8 @@
 "use client";
 
+import { useCustomerLocale } from "@/components/customer-locale";
+import { customerText } from "@/lib/customer-locale";
+
 import { useState } from "react";
 import { usePathname, useRouter, useSearchParams } from "next/navigation";
 import { Check, LocateFixed } from "lucide-react";
@@ -9,12 +12,14 @@ import { isInThailand } from "@/lib/geo";
 import { cn } from "@/lib/utils";
 
 /**
- * ปุ่ม "ใกล้ฉัน" ของหน้าเลือกดูศาล: ขอตำแหน่งจากเบราว์เซอร์เมื่อกดเท่านั้น แล้วเก็บ ?near=lat,lng (ปัดเหลือ 2 ตำแหน่ง ≈ 1 กม. เพื่อความเป็นส่วนตัว)
+ * ปุ่ม text("ใกล้ฉัน", "Near me") ของหน้าเลือกดูศาล: ขอตำแหน่งจากเบราว์เซอร์เมื่อกดเท่านั้น แล้วเก็บ ?near=lat,lng (ปัดเหลือ 2 ตำแหน่ง ≈ 1 กม. เพื่อความเป็นส่วนตัว)
  * กดอีกครั้งเมื่อเปิดอยู่ = ล้างตำแหน่ง (และเลิกเรียง "ใกล้สุด")
  * variant "chip" = ชิปในแผ่นตัวกรองบนมือถือ | "row" = แถวแนวตั้งในแผงซ้ายของเดสก์ท็อป
  */
 export function NearMe({ variant = "chip", active }: { variant?: "chip" | "row"; active: boolean }) {
   const router = useRouter();
+  const locale = useCustomerLocale();
+  const text = (thai: string, english: string) => customerText(locale, thai, english);
   const pathname = usePathname();
   const params = useSearchParams();
   const [locating, setLocating] = useState(false);
@@ -35,7 +40,7 @@ export function NearMe({ variant = "chip", active }: { variant?: "chip" | "row";
       return;
     }
     if (!navigator.geolocation) {
-      toast.error("เครื่องนี้ไม่รองรับการหาตำแหน่ง");
+      toast.error(text("เครื่องนี้ไม่รองรับการหาตำแหน่ง", "Location is unavailable on this device."));
       return;
     }
     setLocating(true);
@@ -45,7 +50,7 @@ export function NearMe({ variant = "chip", active }: { variant?: "chip" | "row";
         const lat = Math.round(pos.coords.latitude * 100) / 100;
         const lng = Math.round(pos.coords.longitude * 100) / 100;
         if (!isInThailand({ lat, lng })) {
-          toast.error("ตำแหน่งของคุณอยู่นอกประเทศไทย");
+          toast.error(text("ตำแหน่งของคุณอยู่นอกประเทศไทย", "Your location is outside Thailand."));
           return;
         }
         go((sp) => {
@@ -57,8 +62,8 @@ export function NearMe({ variant = "chip", active }: { variant?: "chip" | "row";
         setLocating(false);
         toast.error(
           err.code === 1
-            ? "ยังไม่ได้อนุญาตให้ใช้ตำแหน่ง เปิดสิทธิ์ในเบราว์เซอร์แล้วลองอีกครั้ง"
-            : "หาตำแหน่งของเครื่องไม่ได้ ลองอีกครั้ง",
+            ? text("ยังไม่ได้อนุญาตให้ใช้ตำแหน่ง เปิดสิทธิ์ในเบราว์เซอร์แล้วลองอีกครั้ง", "Allow location access in your browser and try again.")
+            : text("หาตำแหน่งของเครื่องไม่ได้ ลองอีกครั้ง", "Could not find your location. Try again."),
         );
       },
       { timeout: 10000, maximumAge: 60000 },
@@ -80,7 +85,7 @@ export function NearMe({ variant = "chip", active }: { variant?: "chip" | "row";
         )}
       >
         <LocateFixed className="size-5 shrink-0" strokeWidth={1.6} aria-hidden="true" />
-        <span className="min-w-0 flex-1">{locating ? "กำลังหาตำแหน่ง" : "ใกล้ฉัน"}</span>
+        <span className="min-w-0 flex-1">{locating ? text("กำลังหาตำแหน่ง", "Finding location") : text("ใกล้ฉัน", "Near me")}</span>
         {active ? <Check className="size-4 shrink-0" strokeWidth={2.4} aria-hidden="true" /> : null}
       </button>
     );
@@ -94,7 +99,7 @@ export function NearMe({ variant = "chip", active }: { variant?: "chip" | "row";
       className={cn(chipClass(active), "lg:min-h-10")}
     >
       <LocateFixed className="size-4" aria-hidden="true" />
-      {locating ? "กำลังหาตำแหน่ง" : "ใกล้ฉัน"}
+      {locating ? text("กำลังหาตำแหน่ง", "Finding location") : text("ใกล้ฉัน", "Near me")}
     </button>
   );
 }

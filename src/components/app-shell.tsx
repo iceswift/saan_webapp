@@ -107,6 +107,7 @@ export function PageHeader({
   subtitle,
   backHref,
   backLabel,
+  backAriaLabel = "ย้อนกลับ",
   action,
   eyebrow,
 }: {
@@ -116,6 +117,7 @@ export function PageHeader({
   backHref?: string;
   /** ข้อความของลิงก์ย้อนกลับบนเดสก์ท็อป เช่น "เลือกดูศาล" (ค่าเริ่มต้น "ย้อนกลับ") */
   backLabel?: string;
+  backAriaLabel?: string;
   action?: React.ReactNode;
   /** ป้ายเล็กสีชาดเหนือชื่อหน้า: มีได้อย่างเดียวต่อหน้า และเฉพาะเมื่อให้ข้อมูลเพิ่ม เช่น เลขที่คำสั่งซื้อ (ห้ามใช้เป็นหมวดซ้ำชื่อหน้า) */
   eyebrow?: string;
@@ -135,7 +137,7 @@ export function PageHeader({
         {backHref ? (
           <Link
             href={backHref}
-            aria-label="ย้อนกลับ"
+            aria-label={backAriaLabel}
             className="flex size-11 shrink-0 items-center justify-center rounded-full border border-foreground/20 bg-background text-foreground transition-[transform,background-color] hover:bg-muted active:scale-95 lg:hidden"
           >
             <ChevronLeft className="size-6" />

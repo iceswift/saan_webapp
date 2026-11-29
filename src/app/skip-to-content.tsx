@@ -1,7 +1,12 @@
 "use client";
 
+import { useCustomerLocale } from "@/components/customer-locale";
+import { customerText } from "@/lib/customer-locale";
+
 /** Skip repeated navigation without changing the shared page-frame contract. */
 export function SkipToContent() {
+  const locale = useCustomerLocale();
+  const text = (thai: string, english: string) => customerText(locale, thai, english);
   return <button type="button" className="skip-content" onClick={() => {
     const main = document.querySelector("main");
     if (!main) return;
@@ -12,5 +17,5 @@ export function SkipToContent() {
     }
     main.focus({ preventScroll: true });
     main.scrollIntoView({ block: "start", behavior: "instant" });
-  }}>ข้ามไปเนื้อหา</button>;
+  }}>{text("ข้ามไปเนื้อหา", "Skip to content")}</button>;
 }

@@ -1,4 +1,4 @@
-import { formatBaht } from "@/lib/format";
+import { customerMoney, type CustomerLocale } from "@/lib/customer-locale";
 import { cn } from "@/lib/utils";
 
 export const priceSizes = {
@@ -32,6 +32,7 @@ export function Price({
   emphasis = false,
   smallSymbol = false,
   className,
+  locale = "th",
 }: {
   amount: number;
   size?: keyof typeof priceSizes;
@@ -48,22 +49,23 @@ export function Price({
   /** @deprecated v6: สีดำเป็นค่าเริ่มต้นแล้ว prop นี้ไม่มีผล */
   plain?: boolean;
   className?: string;
+  locale?: CustomerLocale;
 }) {
   return (
     <span className={cn("inline-flex flex-wrap items-baseline gap-x-1.5", className)}>
       {prefix ? <span className="text-sm text-muted-foreground">{prefix}</span> : null}
       <span className={priceNumberClass(size, emphasis)}>
-        {smallSymbol ? (
+        {smallSymbol && locale === "th" ? (
           <>
             <span className="mr-px text-[0.78em]">฿</span>
             {amount.toLocaleString("en-US")}
           </>
         ) : (
-          formatBaht(amount)
+          customerMoney(locale, amount)
         )}
       </span>
       {was ? (
-        <span className="numeric text-sm text-muted-foreground line-through">{formatBaht(was)}</span>
+        <span className="numeric text-sm text-muted-foreground line-through">{customerMoney(locale, was)}</span>
       ) : null}
       {suffix ? <span className="text-sm text-muted-foreground">{suffix}</span> : null}
     </span>

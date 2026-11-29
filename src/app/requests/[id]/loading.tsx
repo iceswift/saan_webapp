@@ -1,11 +1,14 @@
 import { AppShell } from "@/components/app-shell";
+import { customerText } from "@/lib/customer-locale";
+import { getCustomerLocale } from "@/server/customer-locale";
 import { Skeleton } from "@/components/ui/skeleton";
 
 /** โครงรอโหลดของหน้าคำขอใบเสนอราคา: บรรทัดสถานะ แล้วการ์ดใบเสนอเทียบกัน */
-export default function RequestLoading() {
+export default async function RequestLoading() {
+  const locale = await getCustomerLocale();
   return (
     <AppShell width="full">
-      <div aria-busy="true" aria-label="กำลังโหลด">
+      <div aria-busy="true" aria-label={customerText(locale, "กำลังโหลด", "Loading")}>
         <Skeleton className="mb-6 h-9 w-2/3 rounded-xl lg:h-11 lg:w-80" />
         <div className="surface p-4 lg:p-5">
           <Skeleton className="h-6 w-3/4 rounded-full" />
