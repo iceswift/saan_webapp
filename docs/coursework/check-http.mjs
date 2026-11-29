@@ -17,9 +17,10 @@ const database = path.join(directory, 'money-test.db');
 assert.ok(!existsSync(database), 'Never reuse app or previous test data');
 writeFileSync(database, ''); // SQLite engine requires an existing file on this host.
 process.env.DATABASE_URL = `file:${database.replaceAll('\\', '/')}`;
+const adminFixturePhone = '0800000008';
 const phones = ['0800000002','0800000003','0800000006','0800000007'];
 const env = { ...process.env, DATABASE_URL: process.env.DATABASE_URL,
-  APP_ENV: 'staging', STAGING_TEST_MODE: 'true', STAGING_TEST_PHONES: phones.join(','),
+  APP_ENV: 'staging', STAGING_TEST_MODE: 'true', STAGING_TEST_PHONES: [...phones, adminFixturePhone].join(','),
   PAYMENT_PROVIDER: 'mock', PAYMENT_MUTATIONS_DISABLED: 'false', NODE_ENV: 'production',
   ADMIN_PHONES: '', OMISE_TEST_SECRET_KEY: '', OMISE_WEBHOOK_SECRET: '', OMISE_WEBHOOK_ENABLED: 'false',
   OMISE_PAYOUT_TEST_ENABLED: 'false', REFUND_CASE_TEST_MODE: 'false',
@@ -346,6 +347,118 @@ try {
       await db.provider.update({where:{id:shop.id},data:{bookingLeadDays:1}});
     }
   });
+  const communicationFixture = async () => {
+    const created = await action('createInstallOrder', input, buyerCookie, '/new/checkout');
+    assert.equal(created.result.ok, true);
+    return created.result.data.orderId;
+  };
+  const orderCommunication = async (id) => ({
+    messages: await db.orderMessage.findMany({ where: { orderId: id }, orderBy: { id: 'asc' } }),
+    reviews: await db.review.findMany({ where: { orderId: id }, orderBy: { id: 'asc' } }),
+    notices: await db.notification.findMany({
+      where: { href: { in: ['/orders/' + id, '/provider/orders/' + id] } }, orderBy: { id: 'asc' },
+    }),
+  });
+  const readOrderCommunicationPage = async (route, cookie) => {
+    const response = await fetch(base + route, { headers: { Cookie: cookie } });
+    return response.text();
+  };
+  const admin = await db.user.create({ data: { phone: adminFixturePhone, name: 'Synthetic course administrator', role: 'ADMIN' } });
+  const adminCookie = await login(admin.phone);
+
+  await check('F06-AC-07 persists participant messages and enforces chat boundaries', async () => {
+    const id = await communicationFixture();
+    const buyerRoute = '/orders/' + id;
+    const providerRoute = '/provider/orders/' + id;
+    const posted = (body, cookie, route = buyerRoute) => action('sendOrderMessage', { orderId: id, body }, cookie, route);
+    const customerText = 'F06 SYNTHETIC BUYER MESSAGE';
+    const initial = await orderCommunication(id);
+    assert.equal((await posted('  ' + customerText + '  ', buyerCookie)).result.ok, true);
+    const customerState = await orderCommunication(id);
+    assert.deepEqual(customerState.messages.map(({ senderId, body }) => [senderId, body]), [[buyer.id, customerText]]);
+    assert.deepEqual(customerState.notices.map(({ userId, body }) => [userId, body]), [[owner.id, customerText]]);
+    assert.deepEqual(initial.messages, []);
+
+    assert.equal((await action('payDeposit', { orderId: id, method: 'PROMPTPAY' }, buyerCookie, buyerRoute)).result.ok, true);
+    const beforeReplies = await orderCommunication(id);
+    const providerText = 'F06 SYNTHETIC SHOP MESSAGE';
+    const adminText = 'F06 SYNTHETIC ADMIN MESSAGE';
+    assert.equal((await posted(providerText, providerCookie, providerRoute)).result.ok, true);
+    assert.equal((await posted(adminText, adminCookie, '/admin')).result.ok, true);
+    const saved = await orderCommunication(id);
+    const actualMessages = new Map(saved.messages.map(({ senderId, body }) => [senderId, body]));
+    assert.equal(saved.messages.length, 3);
+    assert.deepEqual(actualMessages, new Map([[buyer.id, customerText], [owner.id, providerText], [admin.id, adminText]]));
+    const newNotices = saved.notices.filter(({ id }) => !beforeReplies.notices.some((notice) => notice.id === id));
+    assert.deepEqual(newNotices.map(({ userId, body }) => [userId, body]).sort(), [
+      [buyer.id, providerText], [buyer.id, adminText], [owner.id, adminText],
+    ].sort());
+    for (const [route, cookie] of [[buyerRoute, buyerCookie], [providerRoute, providerCookie]]) {
+      const html = await readOrderCommunicationPage(route, cookie);
+      for (const message of [customerText, providerText, adminText]) assert.ok(html.includes(message));
+    }
+    const denied = await readOrderCommunicationPage(buyerRoute, outsiderCookie);
+    for (const message of [customerText, providerText, adminText]) assert.equal(denied.includes(message), false);
+    for (const cookie of ['', outsiderCookie, otherProviderCookie]) {
+      assert.equal((await posted('Unauthorized synthetic message', cookie)).result.ok, false);
+    }
+    assert.equal((await posted('  ', buyerCookie)).result.ok, false);
+    assert.deepEqual(await orderCommunication(id), saved);
+
+    const cancelledId = await communicationFixture();
+    const route = '/orders/' + cancelledId;
+    const payload = { orderId: cancelledId, body: 'F06 SYNTHETIC CANCELLED HISTORY' };
+    assert.equal((await action('sendOrderMessage', payload, buyerCookie, route)).result.ok, true);
+    assert.equal((await action('cancelOrder', { orderId: cancelledId }, buyerCookie, route)).result.ok, true);
+    const beforeDenied = await orderCommunication(cancelledId);
+    for (const cookie of [buyerCookie, providerCookie, adminCookie]) {
+      assert.equal((await action('sendOrderMessage', { ...payload, body: 'After cancellation' }, cookie, route)).result.ok, false);
+    }
+    assert.deepEqual(await orderCommunication(cancelledId), beforeDenied);
+    assert.equal(beforeDenied.messages[0].body, payload.body);
+    console.log(JSON.stringify({ test: 'F06-AC-07', orderId: id, messages: saved.messages.length,
+      cancelledOrderId: cancelledId, preservedMessages: beforeDenied.messages.length }));
+  });
+
+  await check('F06-AC-08 completed order accepts exactly one eligible review', async () => {
+    const id = await communicationFixture();
+    const buyerRoute = '/orders/' + id;
+    const providerRoute = '/provider/orders/' + id;
+    const comment = 'F06 SYNTHETIC COMPLETION REVIEW';
+    const review = (cookie, rating = 5) =>
+      action('submitReview', { orderId: id, rating, comment }, cookie, buyerRoute);
+    const unpaid = await orderCommunication(id);
+    assert.equal((await review(buyerCookie)).result.ok, false);
+    assert.deepEqual(await orderCommunication(id), unpaid);
+    assert.equal((await action('payDeposit', { orderId: id, method: 'PROMPTPAY' }, buyerCookie, buyerRoute)).result.ok, true);
+    assert.equal((await action('confirmOrder', { orderId: id, scheduledAt: date + 'T13:00:00+07:00' }, providerCookie, '/provider')).result.ok, true);
+    assert.equal((await action('markOrderDone', { orderId: id }, providerCookie, providerRoute)).result.ok, true);
+    assert.equal((await action('confirmCompletion', { orderId: id, method: 'PROMPTPAY' }, buyerCookie, buyerRoute)).result.ok, true);
+    assert.equal((await db.order.findUniqueOrThrow({ where: { id } })).status, 'COMPLETED');
+
+    const completed = await orderCommunication(id);
+    for (const cookie of ['', outsiderCookie, providerCookie, adminCookie]) {
+      assert.equal((await review(cookie)).result.ok, false);
+    }
+    assert.equal((await review(buyerCookie, 6)).result.ok, false);
+    assert.deepEqual(await orderCommunication(id), completed);
+
+    const attempts = await Promise.all([review(buyerCookie), review(buyerCookie)]);
+    assert.equal(attempts.filter(({ result }) => result.ok).length, 1);
+    const reviewed = await orderCommunication(id);
+    assert.deepEqual(reviewed.reviews.map(({ userId, providerId, rating, comment }) => [userId, providerId, rating, comment]),
+      [[buyer.id, shop.id, 5, comment]]);
+    const notices = reviewed.notices.filter(({ id }) => !completed.notices.some((notice) => notice.id === id));
+    assert.deepEqual(notices.map(({ userId, title }) => [userId, title]), [[owner.id, 'คุณได้รับรีวิว 5 ดาว']]);
+    assert.equal((await review(buyerCookie)).result.ok, false);
+    assert.deepEqual(await orderCommunication(id), reviewed);
+    assert.ok((await readOrderCommunicationPage(buyerRoute, buyerCookie)).includes(comment));
+    assert.ok((await readOrderCommunicationPage(providerRoute, providerCookie)).includes(comment));
+    assert.equal((await readOrderCommunicationPage(buyerRoute, outsiderCookie)).includes(comment), false);
+    console.log(JSON.stringify({ test: 'F06-AC-08', orderId: id, reviewId: reviewed.reviews[0].id,
+      rating: reviewed.reviews[0].rating, outcomes: attempts.map(({ result }) => result.ok), newNotices: notices.length }));
+  });
+
   await check('L7-T02 verified owners set only their own valid lead time',async()=>{
     const settings = { name:shop.name,kind:'SHOP',phone:owner.phone,areas:['BKK'] };
     const update = (payload,cookie) => action('updateProviderProfile',payload,cookie,'/provider');
