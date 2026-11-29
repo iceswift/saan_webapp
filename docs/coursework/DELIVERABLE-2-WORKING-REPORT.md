@@ -42,7 +42,7 @@ Selected demo 1 uses a Bangkok repair request and competing quotes. The buyer ch
 
 | Scope | Acceptance to document and execute | Owner / target |
 | --- | --- | --- |
-| F-07 private shrine and vow records (#54) | [Contract](F07-PRIVATE-RECORDS-CONTRACT.md) and [local verification](F07-ISSUE-54-EVIDENCE.md). Passed owner pin save/reload/clear, invalid and unauthorized inputs, lifecycle checks and impossible-date rejection. PR #64 approved. **Pending** staging integration and candidate demo. | Suwiwat / checkpoint slice |
+| F-07 private shrine and vow records (#54) | [Contract](F07-PRIVATE-RECORDS-CONTRACT.md) and [local verification](F07-ISSUE-54-EVIDENCE.md). Passed owner pin save/reload/clear, invalid and unauthorized inputs, lifecycle checks and impossible-date rejection. PR #64 was approved and merged into staging at a9d4cbd. **Pending** candidate demo and post-deploy evidence. | Suwiwat / checkpoint slice |
 | F-08 shop discovery (#55) | F08-AC-01–03 below. **Pending** checkpoint results and owner review. | Supanut / 5 Dec |
 | F-09 oversight and operations (#56) | F09-AC-01–03 below. **Pending** checkpoint results and owner review. | Suwiwat / 7 Dec |
 
@@ -133,7 +133,20 @@ Run npm ci, configure an isolated DATABASE_URL and PAYMENT_PROVIDER=mock, genera
 
 The latest recorded successful main deployment is Lab 7 SHA 4a9d1cd. Its workflow conclusion establishes deployment history. The submitted candidate needs a new serving-revision and post-deploy verification record. [Cloud Run deployment run 46041064586](https://github.com/iceswift/saan_webapp/actions/runs/46041064586)
 
-The Sprint 2 integration point before including the Sprint 3 slice is staging SHA 24aad41cc9c38af997fa17830df9f89f38a79d36 from PR #66.
+### Staging verification, 29 November 2026 ICT
+
+| Integration point | Verified results |
+| --- | --- |
+| Sprint 2 before the Sprint 3 slice. PR #66 merge, `24aad41cc9c38af997fa17830df9f89f38a79d36`. | Production build succeeded. Built HTTP harness passed 32, failed 0 and skipped 0. |
+| Sprint 2 plus F-07. PR #64 merge, `a9d4cbd86a7444264740152adc2df0153ed81b64`. | Production build succeeded. HTTP 36/36, unit and security 34/34, SQLite integration 69/69. Zero failed or skipped in all three suites. The exact SHA passed the types/lint/integration, Docker and PostgreSQL checks. [Staging CI 46239330224](https://github.com/iceswift/saan_webapp/actions/runs/46239330224) |
+
+On both staging SHAs the build used `node node_modules/next/dist/bin/next build --webpack` and the built app verification used `node docs/coursework/check-http.mjs`. The integrated staging SHA additionally ran `npm run test:unit` and `npm run test:integration`. Both staging checks used disposable databases and local synthetic sessions with mock payments.
+
+| Selected check on a9d4cbd | Observed result |
+| --- | --- |
+| F05-AC-05, quote conversion | Synthetic order SN-823644 stored THB 2,593 with a rounded THB 778 deposit and AWAITING_DEPOSIT status. Buyer readback matched. |
+| F06-AC-02, delivery and settlement | Synthetic repair SN-276065 reached COMPLETED with one THB 778 deposit and one THB 1,815 balance. Concurrent completion returned one success. |
+| F07-AC-01, private vow pin | The owner re-opened the saved pin at 13.756123, 100.501235. Invalid and unrelated attempts preserved the row. Clearing the pin stored null coordinates. |
 
 ### Local integration rehearsal, 29 November 2026 ICT
 
