@@ -77,7 +77,7 @@ FR-09, BR-04, BR-05, NFR-01 and NFR-05. The admin dashboard reviews provider app
 | F09-AC-02 / D2-F09-02 | Seed succeeded, outstanding and aged pending money operations. Open the operations and finance views as admin. Verify queue selection, amounts/status against the journal, and the mock-mode notice using the approved synthetic setup. Ordinary responses omit the seeded finance identifiers. |
 | F09-AC-03 / D2-F09-03 | Use a versioned synthetic backup and the isolated restore procedure from the operations guide. The occupied-target case refuses restore. The empty-target case verifies bundle checksums, selected table counts, upload SHA-256 values and readback after starting the matching version. Retain commands, versions, exact results and limitations. |
 
-#59 tracks remaining defects, independent UAT retests, final video and release by 13 December. #61 tracks the stretch item for the English customer journey.
+#59 tracks remaining defects, independent UAT retests, final video and release by 13 December. The [retest and video plan](SPRINT-3-RETEST-AND-DEMO.md) records the candidate checks, evidence to retain and sequence for recording. **Pending** — Confirm independent tester availability and enter actual execution results, the approved SHA and video link. #61 tracks the stretch item for the English customer journey.
 
 ## D — Requirements, design and traceability
 
