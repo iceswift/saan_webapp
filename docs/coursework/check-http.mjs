@@ -219,6 +219,154 @@ try {
     assert.equal((await db.order.findUniqueOrThrow({where:{id:orderId}})).status,'CONFIRMED');
     assert.ok((await (await fetch(base+`/orders/${orderId}`,{headers:{Cookie:buyerCookie}})).text()).includes(input.address));
   });
+  const vowInput = {
+    place: 'F07 SYNTHETIC PRIVATE PLACE',
+    wish: 'F07 SYNTHETIC PRIVATE WISH',
+    promise: 'F07 SYNTHETIC PRIVATE PROMISE',
+  };
+  const shrineInput = {
+    name: 'F07 SYNTHETIC PRIVATE SHRINE', kind: 'MODERN', area: 'BKK',
+    address: 'F07 SYNTHETIC PRIVATE SHRINE ADDRESS',
+  };
+  const privatePage = async (route, cookie) => {
+    const response = await fetch(base + route, { headers: { Cookie: cookie } });
+    return response.text();
+  };
+  let vowId;
+  let shrineId;
+  const readVow = (id = vowId) => db.vow.findUniqueOrThrow({ where: { id } });
+  const changePin = (location, cookie = buyerCookie) =>
+    action('setVowLocation', { vowId, location }, cookie, '/vows/' + vowId);
+
+  await check('F07-AC-01 private vow pin persists, validates, and clears', async () => {
+    const created = await action('createVow', vowInput, buyerCookie, '/vows/new');
+    assert.equal(created.result.ok, true);
+    vowId = created.result.data.vowId;
+    const route = '/vows/' + vowId;
+    const legacy = await readVow();
+    assert.equal(legacy.userId, buyer.id);
+    assert.equal(legacy.lat, null);
+    assert.equal(legacy.lng, null);
+    assert.ok((await privatePage(route, buyerCookie)).includes('เพิ่มหมุดสถานที่บน'));
+
+    const pin = { lat: 13.75612345, lng: 100.50123456 };
+    assert.equal((await changePin(pin)).result.ok, true);
+    const stored = await readVow();
+    assert.equal(stored.lat, 13.756123);
+    assert.equal(stored.lng, 100.501235);
+    const ownerPage = await privatePage(route, buyerCookie);
+    assert.ok(ownerPage.includes('13.756123') && ownerPage.includes('100.501235'));
+    assert.ok(ownerPage.includes(vowInput.place) && ownerPage.includes('เปิดเส้นทางใน Google Maps'));
+    const unrelatedPage = await privatePage(route, outsiderCookie);
+    const unrelatedList = await privatePage('/vows', outsiderCookie);
+    for (const secret of [...Object.values(vowInput), '13.756123', '100.501235']) {
+      assert.equal(unrelatedPage.includes(secret), false);
+      assert.equal(unrelatedList.includes(secret), false);
+    }
+
+    assert.equal((await changePin({ lat: 13.74, lng: 100.49 }, outsiderCookie)).result.ok, false);
+    assert.equal((await changePin(null, '')).result.ok, false);
+    for (const invalid of [{ lat: 0, lng: 0 }, { lat: 13.75 }]) {
+      assert.equal((await changePin(invalid)).result.ok, false);
+    }
+    assert.deepEqual(await readVow(), stored);
+
+    assert.equal((await changePin(null)).result.ok, true);
+    const cleared = await readVow();
+    assert.equal(cleared.lat, null);
+    assert.equal(cleared.lng, null);
+    for (const [field, value] of Object.entries(vowInput)) assert.equal(cleared[field], value);
+    console.log(JSON.stringify({ test: 'F07-AC-01', vowId, saved: [stored.lat, stored.lng],
+      invalidAndForeignPreservedPin: true, cleared: [cleared.lat, cleared.lng] }));
+  });
+
+  await check('F07-AC-02 owner controls vow status, reminder and deletion', async () => {
+    const route = '/vows/' + vowId;
+    const reminder = { vowId, remindAt: '2028-02-29' };
+    const status = { vowId, status: 'GRANTED' };
+    const before = await readVow();
+    for (const [name, input] of [
+      ['setVowReminder', reminder], ['setVowStatus', status], ['deleteVow', { vowId }],
+    ]) {
+      assert.equal((await action(name, input, outsiderCookie, route)).result.ok, false);
+    }
+    assert.deepEqual(await readVow(), before);
+
+    assert.equal((await action('setVowReminder', reminder, buyerCookie, route)).result.ok, true);
+    assert.equal((await action('setVowStatus', status, buyerCookie, route)).result.ok, true);
+    let saved = await readVow();
+    assert.equal(saved.remindAt.toISOString(), '2028-02-29T05:00:00.000Z');
+    assert.equal(saved.status, 'GRANTED');
+    assert.equal((await action('setVowReminder', { vowId, remindAt: null }, buyerCookie, route)).result.ok, true);
+    saved = await readVow();
+    assert.equal(saved.remindAt, null);
+    assert.equal(saved.remindedAt, null);
+
+    assert.equal((await action('deleteVow', { vowId }, buyerCookie, route)).result.ok, true);
+    assert.equal(await db.vow.findUnique({ where: { id: vowId } }), null);
+    assert.equal((await privatePage('/vows', buyerCookie)).includes(vowInput.place), false);
+  });
+
+  await check('F07-AC-03 shrine and care history are scoped to the owner', async () => {
+    const created = await action('createShrine', { ...shrineInput, installedAt: '2024-02-29' }, buyerCookie, '/shrines/new');
+    assert.equal(created.result.ok, true);
+    shrineId = created.result.data.shrineId;
+    const route = '/shrines/' + shrineId;
+    const saved = await db.shrine.findUniqueOrThrow({ where: { id: shrineId } });
+    assert.equal(saved.userId, buyer.id);
+    assert.equal(saved.installedAt.toISOString(), '2024-02-29T05:00:00.000Z');
+    const care = { shrineId, title: 'F07 SYNTHETIC PRIVATE CARE LOG', doneAt: '2024-02-29' };
+    assert.equal((await action('addCareLog', care, outsiderCookie, route)).result.ok, false);
+    assert.equal(await db.careLog.count({ where: { shrineId } }), 0);
+    assert.equal((await action('addCareLog', care, buyerCookie, route)).result.ok, true);
+    const log = await db.careLog.findFirstOrThrow({ where: { shrineId } });
+
+    const ownerPage = await privatePage(route, buyerCookie);
+    const unrelatedPage = await privatePage(route, outsiderCookie);
+    for (const secret of [shrineInput.name, shrineInput.address, care.title]) {
+      assert.ok(ownerPage.includes(secret));
+      assert.equal(unrelatedPage.includes(secret), false);
+    }
+    assert.equal((await privatePage('/shrines', outsiderCookie)).includes(shrineInput.name), false);
+    assert.equal((await action('deleteCareLog', { careLogId: log.id }, outsiderCookie, route)).result.ok, false);
+    assert.equal((await action('deleteShrine', { shrineId }, outsiderCookie, route)).result.ok, false);
+    assert.deepEqual(await db.careLog.findUnique({ where: { id: log.id } }), log);
+
+    assert.equal((await action('deleteCareLog', { careLogId: log.id }, buyerCookie, route)).result.ok, true);
+    assert.equal(await db.careLog.count({ where: { shrineId } }), 0);
+    assert.equal((await action('addCareLog', care, buyerCookie, route)).result.ok, true);
+    assert.equal((await action('deleteShrine', { shrineId }, buyerCookie, route)).result.ok, true);
+    assert.equal(await db.shrine.findUnique({ where: { id: shrineId } }), null);
+    assert.equal(await db.careLog.count({ where: { shrineId } }), 0);
+  });
+
+  await check('F07-AC-04 invalid calendar dates do not write personal records', async () => {
+    const invalid = '2025-02-29';
+    const newVow = await action('createVow', vowInput, buyerCookie, '/vows/new');
+    const newShrine = await action('createShrine', shrineInput, buyerCookie, '/shrines/new');
+    assert.equal(newVow.result.ok, true);
+    assert.equal(newShrine.result.ok, true);
+    const stagedVowId = newVow.result.data.vowId;
+    const stagedShrineId = newShrine.result.data.shrineId;
+    const vowBefore = await readVow(stagedVowId);
+    const counts = async () => Promise.all([
+      db.vow.count(), db.shrine.count(), db.careLog.count({ where: { shrineId: stagedShrineId } }),
+    ]);
+    const before = await counts();
+    for (const [name, input, route] of [
+      ['createShrine', { ...shrineInput, installedAt: invalid }, '/shrines/new'],
+      ['createVow', { ...vowInput, remindAt: invalid }, '/vows/new'],
+      ['setVowReminder', { vowId: stagedVowId, remindAt: invalid }, '/vows/' + stagedVowId],
+      ['addCareLog', { shrineId: stagedShrineId, title: 'Invalid date', doneAt: invalid }, '/shrines/' + stagedShrineId],
+    ]) {
+      assert.equal((await action(name, input, buyerCookie, route)).result.ok, false, name + ' must reject ' + invalid);
+      assert.deepEqual(await counts(), before);
+      assert.deepEqual(await readVow(stagedVowId), vowBefore);
+    }
+    assert.equal((await action('deleteVow', { vowId: stagedVowId }, buyerCookie, '/vows/' + stagedVowId)).result.ok, true);
+    assert.equal((await action('deleteShrine', { shrineId: stagedShrineId }, buyerCookie, '/shrines/' + stagedShrineId)).result.ok, true);
+  });
+
   await check('L7-T03 current shop lead time rejects a stale earliest date without writes',async()=>{
     const today = new Intl.DateTimeFormat('en-CA',{timeZone:'Asia/Bangkok'}).format(new Date());
     const dateAfter = (days) => new Date(Date.parse(today+'T00:00:00Z') + days * 86400000).toISOString().slice(0,10);
