@@ -1,5 +1,9 @@
 # Deployment status
 
+## Deliverable 2 main candidate — 29 November 2026
+
+- PR [#70](https://github.com/iceswift/saan_webapp/pull/70) was independently approved and merged at `6683bc9bb4affd7b9c8e9ba0bfe46b33bd0f1bf0`. The Docker, PostgreSQL and types/lint/integration jobs passed on that exact main commit. The [GCP release run](https://github.com/iceswift/saan_webapp/actions/runs/46249941319) was waiting on the existing `lab5-gcp` environment approval when checked. Serving revision and post-deployment customer readback remain pending. The Sprint 3 review branch is a separate candidate.
+
 ## Coursework F-09 local recovery drill — 29 November 2026
 
 - Tested staging application `45163ee` with two disposable PostgreSQL 16 Compose projects on the local Docker engine. The backup checksums passed. The scripts refused occupied database and upload destinations before restoring into an empty target.

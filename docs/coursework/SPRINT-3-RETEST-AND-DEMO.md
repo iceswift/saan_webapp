@@ -32,6 +32,8 @@ Use one row per actual execution.
 5. Show Sprint 3 private records and shop discovery. Reopen a saved vow as its owner. Show a verified shop with a business address or pin and the list fallback when a pin is absent. Include the admin journal briefly if F-09 is accepted.
 6. Close on the tested commit, known gaps and the evidence links. Use captions or timestamps to map the recorded scenes to the corresponding AC and test IDs. Crop credentials and browser account details.
 
+A short local rehearsal recorded the calendar continuity, quote readback, completed repair and a persisted private vow pin. [Readback details and captioned frames](D2-MAIN-LOCAL-BROWSER-EVIDENCE.md)
+
 ## Freeze and package
 
 By 12 December ICT, record the approved main SHA/tag, review and CI links, Cloud Run serving revision and post-deploy readback after a critical mock journey. Confirm the submitted report and video refer to that revision. By 13 December, capture any unresolved findings in #59 with impact and owner, verify the report links and PDF page numbers, and record the video link and access settings.

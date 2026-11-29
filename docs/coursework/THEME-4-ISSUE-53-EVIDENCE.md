@@ -11,7 +11,11 @@ The Group Work Specification v1, p. 6, lists catalog management, order creation,
 
 The provider order detail shows an individual order's breakdown. The finance page shows paid, refunded and payable amounts per order, the outstanding payout for completed work and successful payouts in the displayed set. The finance query uses up to 100 eligible orders for the authenticated shop, ordered by most recently updated. Eligibility includes completed or cancelled orders and orders with money operations. Figures came from synthetic mock fixtures.
 
-**Pending #53** — Agree with the team whether the existing per-order and settlement summaries fulfill the course reporting requirement. The app has no date-range sales report or all-history sales aggregate. If a separate report is needed, record the sales metric, included order/payment states, period and sprint before implementing it. Keep this audit linked to the final scope decision and rerun the selected examples on the submitted revision.
+## Sprint 3 monthly sales summary
+
+The review branch adds a monthly selector and three totals to the existing shop finance page. The Bangkok calendar month uses an inclusive start and an exclusive end on the order creation timestamp. The page counts all orders placed in the month, counts orders whose current state is `COMPLETED`, and sums the saved order total for those completed orders before fees. The grouped query uses the authenticated shop owner and covers the full selected month independently of the 100 settlement rows. Cancelled or incomplete orders contribute only to the overall order count. The other shop's data and a caller-supplied provider ID cannot change the summary.
+
+D2-T4-02B seeds both sides of November 2025 Bangkok midnight and verifies three orders, two completed, THB 5,300 for Shop A. Shop B sees one completed order and THB 700, even with a foreign provider ID in the query. The previous and following Bangkok months contain THB 900 and THB 1,200 for Shop A. A customer receives no shop sales data. The team's acceptance of this definition and a repeat on the deployed candidate remain pending.
 
 ## Run record
 
