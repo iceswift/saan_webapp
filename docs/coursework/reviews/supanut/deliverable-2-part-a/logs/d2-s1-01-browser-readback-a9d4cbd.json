@@ -1,0 +1,220 @@
+{
+  "suite": "D2-S1-01",
+  "candidateStatus": "staging integrated Sprint 2 + F-07 candidate (a9d4cbd); main release & GCP deployment still pending in Issue #57",
+  "sha": "a9d4cbd86a7444264740152adc2df0153ed81b64",
+  "executedAtIct": "2026-11-29 16:20:01 ICT",
+  "environment": "Isolated local loopback production build (Next.js 16.4.5, Node v24.14.0, Windows, disposable SQLite DB, headless Chrome 1280x900 via CDP, APP_ENV=staging, STAGING_TEST_MODE=true, PAYMENT_PROVIDER=mock)",
+  "gcpPostDeployVerified": false,
+  "datesUsedBangkok": {
+    "today": "2026-11-29",
+    "dPlus1": "2026-11-30",
+    "dPlus2": "2026-12-01",
+    "dPlus3": "2026-12-02",
+    "dPlus5": "2026-12-04"
+  },
+  "totals": {
+    "total": 6,
+    "passed": 6,
+    "failed": 0,
+    "skipped": 0
+  },
+  "cases": [
+    {
+      "id": "D2-S1-01A",
+      "role": "Customer (Buyer A, synthetic)",
+      "checkedAtIct": "2026-11-29 16:19:48 ICT",
+      "steps": "Open active verified product + select same-shop package (12,000 + 2,500) -> pick valid Bangkok date 2026-12-02 (D+3 under shop lead=3) -> submit checkout -> inspect DB",
+      "expected": "Order created AWAITING_DEPOSIT; server total=14,500, deposit=4,350 (30%), 2 items, 1 event, 0 payments; D+1/D+2 blocked in calendar UI",
+      "actual": "Order SN-773715 (cmx1mohg7000hj6cc6j3i3sm2) saved: total=14500, deposit=4350, status=AWAITING_DEPOSIT, items=2, events=1, preferredDates=[\"2026-12-02\"]; calendar UI check={\"d2Present\":true,\"d2Disabled\":true,\"d3Found\":true,\"d3Disabled\":false,\"d5BlockedAriaDisabled\":\"true\"}",
+      "status": "PASS",
+      "screenshots": [
+        "01-d2-checkout-form-lead3.png",
+        "02-d2-order-awaiting-deposit.png"
+      ],
+      "dbReadback": {
+        "orderId": "cmx1mohg7000hj6cc6j3i3sm2",
+        "code": "SN-773715",
+        "status": "AWAITING_DEPOSIT",
+        "total": 14500,
+        "deposit": 4350,
+        "itemCount": 2,
+        "eventCount": 1,
+        "paymentCount": 0,
+        "preferredDates": [
+          "2026-12-02"
+        ]
+      }
+    },
+    {
+      "id": "D2-S1-01B",
+      "role": "Customer (Buyer A, synthetic)",
+      "checkedAtIct": "2026-11-29 16:19:51 ICT",
+      "steps": "Click simulated deposit pay button in UI -> verify AWAITING_PROVIDER -> probe duplicate payDeposit action -> verify DB payments",
+      "expected": "Order transitions to AWAITING_PROVIDER with exactly 1 PAID mock deposit of THB 4,350; duplicate payDeposit creates no extra payment",
+      "actual": "Status=AWAITING_PROVIDER, paidDeposits=1 (amount=4350, gateway=mock, method=PROMPTPAY), duplicatePayOk=true",
+      "status": "PASS",
+      "screenshots": [
+        "03-d2-order-deposit-paid.png"
+      ],
+      "dbReadback": {
+        "status": "AWAITING_PROVIDER",
+        "paidDepositCount": 1,
+        "depositAmount": 4350,
+        "depositGateway": "mock",
+        "depositMethod": "PROMPTPAY",
+        "duplicateActionOk": true
+      }
+    },
+    {
+      "id": "D2-S1-01C",
+      "role": "Provider Owner (Shop A, verified, synthetic)",
+      "checkedAtIct": "2026-11-29 16:19:54 ICT",
+      "steps": "Open /provider/orders/cmx1mohg7000hj6cc6j3i3sm2 -> select preferred date chip (พ. 2 ธ.ค., 2026-12-02 09:00 ICT) -> click confirm",
+      "expected": "Order transitions to CONFIRMED with scheduledAt=2026-12-02T02:00:00.000Z",
+      "actual": "Status=CONFIRMED, scheduledAt=2026-12-02T02:00:00.000Z, events=3",
+      "status": "PASS",
+      "screenshots": [
+        "04-d2-provider-confirmed.png"
+      ],
+      "dbReadback": {
+        "status": "CONFIRMED",
+        "scheduledAtUtc": "2026-12-02T02:00:00.000Z",
+        "scheduledAtBkk": "2026-12-02 09:00 ICT",
+        "eventCount": 3
+      }
+    },
+    {
+      "id": "D2-S1-01D",
+      "role": "Customer (Buyer A, synthetic)",
+      "checkedAtIct": "2026-11-29 16:19:55 ICT",
+      "steps": "Hard-reload /orders/cmx1mohg7000hj6cc6j3i3sm2 as Buyer A -> verify rendered status heading, appointment date/time, shop name, and totals match DB",
+      "expected": "Page shows \"ร้านนัดเข้างาน ...\" with 09:00 and persisted date (2026-12-02), total 14,500, deposit 4,350 (Lab 6 A-06 symptom absent on 4a9d1cd)",
+      "actual": "Rendered status heading=\"ร้านนัดเข้างาน พุธ 2 ธ.ค. 09:00 น.\", hasTime=true, hasShopName=true, hasTotals=true; matches DB scheduledAt=2026-12-02T02:00:00.000Z",
+      "status": "PASS",
+      "screenshots": [
+        "05-d2-buyer-reloaded-confirmed.png"
+      ],
+      "dbReadback": {
+        "renderedStatusHeading": "ร้านนัดเข้างาน พุธ 2 ธ.ค. 09:00 น.",
+        "dbStatus": "CONFIRMED",
+        "dbScheduledAtUtc": "2026-12-02T02:00:00.000Z",
+        "totalsMatch": true
+      }
+    },
+    {
+      "id": "D2-S1-01E",
+      "role": "Customer (Buyer A, synthetic) — Negative Rule Check",
+      "checkedAtIct": "2026-11-29 16:19:58 ICT",
+      "steps": "1) Stale checkout UI: load with lead=1, pick 2026-11-30, raise Shop A lead to 3, submit. 2) Direct createInstallOrder probes for [D+1], [D+2,D+3], today (2026-11-29), 2030-02-30, blocked (2026-12-04)",
+      "expected": "All 6 attempts rejected with Thai error (stale checkout shows updated minimum D+3); zero Order/OrderItem/OrderEvent writes",
+      "actual": "UI error=\"ร้านนี้รับนัดตั้งแต่ วันพุธที่ 2 ธันวาคม 2569 เป็นต้นไป\"; all 5 action probes returned ok=false; counts before={\"orders\":1,\"items\":2,\"events\":3}, after={\"orders\":1,\"items\":2,\"events\":3}",
+      "status": "PASS",
+      "screenshots": [
+        "06-d2-negative-stale-leadtime-rejection.png"
+      ],
+      "dbReadback": {
+        "uiErrorText": "ร้านนี้รับนัดตั้งแต่ วันพุธที่ 2 ธันวาคม 2569 เป็นต้นไป",
+        "probes": [
+          {
+            "label": "early_D+1_lead3",
+            "preferredDates": [
+              "2026-11-30"
+            ],
+            "ok": false,
+            "error": "ร้านนี้รับนัดตั้งแต่ วันพุธที่ 2 ธันวาคม 2569 เป็นต้นไป",
+            "minBookingDate": "2026-12-02"
+          },
+          {
+            "label": "mixed_D+2_and_D+3_lead3",
+            "preferredDates": [
+              "2026-12-01",
+              "2026-12-02"
+            ],
+            "ok": false,
+            "error": "ร้านนี้รับนัดตั้งแต่ วันพุธที่ 2 ธันวาคม 2569 เป็นต้นไป",
+            "minBookingDate": "2026-12-02"
+          },
+          {
+            "label": "bangkok_today",
+            "preferredDates": [
+              "2026-11-29"
+            ],
+            "ok": false,
+            "error": "ร้านนี้รับนัดตั้งแต่ วันพุธที่ 2 ธันวาคม 2569 เป็นต้นไป",
+            "minBookingDate": "2026-12-02"
+          },
+          {
+            "label": "impossible_2030-02-30",
+            "preferredDates": [
+              "2030-02-30"
+            ],
+            "ok": false,
+            "error": "วันที่ไม่ถูกต้อง",
+            "minBookingDate": null
+          },
+          {
+            "label": "blocked_D+5",
+            "preferredDates": [
+              "2026-12-04"
+            ],
+            "ok": false,
+            "error": "ร้านไม่ว่างในวันที่เลือก กรุณาเลือกวันอื่น",
+            "minBookingDate": null
+          }
+        ],
+        "countsBefore": {
+          "orders": 1,
+          "items": 2,
+          "events": 3
+        },
+        "countsAfter": {
+          "orders": 1,
+          "items": 2,
+          "events": 3
+        }
+      }
+    },
+    {
+      "id": "D2-S1-01F",
+      "role": "Unrelated Buyer B & Unrelated Provider B (synthetic) — Negative Auth/Ownership Check",
+      "checkedAtIct": "2026-11-29 16:20:01 ICT",
+      "steps": "Unrelated Buyer B & Shop B request GET /orders/cmx1mohg7000hj6cc6j3i3sm2 & /provider/orders/cmx1mohg7000hj6cc6j3i3sm2, and invoke confirmOrder on AWAITING_PROVIDER (cmx1moq6e000zj6cco2kvs6am) and CONFIRMED (cmx1mohg7000hj6cc6j3i3sm2) orders",
+      "expected": "404/denied pages with zero private address/note leaked; confirmOrder denied; zero changes to status, scheduledAt, events, or notifications",
+      "actual": "Buyer B GET status=200 (leaked=false), confirmOk=false (กรุณาสมัครเป็นผู้ให้บริการก่อน); Shop B GET status=200 (leaked=false), confirmAwaitingOk=false (คุณไม่มีสิทธิ์ทำรายการนี้), confirmConfirmedOk=false; DB unchanged (awaiting.status=AWAITING_PROVIDER, awaiting.scheduledAt=null, events=2, notifications=3)",
+      "status": "PASS",
+      "screenshots": [
+        "07-d2-negative-unrelated-buyer-404.png",
+        "08-d2-negative-unrelated-provider-404.png"
+      ],
+      "dbReadback": {
+        "buyerBHttpStatus": 200,
+        "buyerBPrivateLeak": false,
+        "buyerBConfirmResult": {
+          "ok": false,
+          "error": "กรุณาสมัครเป็นผู้ให้บริการก่อน"
+        },
+        "shopBHttpStatus": 200,
+        "shopBPrivateLeak": false,
+        "shopBConfirmAwaitingResult": {
+          "ok": false,
+          "error": "คุณไม่มีสิทธิ์ทำรายการนี้"
+        },
+        "shopBConfirmConfirmedResult": {
+          "ok": false,
+          "error": "คุณไม่มีสิทธิ์ทำรายการนี้"
+        },
+        "awaitingOrderUnchanged": {
+          "id": "cmx1moq6e000zj6cco2kvs6am",
+          "status": "AWAITING_PROVIDER",
+          "scheduledAt": null,
+          "eventsBefore": 2,
+          "eventsAfter": 2
+        },
+        "confirmedOrderScheduledAtUnchanged": "2026-12-02T02:00:00.000Z",
+        "notificationsBefore": 3,
+        "notificationsAfter": 3
+      }
+    }
+  ],
+  "redactionNote": "All OTP codes, session cookies, and secrets omitted; only synthetic phone numbers and fictional Thai addresses used."
+}
