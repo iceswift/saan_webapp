@@ -198,6 +198,109 @@ try {
     }
     assert.equal((await db.order.findUniqueOrThrow({where:{id:orderId}})).status,'AWAITING_DEPOSIT');
   });
+  const cancel = (id, cookie = buyerCookie) =>
+    action('cancelOrder', { orderId: id }, cookie, '/orders/' + id);
+  const cancelFixture = async () => {
+    const created = await action('createInstallOrder', input, buyerCookie, '/new/checkout');
+    assert.equal(created.result.ok, true);
+    return created.result.data.orderId;
+  };
+  const depositForCancellation = (id) => action('payDeposit',
+    { orderId: id, method: 'PROMPTPAY' }, buyerCookie, '/orders/' + id);
+  const confirmForCancellation = (id) => action('confirmOrder',
+    { orderId: id, scheduledAt: date + 'T12:00:00+07:00' }, providerCookie, '/provider');
+  const cancellationState = async (id) => {
+    const order = await db.order.findUniqueOrThrow({ where: { id }, omit: { updatedAt: true } });
+    return {
+      order,
+      payments: await db.payment.findMany({ where: { orderId: id }, orderBy: { id: 'asc' } }),
+      journal: await db.moneyOperation.findMany({ where: { orderId: id }, orderBy: { id: 'asc' } }),
+      events: await db.orderEvent.findMany({ where: { orderId: id }, orderBy: { id: 'asc' } }),
+      notices: await db.notification.findMany({
+        where: { href: { in: ['/orders/' + id, '/provider/orders/' + id] } }, orderBy: { id: 'asc' },
+      }),
+    };
+  };
+  const assertCancelled = async (id, before, paid) => {
+    const after = await cancellationState(id);
+    assert.deepEqual(after.order, { ...before.order, status: 'CANCELLED' });
+    assert.deepEqual(after.payments, before.payments);
+    assert.deepEqual(after.journal, before.journal);
+    const events = after.events.filter(({ id }) => !before.events.some((event) => event.id === id));
+    assert.deepEqual(events.map(({ byRole, title }) => [byRole, title]), [['CUSTOMER', 'ลูกค้ายกเลิกคำสั่ง']]);
+    const notices = after.notices.filter(({ id }) => !before.notices.some((notice) => notice.id === id));
+    assert.deepEqual(notices.map(({ userId, title }) => [userId, title]), paid ? [[owner.id, 'ลูกค้ายกเลิกคำสั่ง']] : []);
+    const response = await fetch(base + '/orders/' + id, { headers: { Cookie: buyerCookie } });
+    const html = await response.text();
+    assert.ok(html.includes('คำสั่งนี้ถูกยกเลิก'));
+    assert.equal(html.includes('มียอดชำระที่ต้องคืน ทีมงานกำลังตรวจสอบขั้นตอน ยังไม่ได้คืนเงิน'), paid);
+    assert.equal(html.includes('คืนเงินครบแล้ว'), false);
+    return after;
+  };
+
+  await check('F06-AC-04 cancels an unpaid order without starting a payment', async () => {
+    const id = await cancelFixture();
+    const before = await cancellationState(id);
+    assert.equal(before.order.status, 'AWAITING_DEPOSIT');
+    assert.deepEqual(before.payments, []);
+    assert.deepEqual(before.journal, []);
+    assert.equal((await cancel(id)).result.ok, true);
+    const cancelled = await assertCancelled(id, before, false);
+    assert.equal((await cancel(id)).result.ok, true);
+    assert.equal((await depositForCancellation(id)).result.ok, false);
+    assert.deepEqual(await cancellationState(id), cancelled);
+  });
+
+  await check('F06-AC-05 paid cancellation preserves the mock deposit and journal', async () => {
+    const id = await cancelFixture();
+    assert.equal((await depositForCancellation(id)).result.ok, true);
+    const before = await cancellationState(id);
+    assert.equal(before.order.status, 'AWAITING_PROVIDER');
+    assert.deepEqual(before.payments.map(({ kind, amount, status, gateway }) => [kind, amount, status, gateway]),
+      [['DEPOSIT', 330, 'PAID', 'mock']]);
+    assert.deepEqual(before.journal.map(({ kind, amountMinor, status }) => [kind, amountMinor, status]),
+      [['PAYMENT_DEPOSIT', 33000, 'SUCCEEDED']]);
+    const attempts = await Promise.all([cancel(id), cancel(id)]);
+    assert.ok(attempts.some(({ result }) => result.ok));
+    const cancelled = await assertCancelled(id, before, true);
+    assert.equal((await cancel(id)).result.ok, true);
+    assert.equal((await depositForCancellation(id)).result.ok, false);
+    assert.deepEqual(await cancellationState(id), cancelled);
+    console.log(JSON.stringify({ test: 'F06-AC-05', orderId: id, code: cancelled.order.code,
+      state: cancelled.order.status, paymentStatus: cancelled.payments[0].status, amountBaht: 330,
+      refundOperations: cancelled.journal.filter(({ kind }) => kind === 'REFUND').length }));
+  });
+
+  await check('F06-AC-06 rejects unauthorized or late cancellation and serializes confirmation', async () => {
+    const id = await cancelFixture();
+    assert.equal((await depositForCancellation(id)).result.ok, true);
+    const awaiting = await cancellationState(id);
+    for (const cookie of ['', outsiderCookie, providerCookie, otherProviderCookie]) {
+      assert.equal((await cancel(id, cookie)).result.ok, false);
+    }
+    assert.deepEqual(await cancellationState(id), awaiting);
+    const privatePage = await fetch(base + '/orders/' + id, { headers: { Cookie: outsiderCookie } });
+    assert.equal((await privatePage.text()).includes(input.address), false);
+
+    assert.equal((await confirmForCancellation(id)).result.ok, true);
+    const confirmed = await cancellationState(id);
+    assert.equal(confirmed.order.status, 'CONFIRMED');
+    assert.equal((await cancel(id)).result.ok, false);
+    assert.deepEqual(await cancellationState(id), confirmed);
+
+    const raceId = await cancelFixture();
+    assert.equal((await depositForCancellation(raceId)).result.ok, true);
+    const before = await cancellationState(raceId);
+    const [cancelled, accepted] = await Promise.all([cancel(raceId), confirmForCancellation(raceId)]);
+    assert.notEqual(cancelled.result.ok, accepted.result.ok);
+    const after = await cancellationState(raceId);
+    assert.equal(after.order.status, cancelled.result.ok ? 'CANCELLED' : 'CONFIRMED');
+    assert.equal(after.events.length, before.events.length + 1);
+    assert.deepEqual(after.payments, before.payments);
+    assert.deepEqual(after.journal, before.journal);
+    console.log(JSON.stringify({ test: 'F06-AC-06', raceOrderId: raceId,
+      acceptedCancellation: cancelled.result.ok, acceptedConfirmation: accepted.result.ok, state: after.order.status }));
+  });
   await check('HTTP-07 mock deposit advances once and enables the owning shop',async()=>{
     for(let i=0;i<2;i++) assert.equal((await action('payDeposit',{orderId,method:'PROMPTPAY'},buyerCookie,`/orders/${orderId}`)).result.ok,true);
     assert.equal(await db.payment.count({where:{orderId,status:'PAID'}}),1);
