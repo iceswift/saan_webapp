@@ -59,7 +59,7 @@ D2-T4-01 verified that a shop can manage its own catalog and that later catalog 
 | --- | --- | --- |
 | F-07 private shrine and vow records (#54) | [Contract](F07-PRIVATE-RECORDS-CONTRACT.md) and [local verification](F07-ISSUE-54-EVIDENCE.md). Passed owner pin save/reload/clear, invalid and unauthorized inputs, lifecycle checks and impossible-date rejection. PR #64 was approved and merged into staging at a9d4cbd. **Pending** candidate demo and post-deploy evidence. | Suwiwat / checkpoint slice |
 | F-08 shop discovery (#55) | F08-AC-01–03 below. **Pending** checkpoint results and owner review. | Supanut / 5 Dec |
-| F-09 oversight and operations (#56) | F09-AC-01–03 below. **Pending** checkpoint results and owner review. | Suwiwat / 7 Dec |
+| F-09 oversight and operations (#56) | F09-AC-01–03 passed in local isolated HTTP and PostgreSQL recovery runs. **Pending** teammate review and final acceptance. [Execution record](F09-ISSUE-56-EVIDENCE.md) | Suwiwat / 7 Dec |
 
 ### F-08 shop discovery contract and planned verification
 
@@ -137,7 +137,7 @@ The Next.js App Router calls session-backed Server Actions and server queries. Z
 | FR-06, BR-04/05 | F-06, S2 | D2-F06-01–04, F06-AC-01–08. Local execution records in #50–#52. Candidate pending. |
 | FR-07, BR-05 | F-07, S3 | D2-F07-01, F07-AC-01–04. Local execution record in #54. Candidate pending. |
 | FR-08, BR-05, NFR-03 | F-08, S3 | D2-F08-01–03 and F08-AC-01–03. Current public projection has integration coverage. Candidate checks and layout measurements pending. |
-| FR-09, BR-04/05, NFR-01/05 | F-09, S3 | D2-F09-01–03 and F09-AC-01–03. Candidate admin access and restore drill pending. |
+| FR-09, BR-04/05, NFR-01/05 | F-09, S3 | D2-F09-01–03 and F09-AC-01–03. Admin access, finance queues and isolated PostgreSQL restore passed on the staging application baseline. Final acceptance pending. [Execution record](F09-ISSUE-56-EVIDENCE.md) |
 | NFR-04 | S1 and each release | Reproducible synthetic setup, build and test record. Candidate pending. |
 
 **Pending for PDF layout** — Embed the system/data diagrams, actual per-AC excerpts and approved scope change references in the final PDF.

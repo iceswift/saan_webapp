@@ -1110,6 +1110,120 @@ try {
       editCommitted: edit.result.ok, acceptedTotal: order.total }));
   });
 
+  await check('F09-AC-01 approval is admin-only and reaches the shop', async () => {
+    const providerId = otherShop.id;
+    const readProvider = () => db.provider.findUniqueOrThrow({ where: { id: providerId } });
+    const notices = () => db.notification.findMany({
+      where: { userId: otherShop.userId, kind: 'SYSTEM', href: '/provider' }, orderBy: { id: 'asc' },
+    });
+    await db.provider.update({ where: { id: providerId }, data: { status: 'PENDING' } });
+    const pending = await readProvider();
+    const beforeNotices = await notices();
+    const setStatus = (status, cookie) =>
+      action('setProviderStatus', { providerId, status }, cookie, '/admin');
+    try {
+      for (const cookie of ['', buyerCookie, providerCookie, otherProviderCookie]) {
+        assert.equal((await setStatus('VERIFIED', cookie)).result.ok, false);
+      }
+      assert.equal((await setStatus('INVALID', adminCookie)).result.ok, false);
+      assert.deepEqual(await readProvider(), pending);
+      assert.deepEqual(await notices(), beforeNotices);
+      const adminDashboard = await fetch(base + '/admin', { headers: { Cookie: adminCookie } });
+      assert.equal(adminDashboard.status, 200);
+      assert.ok((await adminDashboard.text()).includes(pending.name));
+      assert.equal((await setStatus('VERIFIED', adminCookie)).result.ok, true);
+      assert.equal((await readProvider()).status, 'VERIFIED');
+      const added = (await notices()).filter(({ id }) => !beforeNotices.some((notice) => notice.id === id));
+      assert.equal(added.length, 1);
+      const shopPage = await fetch(base + '/provider', { headers: { Cookie: otherProviderCookie } });
+      const html = await shopPage.text();
+      assert.ok(html.includes(pending.name) && html.includes('ดูหน้าร้านที่ลูกค้าเห็น'));
+      console.log(JSON.stringify({ test: 'F09-AC-01', providerId, status: 'VERIFIED',
+        deniedRoles: 4, newNotices: added.length }));
+    } finally {
+      const current = await readProvider();
+      if (current.status !== otherShop.status) {
+        await db.provider.update({ where: { id: providerId }, data: { status: otherShop.status } });
+      }
+    }
+  });
+
+  await check('F09-AC-02 admin operations reconcile mock journal and protect private views', async () => {
+    const age = new Date(Date.now() - 60 * 60_000);
+    const scenarios = [
+      { status: 'ACTION_REQUIRED', kind: 'REFUND', amountMinor: 33000, entersQueue: true },
+      { status: 'UNKNOWN', kind: 'PAYMENT_DEPOSIT', amountMinor: 41000, entersQueue: true },
+      { status: 'PENDING', kind: 'PAYMENT_DEPOSIT', amountMinor: 47000, createdAt: age, entersQueue: true },
+      { status: 'PENDING', kind: 'PAYMENT_DEPOSIT', amountMinor: 49000, entersQueue: false },
+      { status: 'SUCCEEDED', kind: 'PAYMENT_DEPOSIT', amountMinor: 33000, entersQueue: false },
+    ];
+    const fixtures = [];
+    for (const { entersQueue, ...journal } of scenarios) {
+      const id = await communicationFixture();
+      const order = await db.order.findUniqueOrThrow({ where: { id } });
+      const reference = 'F09-SYNTHETIC-' + order.code;
+      if (journal.kind === 'REFUND') {
+        await db.order.update({ where: { id }, data: { status: 'CANCELLED' } });
+        await db.payment.create({ data: {
+          orderId: id, kind: 'DEPOSIT', amount: 330, method: 'PROMPTPAY', status: 'PAID', gateway: 'mock',
+          gatewayRef: reference,
+        } });
+      }
+      const operation = await db.moneyOperation.create({ data: {
+        ...journal, key: reference, gatewayRef: reference, orderId: id, requestedBy: buyer.id, gateway: 'mock',
+      } });
+      fixtures.push({ code: order.code, reference, entersQueue, operation });
+    }
+
+    const financeRoute = '/admin/finance';
+    const operationsRoute = '/admin/operations';
+    const page = (route, cookie) => fetch(base + route, { headers: { Cookie: cookie }, redirect: 'manual' });
+    const financeResponse = await page(financeRoute, adminCookie);
+    const operationsResponse = await page(operationsRoute, adminCookie);
+    assert.equal(financeResponse.status, 200);
+    assert.equal(operationsResponse.status, 200);
+    const finance = (await financeResponse.text()).replaceAll('<!-- -->', '');
+    const operations = await operationsResponse.text();
+    assert.ok(finance.includes('โหมดทดสอบ') && finance.includes('ยอดที่ต้องคืน'));
+    assert.ok(operations.includes('รอผลเกิน 30 นาที') && operations.includes('ยังยืนยันผลไม่ได้'));
+    const labels = {
+      ACTION_REQUIRED: 'ต้องตรวจสอบขั้นตอนคืนเงิน ยังไม่ได้ส่งคำสั่ง',
+      UNKNOWN: 'รอตรวจสอบผล',
+      PENDING: 'รอดำเนินการ',
+      SUCCEEDED: 'สำเร็จ',
+    };
+    for (const { code, reference, entersQueue, operation } of fixtures) {
+      const kind = operation.kind === 'REFUND' ? 'คืนเงิน' : 'รับมัดจำ';
+      const amount = '฿' + (operation.amountMinor / 100);
+      assert.ok(finance.includes(code) && finance.includes(reference));
+      assert.ok(finance.includes(kind + ' · ' + amount + ' · ' + labels[operation.status]));
+      assert.equal(operations.includes(code), entersQueue);
+      if (entersQueue) assert.ok(operations.includes(code + ' · ' + kind + ' · ' + amount));
+    }
+    for (const cookie of [buyerCookie, providerCookie, outsiderCookie]) {
+      for (const route of [financeRoute, operationsRoute]) {
+        const response = await page(route, cookie);
+        const html = await response.text();
+        for (const { code, reference } of fixtures) {
+          assert.equal(html.includes(code), false);
+          assert.equal(html.includes(reference), false);
+        }
+        if ([303, 307, 308].includes(response.status)) {
+          assert.equal(response.headers.get('location'), '/');
+        } else {
+          assert.equal(response.status, 200);
+          assert.match(html, /NEXT_REDIRECT;replace;\/;|url=\/(?:["'])/);
+        }
+      }
+    }
+    for (const { operation } of fixtures) {
+      assert.deepEqual(await db.moneyOperation.findUnique({ where: { id: operation.id } }), operation);
+    }
+    console.log(JSON.stringify({ test: 'F09-AC-02', queue: fixtures.map(({ code, entersQueue, operation }) => ({
+      code, entersQueue, status: operation.status, amountMinor: operation.amountMinor,
+    })) }));
+  });
+
   await check('HTTP-09 logout deletes session and replayed cookie is denied',async()=>{
     const token=decodeURIComponent(buyerCookie.split('=')[1]);
     assert.equal((await action('logout',undefined,buyerCookie,'/account')).result.ok,true);
