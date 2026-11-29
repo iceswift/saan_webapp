@@ -199,6 +199,109 @@ try {
     }
     assert.equal((await db.order.findUniqueOrThrow({where:{id:orderId}})).status,'AWAITING_DEPOSIT');
   });
+  const cancel = (id, cookie = buyerCookie) =>
+    action('cancelOrder', { orderId: id }, cookie, '/orders/' + id);
+  const cancelFixture = async () => {
+    const created = await action('createInstallOrder', input, buyerCookie, '/new/checkout');
+    assert.equal(created.result.ok, true);
+    return created.result.data.orderId;
+  };
+  const depositForCancellation = (id) => action('payDeposit',
+    { orderId: id, method: 'PROMPTPAY' }, buyerCookie, '/orders/' + id);
+  const confirmForCancellation = (id) => action('confirmOrder',
+    { orderId: id, scheduledAt: date + 'T12:00:00+07:00' }, providerCookie, '/provider');
+  const cancellationState = async (id) => {
+    const order = await db.order.findUniqueOrThrow({ where: { id }, omit: { updatedAt: true } });
+    return {
+      order,
+      payments: await db.payment.findMany({ where: { orderId: id }, orderBy: { id: 'asc' } }),
+      journal: await db.moneyOperation.findMany({ where: { orderId: id }, orderBy: { id: 'asc' } }),
+      events: await db.orderEvent.findMany({ where: { orderId: id }, orderBy: { id: 'asc' } }),
+      notices: await db.notification.findMany({
+        where: { href: { in: ['/orders/' + id, '/provider/orders/' + id] } }, orderBy: { id: 'asc' },
+      }),
+    };
+  };
+  const assertCancelled = async (id, before, paid) => {
+    const after = await cancellationState(id);
+    assert.deepEqual(after.order, { ...before.order, status: 'CANCELLED' });
+    assert.deepEqual(after.payments, before.payments);
+    assert.deepEqual(after.journal, before.journal);
+    const events = after.events.filter(({ id }) => !before.events.some((event) => event.id === id));
+    assert.deepEqual(events.map(({ byRole, title }) => [byRole, title]), [['CUSTOMER', 'ลูกค้ายกเลิกคำสั่ง']]);
+    const notices = after.notices.filter(({ id }) => !before.notices.some((notice) => notice.id === id));
+    assert.deepEqual(notices.map(({ userId, title }) => [userId, title]), paid ? [[owner.id, 'ลูกค้ายกเลิกคำสั่ง']] : []);
+    const response = await fetch(base + '/orders/' + id, { headers: { Cookie: buyerCookie } });
+    const html = await response.text();
+    assert.ok(html.includes('คำสั่งนี้ถูกยกเลิก'));
+    assert.equal(html.includes('มียอดชำระที่ต้องคืน ทีมงานกำลังตรวจสอบขั้นตอน ยังไม่ได้คืนเงิน'), paid);
+    assert.equal(html.includes('คืนเงินครบแล้ว'), false);
+    return after;
+  };
+
+  await check('F06-AC-04 cancels an unpaid order without starting a payment', async () => {
+    const id = await cancelFixture();
+    const before = await cancellationState(id);
+    assert.equal(before.order.status, 'AWAITING_DEPOSIT');
+    assert.deepEqual(before.payments, []);
+    assert.deepEqual(before.journal, []);
+    assert.equal((await cancel(id)).result.ok, true);
+    const cancelled = await assertCancelled(id, before, false);
+    assert.equal((await cancel(id)).result.ok, true);
+    assert.equal((await depositForCancellation(id)).result.ok, false);
+    assert.deepEqual(await cancellationState(id), cancelled);
+  });
+
+  await check('F06-AC-05 paid cancellation preserves the mock deposit and journal', async () => {
+    const id = await cancelFixture();
+    assert.equal((await depositForCancellation(id)).result.ok, true);
+    const before = await cancellationState(id);
+    assert.equal(before.order.status, 'AWAITING_PROVIDER');
+    assert.deepEqual(before.payments.map(({ kind, amount, status, gateway }) => [kind, amount, status, gateway]),
+      [['DEPOSIT', 330, 'PAID', 'mock']]);
+    assert.deepEqual(before.journal.map(({ kind, amountMinor, status }) => [kind, amountMinor, status]),
+      [['PAYMENT_DEPOSIT', 33000, 'SUCCEEDED']]);
+    const attempts = await Promise.all([cancel(id), cancel(id)]);
+    assert.ok(attempts.some(({ result }) => result.ok));
+    const cancelled = await assertCancelled(id, before, true);
+    assert.equal((await cancel(id)).result.ok, true);
+    assert.equal((await depositForCancellation(id)).result.ok, false);
+    assert.deepEqual(await cancellationState(id), cancelled);
+    console.log(JSON.stringify({ test: 'F06-AC-05', orderId: id, code: cancelled.order.code,
+      state: cancelled.order.status, paymentStatus: cancelled.payments[0].status, amountBaht: 330,
+      refundOperations: cancelled.journal.filter(({ kind }) => kind === 'REFUND').length }));
+  });
+
+  await check('F06-AC-06 rejects unauthorized or late cancellation and serializes confirmation', async () => {
+    const id = await cancelFixture();
+    assert.equal((await depositForCancellation(id)).result.ok, true);
+    const awaiting = await cancellationState(id);
+    for (const cookie of ['', outsiderCookie, providerCookie, otherProviderCookie]) {
+      assert.equal((await cancel(id, cookie)).result.ok, false);
+    }
+    assert.deepEqual(await cancellationState(id), awaiting);
+    const privatePage = await fetch(base + '/orders/' + id, { headers: { Cookie: outsiderCookie } });
+    assert.equal((await privatePage.text()).includes(input.address), false);
+
+    assert.equal((await confirmForCancellation(id)).result.ok, true);
+    const confirmed = await cancellationState(id);
+    assert.equal(confirmed.order.status, 'CONFIRMED');
+    assert.equal((await cancel(id)).result.ok, false);
+    assert.deepEqual(await cancellationState(id), confirmed);
+
+    const raceId = await cancelFixture();
+    assert.equal((await depositForCancellation(raceId)).result.ok, true);
+    const before = await cancellationState(raceId);
+    const [cancelled, accepted] = await Promise.all([cancel(raceId), confirmForCancellation(raceId)]);
+    assert.notEqual(cancelled.result.ok, accepted.result.ok);
+    const after = await cancellationState(raceId);
+    assert.equal(after.order.status, cancelled.result.ok ? 'CANCELLED' : 'CONFIRMED');
+    assert.equal(after.events.length, before.events.length + 1);
+    assert.deepEqual(after.payments, before.payments);
+    assert.deepEqual(after.journal, before.journal);
+    console.log(JSON.stringify({ test: 'F06-AC-06', raceOrderId: raceId,
+      acceptedCancellation: cancelled.result.ok, acceptedConfirmation: accepted.result.ok, state: after.order.status }));
+  });
   await check('HTTP-07 mock deposit advances once and enables the owning shop',async()=>{
     for(let i=0;i<2;i++) assert.equal((await action('payDeposit',{orderId,method:'PROMPTPAY'},buyerCookie,`/orders/${orderId}`)).result.ok,true);
     assert.equal(await db.payment.count({where:{orderId,status:'PAID'}}),1);
@@ -391,6 +494,128 @@ try {
     assert.equal(saved.preferredDates,JSON.stringify([tomorrow]));
     assert.equal(saved.status,'CONFIRMED');
   });
+  const readFulfillment = async (id) => ({
+    order: await db.order.findUniqueOrThrow({ where: { id } }),
+    payments: await db.payment.findMany({ where: { orderId: id }, orderBy: { kind: 'asc' } }),
+    journal: await db.moneyOperation.findMany({
+      where: { orderId: id, kind: { in: ['PAYMENT_DEPOSIT', 'PAYMENT_BALANCE'] } }, orderBy: { kind: 'asc' },
+    }),
+    events: await db.orderEvent.findMany({ where: { orderId: id }, orderBy: { id: 'asc' } }),
+    notices: await db.notification.findMany({
+      where: { href: { in: ['/orders/' + id, '/provider/orders/' + id] } }, orderBy: { id: 'asc' },
+    }),
+  });
+  const fulfill = (id, cookie = providerCookie) =>
+    action('markOrderDone', { orderId: id }, cookie, '/provider/orders/' + id);
+  const settle = (id, cookie = buyerCookie) =>
+    action('confirmCompletion', { orderId: id, method: 'PROMPTPAY' }, cookie, '/orders/' + id);
+
+  const assertSettlement = (before, after, balance) => {
+    assert.equal(after.order.status, 'COMPLETED');
+    const paid = after.payments.filter(({ status }) => status === 'PAID');
+    assert.deepEqual(paid.map(({ kind, amount, gateway }) => ({ kind, amount, gateway })), [
+      { kind: 'BALANCE', amount: balance, gateway: 'mock' },
+      { kind: 'DEPOSIT', amount: before.order.total - balance, gateway: 'mock' },
+    ]);
+    const balanceOperations = after.journal.filter(({ kind }) => kind === 'PAYMENT_BALANCE');
+    assert.equal(balanceOperations.length, 1);
+    assert.equal(balanceOperations[0].status, 'SUCCEEDED');
+    assert.equal(balanceOperations[0].amountMinor, balance * 100);
+    assert.equal(balanceOperations[0].gatewayRef, paid[0].gatewayRef);
+    assert.equal(balanceOperations[0].requestedBy, buyer.id);
+    const newEvents = after.events.filter(({ id }) => !before.events.some((event) => event.id === id));
+    assert.deepEqual(newEvents.map(({ byRole, title }) => [byRole, title]), [['CUSTOMER', 'ลูกค้าตรวจรับงานแล้ว']]);
+    const newNotices = after.notices.filter(({ id }) => !before.notices.some((notice) => notice.id === id));
+    assert.deepEqual(newNotices.map(({ userId, title }) => [userId, title]), [[owner.id, 'ลูกค้าตรวจรับงานแล้ว']]);
+  };
+
+  let repairOrderId;
+  await check('F06-AC-01 quote-derived repair rejects premature and foreign transitions', async () => {
+    const created = await action('createRequest', {
+      type: 'REPAIR', description: 'F06 synthetic shrine repair', area: 'BKK',
+      address: 'F06 private synthetic address', photoUrls: [],
+    }, buyerCookie, '/request/new');
+    assert.equal(created.result.ok, true);
+    const requestId = created.result.data.requestId;
+    assert.equal((await action('sendQuote', { requestId, price: 2593 }, providerCookie, '/provider?tab=requests')).result.ok, true);
+    const quote = await db.quote.findFirstOrThrow({ where: { requestId } });
+    const accepted = await action('acceptQuote', { quoteId: quote.id }, buyerCookie, '/requests/' + requestId);
+    assert.equal(accepted.result.ok, true);
+    repairOrderId = accepted.result.data.orderId;
+
+    const unpaid = await readFulfillment(repairOrderId);
+    assert.equal(unpaid.order.status, 'AWAITING_DEPOSIT');
+    assert.equal((await fulfill(repairOrderId)).result.ok, false);
+    assert.equal((await settle(repairOrderId)).result.ok, false);
+    assert.deepEqual(await readFulfillment(repairOrderId), unpaid);
+
+    assert.equal((await action('payDeposit', { orderId: repairOrderId, method: 'PROMPTPAY' }, buyerCookie, '/orders/' + repairOrderId)).result.ok, true);
+    assert.equal((await action('confirmOrder', {
+      orderId: repairOrderId, scheduledAt: date + 'T11:00:00+07:00',
+    }, providerCookie, '/provider')).result.ok, true);
+    const confirmed = await readFulfillment(repairOrderId);
+    assert.equal(confirmed.order.status, 'CONFIRMED');
+    assert.equal(confirmed.order.total, 2593);
+    assert.equal(confirmed.order.deposit, 778);
+    for (const cookie of ['', buyerCookie, otherProviderCookie]) {
+      assert.equal((await fulfill(repairOrderId, cookie)).result.ok, false);
+    }
+    assert.equal((await settle(repairOrderId)).result.ok, false);
+    assert.deepEqual(await readFulfillment(repairOrderId), confirmed);
+  });
+
+  await check('F06-AC-02 delivers and settles one mock balance on the quote-derived repair', async () => {
+    const confirmed = await readFulfillment(repairOrderId);
+    assert.equal((await fulfill(repairOrderId)).result.ok, true);
+    const done = await readFulfillment(repairOrderId);
+    assert.equal(done.order.status, 'DONE');
+    const deliveryEvents = done.events.filter(({ id }) => !confirmed.events.some((event) => event.id === id));
+    assert.deepEqual(deliveryEvents.map(({ byRole, title }) => [byRole, title]), [['PROVIDER', 'ร้านแจ้งว่างานเสร็จ']]);
+    const deliveryNotices = done.notices.filter(({ id }) => !confirmed.notices.some((notice) => notice.id === id));
+    assert.deepEqual(deliveryNotices.map(({ userId, title }) => [userId, title]), [[buyer.id, 'ร้านแจ้งว่างานเสร็จ']]);
+    const buyerUrl = base + '/orders/' + repairOrderId;
+    const awaiting = await fetch(buyerUrl, { headers: { Cookie: buyerCookie } });
+    assert.ok((await awaiting.text()).includes('ร้านทำงานเสร็จแล้ว รอคุณตรวจรับ'));
+
+    for (const cookie of ['', outsiderCookie, providerCookie]) {
+      assert.equal((await settle(repairOrderId, cookie)).result.ok, false);
+    }
+    assert.equal((await fulfill(repairOrderId)).result.ok, false);
+    assert.deepEqual(await readFulfillment(repairOrderId), done);
+
+    const attempts = await Promise.all([settle(repairOrderId), settle(repairOrderId)]);
+    assert.ok(attempts.some(({ result }) => result.ok));
+    const completed = await readFulfillment(repairOrderId);
+    assertSettlement(done, completed, 1815);
+    assert.equal(completed.order.shrineId, null);
+    assert.equal((await settle(repairOrderId)).result.ok, true);
+    assert.deepEqual(await readFulfillment(repairOrderId), completed);
+
+    const reloaded = await fetch(buyerUrl, { headers: { Cookie: buyerCookie } });
+    assert.ok((await reloaded.text()).includes('งานเสร็จสมบูรณ์'));
+    const foreign = await fetch(buyerUrl, { headers: { Cookie: outsiderCookie } });
+    assert.equal((await foreign.text()).includes('F06 private synthetic address'), false);
+    console.log(JSON.stringify({ test: 'F06-AC-02', orderId: repairOrderId, code: completed.order.code,
+      status: completed.order.status, payments: completed.payments.map(({ kind, amount }) => ({ kind, amount })),
+      balanceOutcomes: attempts.map(({ result }) => result.ok) }));
+  });
+
+  await check('F06-AC-03 direct installation still completes with one owned shrine', async () => {
+    assert.equal((await readFulfillment(orderId)).order.status, 'CONFIRMED');
+    assert.equal((await fulfill(orderId)).result.ok, true);
+    const done = await readFulfillment(orderId);
+    const shrinesBefore = await db.shrine.count({ where: { userId: buyer.id } });
+    assert.equal((await settle(orderId)).result.ok, true);
+    const completed = await readFulfillment(orderId);
+    assertSettlement(done, completed, done.order.total - done.order.deposit);
+    assert.ok(completed.order.shrineId);
+    const shrine = await db.shrine.findUniqueOrThrow({ where: { id: completed.order.shrineId } });
+    assert.equal(shrine.userId, buyer.id);
+    assert.equal((await settle(orderId)).result.ok, true);
+    assert.deepEqual(await readFulfillment(orderId), completed);
+    assert.equal(await db.shrine.count({ where: { userId: buyer.id } }), shrinesBefore + 1);
+  });
+
   const requestInput = {
     type: 'REPAIR',
     description: 'F05 synthetic repair description',
