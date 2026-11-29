@@ -49,6 +49,10 @@ Selected demo 1 uses a Bangkok repair request and competing quotes. The buyer ch
 | #49 / [PR #62](https://github.com/iceswift/saan_webapp/pull/62) | iceswift. ikmie approved at 13:16 ICT on 29 Nov on 3e2493b after inspecting the shared request write boundary and red/green evidence. | cb3c82d at 13:16 ICT on 29 Nov. |
 | #50 / [PR #63](https://github.com/iceswift/saan_webapp/pull/63) | iceswift. ikmie approved at 13:17 ICT on 29 Nov, checking balance payment consistency, authorization, and direct-install continuity. | 482de63 at 14:29 ICT on 29 Nov. |
 
+### Theme 4 catalog and reporting coverage
+
+D2-T4-01 verified that a shop can manage its own catalog and that later catalog changes preserve earlier order prices. D2-T4-02A verified shop-level access control and state filtering for the existing settlement summaries. The finance view summarizes the latest eligible orders and shows paid, refunded and payable amounts per order. **Pending #53** — Confirm whether the course also requires a separate sales report, then record its metric, period and relevant order/payment states if required. [Audit and execution evidence](THEME-4-ISSUE-53-EVIDENCE.md)
+
 ## C — Sprint 3 progress and finish plan
 
 | Scope | Acceptance to document and execute | Owner / target |
