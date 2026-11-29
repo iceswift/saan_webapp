@@ -163,10 +163,7 @@ const shrineSchema = z.object({
   area: z.enum(AREA_CODES, "เลือกพื้นที่"),
   address: z.string().trim().max(500).optional(),
   photoUrl: uploadUrlSchema.optional(),
-  installedAt: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "วันที่ไม่ถูกต้อง")
-    .optional(),
+  installedAt: z.iso.date("วันที่ไม่ถูกต้อง").optional(),
 });
 
 /** ลงทะเบียนศาลที่มีอยู่แล้ว */
@@ -223,10 +220,7 @@ const vowSchema = z.object({
   place: z.string().trim().min(1, "กรอกว่าบนไว้กับใคร ที่ไหน").max(200),
   wish: z.string().trim().max(500).optional(),
   promise: z.string().trim().min(1, "กรอกสิ่งที่สัญญาว่าจะถวาย").max(500),
-  remindAt: z
-    .string()
-    .regex(/^\d{4}-\d{2}-\d{2}$/, "วันที่ไม่ถูกต้อง")
-    .optional(),
+  remindAt: z.iso.date("วันที่ไม่ถูกต้อง").optional(),
 });
 
 export async function createVow(input: {

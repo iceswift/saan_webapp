@@ -14,7 +14,7 @@ import {
 } from "../action-utils";
 import { fail, ok, type ActionResult } from "@/lib/result";
 
-const dateSchema = z.string().regex(/^\d{4}-\d{2}-\d{2}$/, "วันที่ไม่ถูกต้อง");
+const dateSchema = z.iso.date("วันที่ไม่ถูกต้อง");
 
 function bangkokNoon(isoDate: string): Date {
   return new Date(`${isoDate}T12:00:00+07:00`);
