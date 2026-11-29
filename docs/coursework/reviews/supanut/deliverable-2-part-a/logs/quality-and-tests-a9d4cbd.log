@@ -1,0 +1,465 @@
+﻿=== D2-S1-01 Automated Quality & Regression Run (Staging Integrated) ===
+SHA: a9d4cbd86a7444264740152adc2df0153ed81b64
+Started: 2026-11-29 16:16:51 ICT
+Worktree: D:\saan_webapp\storage\worktree-d2-s1-01 (isolated detached checkout)
+
+--- [16:16:51 ICT] npx next typegen ---
+Generating route types...
+✓ Types generated successfully
+
+EXIT_CODE=0
+
+--- [16:16:56 ICT] npm run typecheck ---
+
+> saan@0.1.0 typecheck
+> tsc --noEmit
+
+
+EXIT_CODE=0
+
+--- [16:17:23 ICT] npm run lint ---
+
+> saan@0.1.0 lint
+> eslint
+
+
+EXIT_CODE=0
+
+--- [16:17:57 ICT] npm run db:postgres:check ---
+
+> saan@0.1.0 db:postgres:check
+> node scripts/postgres-schema.mjs --check
+
+
+EXIT_CODE=0
+
+--- [16:17:59 ICT] npm run test:unit ---
+
+> saan@0.1.0 test:unit
+> node scripts/test-unit.mjs
+
+✔ calendar preserves Bangkok appointment as UTC without inventing an end time (6.0528ms)
+✔ Thai folding obeys byte limits and escapes text instead of injecting calendar components (2.8606ms)
+✔ same appointment keeps its identity across downloads and rejects invalid dates (3.4192ms)
+✔ whole-baht entry accepts Thai digits and correct thousands groups without changing the intended amount (1.9283ms)
+✔ preserves browse filters while removing unrelated parameters and hashes (2.983ms)
+✔ rejects external, protocol-relative and deceptive local destinations (0.8349ms)
+✔ partial refund is never described as fully refunded (2.583ms)
+✔ customer decisions precede appointments and closed orders are excluded (2.3221ms)
+✔ nearest appointments precede later and unscheduled confirmed jobs (0.3505ms)
+✔ missing services remain explicit and never authorize a public launch (2.5553ms)
+✔ public support contacts canonicalize phone input and allow only official contact URLs (0.8533ms)
+✔ invalid contacts never turn into injectable links or leak raw values into readiness (0.9445ms)
+✔ domain syntax is never mistaken for proof of external-service readiness (12.2129ms)
+✔ Thai digits and common local/international phone formatting resolve to one identity (10.3769ms)
+✔ login returns to the intended internal task without accepting external or normalized protocol-relative URLs (15.1855ms)
+✔ test client refuses missing configuration, live keys and production (2.7213ms)
+✔ QR creation is pending; request uses fixed HTTPS origin, form body and stable reference (49.5602ms)
+✔ network timeout or ambiguous provider response is UNKNOWN without automatic retry (5.8914ms)
+✔ rejects live/mismatched/contradictory provider objects (6.4375ms)
+✔ retrieval only GETs the expected charge and validates its identity (1.7265ms)
+✔ invalid amounts and expiry make no provider requests (0.9439ms)
+✔ Omise adapter returns pending QR and retrieves the saved ID before success (5.2085ms)
+✔ unsupported refunds, payouts, cards and missing reference never call provider (0.675ms)
+✔ untrusted QR destinations are never exposed to the customer (0.9972ms)
+✔ transfer boundary rejects live configuration and unsafe destinations (3.7432ms)
+✔ POST timeout is unknown and never retried, errors do not leak credentials (2.3372ms)
+✔ transfer must match mode amount destination metadata and fee arithmetic (49.0955ms)
+✔ recovery only GETs the transfer list and rejects ambiguous matching records (6.6375ms)
+✔ Omise HMAC verifies original raw bytes using decoded Base64 secret (3.5ms)
+✔ rejects missing, malformed, incorrect and oversized signature inputs without throwing (0.5536ms)
+✔ checks a five-minute window in both directions including its boundary (0.3132ms)
+✔ accepts rotated signatures and secrets without accepting malformed candidates (0.2822ms)
+✔ worker health distinguishes missing, failed, stale and invalid timestamps (1.9572ms)
+✔ sandbox endpoints fail closed before authentication and reject malformed signed payloads (1208.3508ms)
+ℹ tests 34
+ℹ suites 0
+ℹ pass 34
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 7880.112
+
+EXIT_CODE=0
+
+--- [16:18:08 ICT] npm run test:integration ---
+
+> saan@0.1.0 test:integration
+> node scripts/test-integration.mjs
+
+Prisma schema loaded from prisma\schema.prisma
+Datasource "db": SQLite database "money-test.db" at "file:D:/saan_webapp/storage/worktree-d2-s1-01/storage/tests/ci/money-test.db"
+
+Your database is now in sync with your Prisma schema. Done in 246ms
+
+✔ CQ-01 catalog and detail never expose inactive or unverified products (189.7543ms)
+✔ CQ-02 catalog boundaries and package projection preserve shop eligibility (134.182ms)
+✔ CQ-03 saved order retrieval preserves price snapshots and customer ownership (139.6947ms)
+✔ CQ-04 private order projection denies unrelated buyers and providers (154.0743ms)
+✔ durable simulated receipts survive another process and reject changed requests (552.5783ms)
+✔ unread view finds older items beyond the recent fifty and remains owner scoped (100.7376ms)
+✔ payout requires explicit sandbox gate and never production (2.7769ms)
+✔ only admin can dispatch; invalid policy, recipient or order prevents reservation (99.7929ms)
+✔ concurrent requests dispatch once; sent alone never finalizes; paid finalizes one event (174.8101ms)
+✔ lost POST response recovers original identity from metadata without another dispatch (81.3432ms)
+✔ missing original, changed account or destination retains unknown reservation (70.1944ms)
+✔ refund and unknown payout reservations prevent spending the same available funds (48.3253ms)
+✔ two different orders cannot reserve the same available account balance (89.8484ms)
+✔ provider acceptance followed by local write failure recovers once without resubmission (133.4783ms)
+✔ unconfirmed transfers rotate out of the batch so later paid transfers are checked (367.3086ms)
+✔ concurrent OTP redemption succeeds exactly once and cannot be replayed (51.24ms)
+✔ expired OTP and locked OTP cannot be redeemed (66.8567ms)
+✔ resending never resurrects an older code after the newest challenge is consumed, expired or locked (90.0857ms)
+✔ a paid then cancelled order cannot report a new successful payment (133.7018ms)
+✔ negative stale retrieval cannot release cancellation while submission is in flight (108.7988ms)
+✔ concurrent duplicate deposits execute once and finalize once (109.0581ms)
+✔ cancellation cannot pass a reserved in-flight deposit (96.7195ms)
+✔ cancellation first prevents all subsequent charges (142.5488ms)
+✔ balance completion creates one payment and one shrine with coordinates (106.8432ms)
+✔ legacy fully paid completion is idempotent without gateway call (78.5927ms)
+✔ timeout stays UNKNOWN and reconciliation retrieves without recharging (118.9973ms)
+✔ fresh PROCESSING cannot be reconciled while execute is in flight (95.3545ms)
+✔ FAILED is terminal and permits cancellation without later reconciliation (103.2609ms)
+✔ PENDING blocks a new charge and cancellation until retrieval confirms success (121.4564ms)
+✔ stale PROCESSING recovers through retrieval without another execution (88.635ms)
+✔ captured payment with local write failure preserves reference and reconciles once (177.747ms)
+✔ unauthorized customer cannot pay or cancel another customer's order (59.8971ms)
+✔ legacy overpayment is blocked for manual inspection (62.9078ms)
+✔ asynchronous QR reserves once, resumes the same charge, and only completes on retrieval (151.7821ms)
+✔ durable inbox deduplicates, resumes after lease expiry, retrieves provider truth and finalizes once (158.373ms)
+✔ unpaid asynchronous balance never completes work; missing callback polling completes once (161.6682ms)
+✔ concurrent balance confirmation creates one completion event, payment and shrine (105.7515ms)
+✔ cancelled paid Omise deposit creates one refund obligation without claiming money was returned (105.7926ms)
+✔ blocked Bangkok date rejects confirmation and rolls back every mutation (101.8029ms)
+✔ an open date confirms once and emits one event and notification (68.2233ms)
+✔ closing a date leaves an already confirmed appointment intact (72.5637ms)
+✔ another user and an unverified owner cannot confirm (58.502ms)
+✔ concurrent confirmation and cancellation produce one terminal transition (79.1021ms)
+✔ past and invalid appointments cannot mutate the order (37.9944ms)
+✔ public profile updates are owner scoped, preserve omitted fields, and publish only explicit shop content (93.8708ms)
+✔ refund case gate always denies production and requires explicit private sandbox opt-in (1.4762ms)
+✔ only admins open one full-amount sandbox case; customer projection excludes internal evidence (139.3078ms)
+✔ stale approvals, real bank details, duplicate reference and invalid transitions cannot complete a case (177.7324ms)
+✔ a transfer reference cannot be reused on another case and failed audit writes roll back state (237.6232ms)
+✔ concurrent review submissions create one review and one notification (134.3654ms)
+✔ another user cannot review an order (58.1903ms)
+✔ reviews require completed customer acceptance (57.9762ms)
+✔ notification insertion failure rolls back the review and permits retry (197.5702ms)
+✔ Omise sandbox requires explicit selection and cannot enable public production (2.5561ms)
+✔ production never enables test login or simulated payments (0.6253ms)
+✔ staging requires explicit switch, valid allowlist and selected mock gateway (0.6467ms)
+✔ unsupported Omise refunds remain actionable obligations; refund/reconcile/payout never contact provider (181.4509ms)
+✔ refund obligation insertion rolls back with cancellation and retries do not duplicate it (87.4965ms)
+✔ duplicate concurrent refunds finalize once with one audit event (138.4161ms)
+✔ completed fully paid work pays shop once despite duplicate requests (132.7353ms)
+✔ no payout before acceptance, no underpaid payout, no refund of completed work (87.8536ms)
+✔ refund timeout blocks repeat execution and retrieves original result exactly once (114.8938ms)
+✔ never reconcile undispatched requests and never refund via another gateway (53.252ms)
+✔ shop finance never returns another shop's orders (86.4784ms)
+✔ mock validation rejects fractional/negative amounts and stable keys preserve references (1.6555ms)
+✔ stale negative retrieval never hides a later successful refund submission (115.9336ms)
+✔ public directory contains only verified businesses, rounds pins, and never exposes owner or customer locations (191.8456ms)
+✔ legacy vows stay valid without coordinates; only the owner can read or update a pin (85.0435ms)
+✔ invalid, partial and out-of-bounds coordinates never change a stored pin (32.5421ms)
+ℹ tests 69
+ℹ suites 0
+ℹ pass 69
+ℹ fail 0
+ℹ cancelled 0
+ℹ skipped 0
+ℹ todo 0
+ℹ duration_ms 19593.8734
+
+EXIT_CODE=0
+
+--- [16:18:32 ICT] npm run build ---
+
+> saan@0.1.0 build
+> next build
+
+▲ Next.js 16.4.5 (Turbopack)
+✓ Running next.config.ts took 57ms
+
+  Creating an optimized production build ...
+✓ Compiled successfully in 10.5s
+  Running TypeScript ...
+  Finished TypeScript in 16.8s ...
+  Collecting page data using 11 workers ...
+  Generating static pages using 11 workers (0/45) ...
+  Generating static pages using 11 workers (11/45) 
+  Generating static pages using 11 workers (22/45) 
+  Generating static pages using 11 workers (33/45) 
+✓ Generating static pages using 11 workers (45/45) in 1088ms
+node.exe : Turbopack build encountered 3 warnings:
+At line:1 char:1
++ & "C:\Program Files\nodejs/node.exe" "C:\Users\ikmie\AppData\Roaming\ ...
++ ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (Turbopack build encountered 3 warnings::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+./src/server/storage.ts:46:25
+Warning: Dynamic filesystem access causes tracing of the whole project
+  [90m44 |[0m   [36mif[0m (!match) [36mreturn[0m [36mnull[0m;
+  [90m45 |[0m   [36mtry[0m {
+[33m[1m>[0m [90m46 |[0m     [36mconst[0m bytes = [36mawait[0m readFile(path.join([33mUPLOAD_DIR[0m, name));
+  [90m   |[0m                         [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m47 |[0m     [36mreturn[0m { bytes, mime: [33mTYPES[0m[match[[35m1[0m] [36mas[0m [33mExt[0m].mime };
+  [90m48 |[0m   } [36mcatch[0m {
+  Finalizing page optimization ...
+  [90m49 |[0m     [36mreturn[0m [36mnull[0m;
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the 
+output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of 
+the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: fs.readFile(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  App Route:
+    ./src/server/storage.ts
+    ./src/app/api/upload/route.ts
+
+  Server Component:
+    ./src/server/storage.ts
+    ./src/server/actions/provider.ts
+
+
+./src/server/storage.ts:38:19
+Warning: Dynamic filesystem access causes tracing of the whole project
+  [90m36 |[0m   [36mconst[0m name = 
+[32m`[0m${randomBytes([35m16[0m).toString([32m"hex"[0m)[32m}.[0m${ext[32m}`[0m;
+  [90m37 |[0m   [36mawait[0m mkdir([33mUPLOAD_DIR[0m, { recursive: [36mtrue[0m });
+[33m[1m>[0m [90m38 |[0m   [36mawait[0m writeFile(path.join([33mUPLOAD_DIR[0m, name), bytes);
+  [90m   |[0m                   [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m39 |[0m   [36mreturn[0m { url: [32m`/api/files/[0m${name[32m}`[0m };
+  [90m40 |[0m }
+  [90m41 |[0m
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the 
+output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of 
+the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: path.join(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  App Route:
+    ./src/server/storage.ts
+    ./src/app/api/upload/route.ts
+
+  Server Component:
+    ./src/server/storage.ts
+    ./src/server/actions/provider.ts
+
+
+./src/server/storage.ts:46:34
+Warning: Dynamic filesystem access causes tracing of the whole project
+  [90m44 |[0m   [36mif[0m (!match) [36mreturn[0m [36mnull[0m;
+  [90m45 |[0m   [36mtry[0m {
+[33m[1m>[0m [90m46 |[0m     [36mconst[0m bytes = [36mawait[0m readFile(path.join([33mUPLOAD_DIR[0m, name));
+  [90m   |[0m                                  [33m[1m^^^^^^^^^^^^^^^^^^^^^^^^^^^[0m
+  [90m47 |[0m     [36mreturn[0m { bytes, mime: [33mTYPES[0m[match[[35m1[0m] [36mas[0m [33mExt[0m].mime };
+  [90m48 |[0m   } [36mcatch[0m {
+  [90m49 |[0m     [36mreturn[0m [36mnull[0m;
+
+Static analysis determined that this filesystem access causes the whole project to be traced and included in the 
+output.
+This is usually unintentional and leads to all source files (including the public folder) to be deployed as part of 
+the server code.
+This can slow down deployments or lead to failures when size limits are exceeded.
+To resolve this, you can
+- make sure the path is statically scoped to some subfolder, for example path.join(process.cwd(), 'data', bar), or
+- only use them in development, or
+- opt out by adding an ignore comment to the highlighted call: path.join(/*turbopackIgnore: true*/ ...), or
+- remove them.
+
+Import traces:
+  App Route:
+    ./src/server/storage.ts
+    ./src/app/api/upload/route.ts
+
+  Server Component:
+    ./src/server/storage.ts
+    ./src/server/actions/provider.ts
+
+
+
+Route (app)
+┌ ƒ /
+├ ƒ /_not-found
+├ ƒ /account
+├ ƒ /admin
+├ ƒ /admin/finance
+├ ƒ /admin/operations
+├ ƒ /api/files/[name]
+├ ƒ /api/geocode
+├ ƒ /api/health
+├ ƒ /api/internal/payment-reconcile
+├ ƒ /api/me/export
+├ ƒ /api/search
+├ ƒ /api/upload
+├ ƒ /api/webhooks/omise
+├ ƒ /browse
+├ ƒ /guide
+├ ƒ /guide/[slug]
+├ ƒ /help
+├ ○ /icon.svg
+├ ƒ /legal/privacy
+├ ƒ /legal/terms
+├ ƒ /login
+├ ƒ /login/lab
+├ ○ /manifest.webmanifest
+├ ƒ /new
+├ ƒ /new/checkout
+├ ƒ /new/products
+├ ƒ /notifications
+├ ƒ /orders
+├ ƒ /orders/[id]
+├ ƒ /orders/[id]/calendar
+├ ƒ /products/[id]
+├ ƒ /provider
+├ ƒ /provider/finance
+├ ƒ /provider/orders/[id]
+├ ƒ /provider/packages/[id]
+├ ƒ /provider/packages/new
+├ ƒ /provider/products/[id]
+├ ƒ /provider/products/new
+├ ƒ /request/new
+├ ƒ /requests/[id]
+├ ƒ /settings
+├ ƒ /settings/addresses
+├ ƒ /settings/addresses/[id]
+├ ƒ /settings/addresses/new
+├ ƒ /settings/display
+├ ƒ /settings/notifications
+├ ƒ /settings/privacy
+├ ƒ /settings/profile
+├ ƒ /settings/security
+├ ƒ /shops
+├ ƒ /shops/[id]
+├ ƒ /shrines
+├ ƒ /shrines/[id]
+├ ƒ /shrines/new
+├ ƒ /vows
+├ ƒ /vows/[id]
+└ ƒ /vows/new
+
+
+○  (Static)   prerendered as static content
+ƒ  (Dynamic)  server-rendered on demand
+
+
+EXIT_CODE=0
+
+--- [16:19:08 ICT] node docs/coursework/check-css.mjs ---
+PASS BLD-AC-01: compiled directives and shared flex layout utility
+
+EXIT_CODE=0
+
+--- [16:19:08 ICT] node docs/coursework/check-http.mjs (live clock) ---
+PASS HTTP-01 unauthenticated page and order creation are denied
+PASS HTTP-02 invalid login establishes no session
+PASS HTTP-03 valid login resolves the seeded buyer and protects its session
+PASS HTTP-04 real action persists server totals and deduplicates packages
+PASS HTTP-05 invalid order actions leave the order count unchanged
+PASS HTTP-10 impossible future dates reject without persisted side effects
+PASS HTTP-11 leap day and Bangkok tomorrow pass while Bangkok today rejects
+PASS HTTP-12 stale product provider and package eligibility reject without writes
+PASS HTTP-13 repeated valid submissions are distinct unpaid purchase intents
+PASS HTTP-06 unrelated session cannot read private order fields or confirm
+PASS F06-AC-04 cancels an unpaid order without starting a payment
+{"test":"F06-AC-05","orderId":"cmx1mnsf9001qj6v8vevvm6dq","code":"SN-497123","state":"CANCELLED","paymentStatus":"PAID","amountBaht":330,"refundOperations":0}
+PASS F06-AC-05 paid cancellation preserves the mock deposit and journal
+{"test":"F06-AC-06","raceOrderId":"cmx1mnst7002qj6v80pn2xg4z","acceptedCancellation":true,"acceptedConfirmation":false,"state":"CANCELLED"}
+PASS F06-AC-06 rejects unauthorized or late cancellation and serializes confirmation
+PASS HTTP-07 mock deposit advances once and enables the owning shop
+PASS HTTP-08 blocked confirmation rolls back then open date confirms once
+{"test":"F07-AC-01","vowId":"cmx1mnt31003kj6v86f6qstwn","saved":[13.756123,100.501235],"invalidAndForeignPreservedPin":true,"cleared":[null,null]}
+PASS F07-AC-01 private vow pin persists, validates, and clears
+PASS F07-AC-02 owner controls vow status, reminder and deletion
+PASS F07-AC-03 shrine and care history are scoped to the owner
+PASS F07-AC-04 invalid calendar dates do not write personal records
+{"test":"L7-T03","today":"2026-11-29","dates":["2026-11-30"],"accepted":false,"writes":[0,0,0]}
+{"test":"L7-T03","today":"2026-11-29","dates":["2026-12-01","2026-12-02"],"accepted":false,"writes":[0,0,0]}
+PASS L7-T03 current shop lead time rejects a stale earliest date without writes
+{"test":"F06-AC-07","orderId":"cmx1mntuu0046j6v8roi0fmrk","messages":3,"cancelledOrderId":"cmx1mnu5w004yj6v8tm276rb2","preservedMessages":1}
+PASS F06-AC-07 persists participant messages and enforces chat boundaries
+{"test":"F06-AC-08","orderId":"cmx1mnu91005aj6v83i77yzwx","reviewId":"cmx1mnuhk0066j6v8igqdommm","rating":5,"outcomes":[true,false],"newNotices":1}
+PASS F06-AC-08 completed order accepts exactly one eligible review
+PASS L7-T02 verified owners set only their own valid lead time
+PASS L7-T05 raising lead time leaves an existing order confirmable
+PASS F06-AC-01 quote-derived repair rejects premature and foreign transitions
+{"test":"F06-AC-02","orderId":"cmx1mnuve0070j6v8h4kqr4oc","code":"SN-544020","status":"COMPLETED","payments":[{"kind":"BALANCE","amount":1815},{"kind":"DEPOSIT","amount":778}],"balanceOutcomes":[true,true]}
+PASS F06-AC-02 delivers and settles one mock balance on the quote-derived repair
+PASS F06-AC-03 direct installation still completes with one owned shrine
+{"test":"F05-AC-01","requestId":"cmx1mnvbb0086j6v8hv3cmrw4","status":"OPEN"}
+PASS F05-AC-01 validates and persists an owned repair request
+{"test":"F05-AC-02","requestId":"cmx1mnvbb0086j6v8hv3cmrw4","quotes":[{"id":"cmx1mnvcr0088j6v8afbbztu7","price":2590,"status":"SENT"},{"id":"cmx1mnvdu008cj6v8qr3v06wp","price":3490,"status":"SENT"}]}
+PASS F05-AC-02 persists two shops’ quotes and compares saved offers
+PASS F05-AC-03 denies forbidden reads and quote writes
+PASS F05-AC-04 closed requests leave the queue and reject quote changes
+{"test":"F05-AC-05","requestId":"cmx1mnvne008kj6v8zqef2cw5","quoteId":"cmx1mnvnw008mj6v8jezohn3u","orderId":"cmx1mnvq9008wj6v8qkc2cirt","code":"SN-588059","total":2593,"deposit":778,"status":"AWAITING_DEPOSIT"}
+PASS F05-AC-05 accepts the saved quote and reopens the priced order
+PASS F05-AC-06 denies foreign, stale and repeated acceptances without writes
+{"test":"F05-AC-07","requestId":"cmx1mnvys009gj6v8jb1ylqy5","outcomes":[true,false],"orderId":"cmx1mnw2e009sj6v8v8si5blc","total":2593}
+PASS F05-AC-07 competing acceptances produce one structured winner
+{"test":"F05-AC-08","closureWon":false,"editCommitted":false,"acceptedTotal":2593}
+PASS F05-AC-08 acceptance serializes with request closure and quote editing
+PASS HTTP-09 logout deletes session and replayed cookie is denied
+RESULT 36 passed, 0 failed, 0 skipped
+
+EXIT_CODE=0
+
+--- [16:19:24 ICT] node docs/coursework/check-http.mjs (pinned clock 2027-01-01 00:30 ICT) ---
+PASS HTTP-01 unauthenticated page and order creation are denied
+PASS HTTP-02 invalid login establishes no session
+PASS HTTP-03 valid login resolves the seeded buyer and protects its session
+PASS HTTP-04 real action persists server totals and deduplicates packages
+PASS HTTP-05 invalid order actions leave the order count unchanged
+PASS HTTP-10 impossible future dates reject without persisted side effects
+PASS HTTP-11 leap day and Bangkok tomorrow pass while Bangkok today rejects
+PASS HTTP-12 stale product provider and package eligibility reject without writes
+PASS HTTP-13 repeated valid submissions are distinct unpaid purchase intents
+PASS HTTP-06 unrelated session cannot read private order fields or confirm
+PASS F06-AC-04 cancels an unpaid order without starting a payment
+{"test":"F06-AC-05","orderId":"cmx1mo4ik001qj66kif3kga4x","code":"SN-285263","state":"CANCELLED","paymentStatus":"PAID","amountBaht":330,"refundOperations":0}
+PASS F06-AC-05 paid cancellation preserves the mock deposit and journal
+{"test":"F06-AC-06","raceOrderId":"cmx1mo4tc002qj66k98xjhyuh","acceptedCancellation":true,"acceptedConfirmation":false,"state":"CANCELLED"}
+PASS F06-AC-06 rejects unauthorized or late cancellation and serializes confirmation
+PASS HTTP-07 mock deposit advances once and enables the owning shop
+PASS HTTP-08 blocked confirmation rolls back then open date confirms once
+{"test":"F07-AC-01","vowId":"cmx1mo525003kj66klkiw0wpm","saved":[13.756123,100.501235],"invalidAndForeignPreservedPin":true,"cleared":[null,null]}
+PASS F07-AC-01 private vow pin persists, validates, and clears
+PASS F07-AC-02 owner controls vow status, reminder and deletion
+node : FAIL The expression evaluated to a falsy value:
+At line:41 char:100
++ ...  clock 2027-01-01 00:30 ICT)" { node docs/coursework/check-http.mjs }
++                                     ~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~~
+    + CategoryInfo          : NotSpecified: (FAIL The expres... a falsy value::String) [], RemoteException
+    + FullyQualifiedErrorId : NativeCommandError
+ 
+
+  assert.ok(ownerPage.includes(secret))
+
+
+EXIT_CODE=1
+
+--- [16:19:36 ICT] node run_d2_s1_01_browser.mjs (Chrome CDP + DB readback) ---
+[2026-11-29 16:19:36 ICT] Pushing isolated Prisma SQLite schema to D:\saan_webapp\storage\worktree-d2-s1-01\storage\d2-s1-01-browser-1795943976863\d2-s1-01.db
+[2026-11-29 16:19:41 ICT] Loopback server ready at http://127.0.0.1:50320
+D2-S1-01 BROWSER + DB VERIFICATION COMPLETE: 6/6 PASS -> D:\saan_webapp\docs\coursework\reviews\supanut\deliverable-2-part-a\logs\d2-s1-01-browser-readback-a9d4cbd.json
+
+EXIT_CODE=0
+
+=== SUMMARY (2026-11-29 16:20:02 ICT) ===
+typegen=npx next typegen => EXIT=0 0 typecheck=npm run typecheck => EXIT=0 0 lint=npm run lint => EXIT=0 0 pgcheck=npm run db:postgres:check => EXIT=0 0 unit=npm run test:unit => EXIT=0 0 integration=npm run test:integration => EXIT=0 0 build=npm run build => EXIT=0 0 css=node docs/coursework/check-css.mjs => EXIT=0 0 http_live=node docs/coursework/check-http.mjs (live clock) => EXIT=0 0 http_pin=node docs/coursework/check-http.mjs (pinned clock 2027-01-01 00:30 ICT) => EXIT=1 1 browser=node run_d2_s1_01_browser.mjs (Chrome CDP + DB readback) => EXIT=0 0
