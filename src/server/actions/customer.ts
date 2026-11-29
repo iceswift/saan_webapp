@@ -78,9 +78,11 @@ export async function closeRequest(input: { requestId: string }): Promise<Action
 
   const request = await db.serviceRequest.findUnique({ where: { id: parsed.data.requestId } });
   if (!request || request.userId !== user.id) return NOT_ALLOWED;
-  if (request.status !== "OPEN") return fail("คำขอนี้ปิดไปแล้ว");
-
-  await db.serviceRequest.update({ where: { id: request.id }, data: { status: "CLOSED" } });
+  const closed = await db.serviceRequest.updateMany({
+    where: { id: request.id, userId: user.id, status: "OPEN" },
+    data: { status: "CLOSED" },
+  });
+  if (closed.count !== 1) return fail("คำขอนี้ปิดไปแล้ว");
   refreshAll();
   return ok();
 }
@@ -94,19 +96,29 @@ export async function acceptQuote(input: {
   const parsed = parseInput(z.object({ quoteId: idSchema }), input);
   if (!parsed.ok) return parsed;
 
-  const quote = await db.quote.findUnique({
-    where: { id: parsed.data.quoteId },
-    include: { request: true, provider: true },
+  const quoteReference = await db.quote.findFirst({
+    where: { id: parsed.data.quoteId, request: { userId: user.id } },
+    select: { requestId: true },
   });
-  if (!quote || quote.request.userId !== user.id) return NOT_ALLOWED;
-  if (quote.request.status !== "OPEN" || quote.status !== "SENT") {
-    return fail("ใบเสนอราคานี้ใช้ไม่ได้แล้ว");
-  }
-  if (quote.provider.status !== "VERIFIED") return fail("ร้านนี้ไม่พร้อมรับงานในขณะนี้");
+  if (!quoteReference) return NOT_ALLOWED;
 
-  const request = quote.request;
   const code = await newOrderCode();
-  const order = await db.$transaction(async (tx) => {
+  const result = await db.$transaction(async (tx) => {
+    // Serialize acceptance, closure and quote writes before reading the saved price.
+    const locked = await tx.serviceRequest.updateMany({
+      where: { id: quoteReference.requestId, userId: user.id, status: "OPEN" },
+      data: { status: "OPEN" },
+    });
+    if (locked.count !== 1) return fail("ใบเสนอราคานี้ใช้ไม่ได้แล้ว");
+
+    const quote = await tx.quote.findUnique({
+      where: { id: parsed.data.quoteId },
+      include: { request: true, provider: true },
+    });
+    if (!quote || quote.status !== "SENT") return fail("ใบเสนอราคานี้ใช้ไม่ได้แล้ว");
+    if (quote.provider.status !== "VERIFIED") return fail("ร้านนี้ไม่พร้อมรับงานในขณะนี้");
+
+    const request = quote.request;
     await tx.quote.updateMany({
       where: { requestId: request.id, id: { not: quote.id } },
       data: { status: "DECLINED" },
@@ -117,7 +129,7 @@ export async function acceptQuote(input: {
       body: "งานจะเข้ามาเมื่อลูกค้าจ่ายมัดจำ",
       href: "/provider?tab=orders",
     });
-    return tx.order.create({
+    const order = await tx.order.create({
       data: {
         code,
         userId: user.id,
@@ -136,10 +148,11 @@ export async function acceptQuote(input: {
         events: { create: { title: "เลือกใบเสนอราคาและสร้างคำสั่งซื้อ", byRole: "CUSTOMER" } },
       },
     });
+    return ok({ orderId: order.id });
   });
 
-  refreshAll();
-  return ok({ orderId: order.id });
+  if (result.ok) refreshAll();
+  return result;
 }
 
 // ---------- ศาลของฉัน ----------

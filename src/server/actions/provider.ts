@@ -395,15 +395,26 @@ export async function sendQuote(input: {
   const areas: string[] = JSON.parse(provider.areas);
   if (!areas.includes(request.area)) return fail("คำขอนี้อยู่นอกพื้นที่ให้บริการของคุณ");
 
-  await db.quote.upsert({
-    where: { requestId_providerId: { requestId, providerId: provider.id } },
-    create: { requestId, providerId: provider.id, price, note: note ?? "" },
-    update: { price, note: note ?? "", status: "SENT" },
+  const saved = await db.$transaction(async (tx) => {
+    // Use the same request lock as acceptance and closure.
+    const locked = await tx.serviceRequest.updateMany({
+      where: { id: request.id, status: "OPEN" },
+      data: { status: "OPEN" },
+    });
+    if (locked.count !== 1) return false;
+
+    await tx.quote.upsert({
+      where: { requestId_providerId: { requestId, providerId: provider.id } },
+      create: { requestId, providerId: provider.id, price, note: note ?? "" },
+      update: { price, note: note ?? "", status: "SENT" },
+    });
+    await notify(tx, request.userId, "QUOTE", "มีใบเสนอราคาใหม่", {
+      body: `${provider.name} เสนอราคา ${formatBaht(price)}`,
+      href: `/requests/${request.id}`,
+    });
+    return true;
   });
-  await notify(db, request.userId, "QUOTE", "มีใบเสนอราคาใหม่", {
-    body: `${provider.name} เสนอราคา ${formatBaht(price)}`,
-    href: `/requests/${request.id}`,
-  });
+  if (!saved) return fail("คำขอนี้ปิดรับใบเสนอราคาแล้ว");
 
   refreshAll();
   return ok();
