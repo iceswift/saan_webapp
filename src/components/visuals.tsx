@@ -131,6 +131,7 @@ export function ShrineImage({
   arch = false,
   flush = false,
   showCaption = false,
+  caption = "ภาพประกอบ",
 }: {
   src: string | null;
   alt: string;
@@ -140,6 +141,7 @@ export function ShrineImage({
   arch?: boolean;
   flush?: boolean;
   showCaption?: boolean;
+  caption?: string;
 }) {
   return (
     <div
@@ -160,7 +162,7 @@ export function ShrineImage({
       </div>
       {!src && showCaption ? (
         <span className="absolute bottom-3 left-3 rounded-full border border-border bg-background px-3 py-1 text-sm text-muted-foreground">
-          ภาพประกอบ
+          {caption}
         </span>
       ) : null}
       <span

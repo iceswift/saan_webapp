@@ -20,23 +20,32 @@ import { ProductCard } from "@/components/product-card";
 import { ORDER_FLOW_STEPS } from "@/app/orders/display";
 import { firstValue, pickCode } from "@/app/new/options";
 import { PackageRow, RatingBreakdown, ReviewItem, monogramName } from "@/app/shops/public-parts";
-import { AREAS, AREA_CODES, DEPOSIT_RATE, SHRINE_KINDS } from "@/lib/constants";
+import { AREA_CODES, DEPOSIT_RATE } from "@/lib/constants";
+import { customerArea, customerDistance, customerMoney, customerShrineKind, customerText } from "@/lib/customer-locale";
 import { browseReturn } from "@/lib/browse-return";
-import { formatBaht } from "@/lib/format";
-import { distanceKm, formatDistance, isInThailand } from "@/lib/geo";
+import { distanceKm, isInThailand } from "@/lib/geo";
+import { getCustomerLocale } from "@/server/customer-locale";
 import { getProduct, getPublicProvider } from "@/server/queries";
 import { AreaRow, OrderCta, checkoutHref, type OrderParams } from "./order-panel";
 import { PriceBar } from "./price-bar";
 import { ProductActions } from "./product-actions";
 
+const ENGLISH_ORDER_FLOW_STEPS = [
+  { label: "Pay a deposit", description: "Pay the first instalment so the shop can accept the order." },
+  { label: "Shop confirms", description: "The shop accepts the order and schedules the work." },
+  { label: "Shop does the work", description: "The shop arrives at the scheduled time." },
+  { label: "Accept the work", description: "Check the completed work and pay the remaining balance." },
+];
+
 export async function generateMetadata({ params }: PageProps<"/products/[id]">): Promise<Metadata> {
   const { id } = await params;
-  const product = await getProduct(id);
-  if (!product) return { title: "ไม่พบศาลนี้" };
+  const [locale, product] = await Promise.all([getCustomerLocale(), getProduct(id)]);
+  if (!product) return { title: customerText(locale, "ไม่พบศาลนี้", "Shrine not found") };
   const title = product.name;
-  const description = `${SHRINE_KINDS[product.kind]} จากร้าน ${product.provider.name} ราคา ${formatBaht(product.price)}${
-    product.description ? ` · ${product.description.trim().slice(0, 100)}` : ""
-  }`;
+  const kind = customerShrineKind(locale, product.kind);
+  const price = customerMoney(locale, product.price);
+  const summary = customerText(locale, `${kind} จากร้าน ${product.provider.name} ราคา ${price}`, `${kind} from ${product.provider.name} · ${price}`);
+  const description = `${summary}${product.description ? ` · ${product.description.trim().slice(0, 100)}` : ""}`;
   return {
     title,
     description,
@@ -52,9 +61,9 @@ export async function generateMetadata({ params }: PageProps<"/products/[id]">):
 
 export default async function ProductPage({ params, searchParams }: PageProps<"/products/[id]">) {
   const { id } = await params;
-  const sp = await searchParams;
-  const product = await getProduct(id);
+  const [sp, locale, product] = await Promise.all([searchParams, getCustomerLocale(), getProduct(id)]);
   if (!product) notFound();
+  const text = (thai: string, english: string) => customerText(locale, thai, english);
 
   const { provider } = product;
   const shop = await getPublicProvider(provider.id);
@@ -102,20 +111,21 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
           areas={provider.areas}
           params={orderParams}
           price={product.price}
+          locale={locale}
           className="w-full"
         />
       }
     >
-      <PageHeader title={product.name} backHref={returnToBrowse ?? "/browse"} backLabel={returnToBrowse ? "กลับไปผลการค้นหา" : "เลือกดูศาล"} />
+      <PageHeader title={product.name} backHref={returnToBrowse ?? "/browse"} backAriaLabel={text("ย้อนกลับ", "Go back")} backLabel={returnToBrowse ? text("กลับไปผลการค้นหา", "Back to search results") : text("เลือกดูศาล", "Browse shrines")} />
 
       <TwoColumn
         asideOn="hide"
         aside={
           <SidePanel>
-            <Price amount={product.price} size="xl" emphasis />
-            <p className="mt-1 text-sm text-muted-foreground">ค่าศาล ยังไม่รวมพิธีและบริการเสริม</p>
+            <Price amount={product.price} size="xl" emphasis locale={locale} />
+            <p className="mt-1 text-sm text-muted-foreground">{text("ค่าศาล ยังไม่รวมพิธีและบริการเสริม", "Shrine price excludes ceremonies and optional services")}</p>
             <div className="mt-5 border-t border-border pt-2">
-              <AreaRow productId={product.id} areas={provider.areas} params={orderParams} />
+              <AreaRow productId={product.id} areas={provider.areas} params={orderParams} locale={locale} />
             </div>
             <div id="product-order-cta" className="mt-4">
               <OrderCta
@@ -123,10 +133,11 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
                 areas={provider.areas}
                 params={orderParams}
                 price={product.price}
+                locale={locale}
                 className="w-full"
               />
             </div>
-            <TrustNote items={["deposit", "cancel"]} className="mt-5" />
+            <TrustNote locale={locale} items={["deposit", "cancel"]} className="mt-5" />
           </SidePanel>
         }
       >
@@ -136,6 +147,7 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
               images={images}
               alt={product.name}
               transitionName={`product-${product.id}`}
+              locale={locale}
               className="aspect-4/3 w-full [--arch-r:7rem] lg:aspect-[16/10] lg:rounded-b-lg lg:[--arch-r:12rem]"
               fallback={
                 <ShrineImage
@@ -146,6 +158,7 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
                   arch
                   flush
                   showCaption
+                  caption={text("ภาพประกอบ", "Illustration")}
                   className="size-full"
                 />
               }
@@ -158,7 +171,8 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
           <ProductActions
             productId={product.id}
             productName={product.name}
-            shareTitle={`${product.name} จากร้าน ${provider.name}`}
+            shareTitle={text(`${product.name} จากร้าน ${provider.name}`, `${product.name} from ${provider.name}`)}
+            locale={locale}
             hasMap={Boolean(shopPoint)}
             className="mt-4"
           />
@@ -168,54 +182,54 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
         <Rise i={2}>
           <div className="mt-6 flex flex-col gap-4 lg:hidden">
             <div>
-              <Price amount={product.price} size="xl" emphasis />
-              <p className="mt-1 text-sm text-muted-foreground">ค่าศาล ยังไม่รวมพิธีและบริการเสริม</p>
+              <Price amount={product.price} size="xl" emphasis locale={locale} />
+              <p className="mt-1 text-sm text-muted-foreground">{text("ค่าศาล ยังไม่รวมพิธีและบริการเสริม", "Shrine price excludes ceremonies and optional services")}</p>
             </div>
             <div className="border-y border-border">
-              <AreaRow productId={product.id} areas={provider.areas} params={orderParams} />
+              <AreaRow productId={product.id} areas={provider.areas} params={orderParams} locale={locale} />
             </div>
-            <TrustNote items={["deposit", "cancel"]} />
+            <TrustNote locale={locale} items={["deposit", "cancel"]} />
           </div>
         </Rise>
 
-        <nav aria-label="ข้อมูลสินค้า" className="mt-6 flex flex-wrap gap-2 border-y border-border py-3">
+        <nav aria-label={text("ข้อมูลสินค้า", "Product information")} className="mt-6 flex flex-wrap gap-2 border-y border-border py-3">
           {[
-            ...(product.description ? [["product-description", "รายละเอียดศาล"]] : []),
-            ["product-cost", "ราคาและสิ่งที่ควรรู้"],
-            ...(product.packages.length ? [["product-extras", "บริการเสริม"]] : []),
-            ["product-shop", "ร้านผู้ให้บริการ"],
-            ...(reviews.length ? [["product-reviews", "รีวิวร้าน"]] : []),
+            ...(product.description ? [["product-description", text("รายละเอียดศาล", "Shrine details")]] : []),
+            ["product-cost", text("ราคาและสิ่งที่ควรรู้", "Price and ordering details")],
+            ...(product.packages.length ? [["product-extras", text("บริการเสริม", "Optional services")]] : []),
+            ["product-shop", text("ร้านผู้ให้บริการ", "Shop")],
+            ...(reviews.length ? [["product-reviews", text("รีวิวร้าน", "Shop reviews")]] : []),
           ].map(([id, label]) => <a key={id} href={`#${id}`} className="inline-flex min-h-11 items-center rounded-full border border-border px-4 text-sm font-medium transition-colors hover:bg-muted">{label}</a>)}
         </nav>
 
         <section id="product-cost" className="mt-6 scroll-mt-[calc(var(--site-header-h)+1rem)]">
-          <SectionTitle>ราคาและสิ่งที่ควรรู้</SectionTitle>
+          <SectionTitle>{text("ราคาและสิ่งที่ควรรู้", "Price and ordering details")}</SectionTitle>
           <ListGroup bare>
-            <ListRow title="ค่าตัวศาล" meta="ราคานี้ยังไม่รวมพิธีและบริการเสริม" trailing={<Price amount={product.price} />} />
-            <ListRow title="บริการเสริมเลือกได้" meta={product.packages.length ? "ดูรายการและราคาแยกด้านล่าง แล้วเลือกในขั้นตอนจอง" : "ร้านนี้ยังไม่มีรายการบริการเสริมให้เลือกในระบบ"} trailing={null} />
-            <ListRow title="ยืนยันรายละเอียดก่อนสั่ง" meta="สอบถามขนาด วัสดุ สิ่งที่รวมในราคา และค่าเดินทางหรือขนส่งกับร้าน" trailing={null} />
+            <ListRow title={text("ค่าตัวศาล", "Shrine price")} meta={text("ราคานี้ยังไม่รวมพิธีและบริการเสริม", "Ceremonies and optional services are priced separately")} trailing={<Price amount={product.price} locale={locale} />} />
+            <ListRow title={text("บริการเสริมเลือกได้", "Optional services")} meta={product.packages.length ? text("ดูรายการและราคาแยกด้านล่าง แล้วเลือกในขั้นตอนจอง", "See the services and prices below, then choose at checkout") : text("ร้านนี้ยังไม่มีรายการบริการเสริมให้เลือกในระบบ", "This shop has not listed any optional services")} trailing={null} />
+            <ListRow title={text("ยืนยันรายละเอียดก่อนสั่ง", "Confirm the details before ordering")} meta={text("สอบถามขนาด วัสดุ สิ่งที่รวมในราคา และค่าเดินทางหรือขนส่งกับร้าน", "Ask the shop about dimensions, materials, inclusions and travel or delivery fees")} trailing={null} />
           </ListGroup>
         </section>
 
         <Rise i={3}>
           <dl className="mt-6 divide-y divide-border border-y border-border lg:mt-8">
             {[
-              { label: "ประเภทศาล", value: SHRINE_KINDS[product.kind] },
+              { label: text("ประเภทศาล", "Shrine type"), value: customerShrineKind(locale, product.kind) },
               {
-                label: "พื้นที่บริการ",
+                label: text("พื้นที่บริการ", "Service areas"),
                 value:
                   provider.areas.length > 0
-                    ? provider.areas.map((code) => AREAS[code]).join(" · ")
-                    : "ยังไม่ระบุ",
+                    ? provider.areas.map((code) => customerArea(locale, code)).join(" · ")
+                    : text("ยังไม่ระบุ", "Unspecified"),
               },
-              { label: "มัดจำ", value: `${Math.round(DEPOSIT_RATE * 100)}% ของยอดรวม` },
+              { label: text("มัดจำ", "Deposit"), value: text(`${Math.round(DEPOSIT_RATE * 100)}% ของยอดรวม`, `${Math.round(DEPOSIT_RATE * 100)}% of the total`) },
               ...(distance !== null
                 ? [
                     {
-                      label: "ระยะจากคุณ",
+                      label: text("ระยะจากคุณ", "Distance from you"),
                       value: outOfRadius
-                        ? `ห่าง${formatDistance(distance)} (นอกรัศมีบริการ)`
-                        : `ห่าง${formatDistance(distance)}`,
+                        ? text(`ห่าง${customerDistance(locale, distance)} (นอกรัศมีบริการ)`, `${customerDistance(locale, distance)} (outside the service radius)`)
+                        : text(`ห่าง${customerDistance(locale, distance)}`, customerDistance(locale, distance)),
                     },
                   ]
                 : []),
@@ -233,13 +247,13 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
 
         {product.description ? (
           <section id="product-description" className="scroll-mt-[calc(var(--site-header-h)+1rem)]"><Reveal>
-            <SectionTitle>เกี่ยวกับศาลนี้</SectionTitle>
+            <SectionTitle>{text("เกี่ยวกับศาลนี้", "About this shrine")}</SectionTitle>
             <p className="max-w-3xl text-base leading-relaxed whitespace-pre-line">{product.description}</p>
           </Reveal></section>
         ) : null}
 
         <section id="product-shop" className="scroll-mt-[calc(var(--site-header-h)+1rem)]"><Reveal>
-          <SectionTitle>ร้านผู้ให้บริการ</SectionTitle>
+          <SectionTitle>{text("ร้านผู้ให้บริการ", "Shop")}</SectionTitle>
           <ListGroup bare>
             <ListRow
               href={`/shops/${provider.id}`}
@@ -253,10 +267,10 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
                 <span className="flex flex-wrap items-center gap-x-3 gap-y-1">
                   <span className="inline-flex items-center gap-1">
                     <ShieldCheck className="size-4" aria-hidden="true" />
-                    ตรวจสอบแล้ว
+                    {text("ตรวจสอบแล้ว", "Verified")}
                   </span>
                   {provider.reviewCount > 0 ? (
-                    <Rating value={provider.rating} count={provider.reviewCount} size="sm" />
+                    <Rating value={provider.rating} count={provider.reviewCount} size="sm" locale={locale} />
                   ) : null}
                 </span>
               }
@@ -266,15 +280,15 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
 
         {shopPoint ? (
           <section id="shop-map" className="mt-3 scroll-mt-[calc(var(--site-header-h)+1rem)]">
-            <ExpandableMap title="ดูตำแหน่งร้าน" hint="ตำแหน่งโดยประมาณและพื้นที่ที่ร้านรับงาน">
+            <ExpandableMap title={text("ดูตำแหน่งร้าน", "View shop location")} hint={text("ตำแหน่งโดยประมาณและพื้นที่ที่ร้านรับงาน", "Approximate location and service area")}>
               <MapView
                 markers={[{ ...shopPoint, tone: "shop", label: provider.name }]}
                 radiusKm={provider.serviceRadiusKm}
                 height="16rem"
-                ariaLabel={`แผนที่ตำแหน่งโดยประมาณของ ${provider.name}`}
+                ariaLabel={text(`แผนที่ตำแหน่งโดยประมาณของ ${provider.name}`, `Approximate location of ${provider.name}`)}
                 description={
                   provider.serviceRadiusKm
-                    ? `ร้านรับงานในรัศมี ${provider.serviceRadiusKm} กิโลเมตรจากที่ตั้งร้าน`
+                    ? text(`ร้านรับงานในรัศมี ${provider.serviceRadiusKm} กิโลเมตรจากที่ตั้งร้าน`, `The shop serves locations within ${provider.serviceRadiusKm} km of its address`)
                     : undefined
                 }
               />
@@ -284,10 +298,10 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
 
         {product.packages.length > 0 ? (
           <section id="product-extras" className="scroll-mt-[calc(var(--site-header-h)+1rem)]"><Reveal>
-            <SectionTitle description="เลือกเพิ่มเติมได้ในขั้นตอนสั่งซื้อ">บริการเสริม</SectionTitle>
+            <SectionTitle description={text("เลือกเพิ่มเติมได้ในขั้นตอนสั่งซื้อ", "Choose extra services at checkout")}>{text("บริการเสริม", "Optional services")}</SectionTitle>
             <ListGroup bare>
               {product.packages.map((pkg) => (
-                <PackageRow key={pkg.id} pkg={pkg} />
+                <PackageRow key={pkg.id} pkg={pkg} locale={locale} />
               ))}
             </ListGroup>
           </Reveal></section>
@@ -301,20 +315,21 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
                   href={`/shops/${provider.id}`}
                   className="inline-flex min-h-11 items-center text-base font-medium underline underline-offset-4"
                 >
-                  ดูทั้งหมด
+                  {text("ดูทั้งหมด", "View all reviews")}
                 </Link>
               }
             >
-              รีวิวร้าน
+              {text("รีวิวร้าน", "Shop reviews")}
             </SectionTitle>
             <RatingBreakdown
               reviews={allReviews}
               average={provider.rating}
               total={provider.reviewCount}
+              locale={locale}
             />
             <ul className="mt-4 divide-y divide-border border-t border-border">
               {reviews.map((review, index) => (
-                <ReviewItem key={`${review.createdAt}-${index}`} review={review} />
+                <ReviewItem key={`${review.createdAt}-${index}`} review={review} locale={locale} />
               ))}
             </ul>
           </Reveal></section>
@@ -323,25 +338,25 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
         <Reveal className="mt-8 border-y border-border lg:mt-10">
           <details className="group/flow">
             <summary className="flex min-h-14 cursor-pointer list-none items-center justify-between gap-4 py-3 text-base font-medium [&::-webkit-details-marker]:hidden">
-              หลังสั่งซื้อมีขั้นตอนอะไรบ้าง
+              {text("หลังสั่งซื้อมีขั้นตอนอะไรบ้าง", "What happens after you order?")}
               <ChevronDown
                 aria-hidden="true"
                 className="size-5 shrink-0 text-muted-foreground transition-transform duration-(--dur-base) ease-soft group-open/flow:rotate-180"
               />
             </summary>
             <div className="pt-2 pb-5">
-              <Stepper steps={[...ORDER_FLOW_STEPS]} current={0} orientation="vertical" info />
+              <Stepper steps={locale === "en" ? ENGLISH_ORDER_FLOW_STEPS : [...ORDER_FLOW_STEPS]} current={0} orientation="vertical" info />
             </div>
           </details>
         </Reveal>
 
         {moreFromShop.length > 0 ? (
           <Reveal as="section">
-            <SectionTitle>ดีไซน์อื่นจากร้านนี้</SectionTitle>
+            <SectionTitle>{text("ดีไซน์อื่นจากร้านนี้", "More designs from this shop")}</SectionTitle>
             <ul className="-mx-5 flex snap-x gap-3 overflow-x-auto scroll-px-5 px-5 pb-1 sm:-mx-8 sm:scroll-px-8 sm:px-8 lg:mx-0 lg:scroll-px-0 lg:gap-4 lg:px-0">
               {moreFromShop.map((p) => (
                 <li key={p.id} className="w-44 shrink-0 snap-start lg:w-56">
-                  <ProductCard product={p} near={nearParam} />
+                  <ProductCard product={p} near={nearParam} locale={locale} />
                 </li>
               ))}
             </ul>
@@ -356,6 +371,7 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
         imageUrl={product.imageUrl}
         price={product.price}
         href={checkoutHref(product.id, provider.areas, orderParams)}
+        locale={locale}
       />
     </AppShell>
   );

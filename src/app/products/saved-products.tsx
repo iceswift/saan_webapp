@@ -6,6 +6,7 @@ import { Check, Heart, Share2 } from "lucide-react";
 import { toast } from "sonner";
 import { Price } from "@/components/price";
 import { ShrineImage } from "@/components/visuals";
+import { customerText, type CustomerLocale } from "@/lib/customer-locale";
 import { cn } from "@/lib/utils";
 
 // ศาลที่บันทึกไว้เก็บในเครื่องนี้ (localStorage) ยังไม่ผูกกับบัญชี
@@ -45,14 +46,14 @@ export function useSavedIds(): string[] {
   return useMemo(() => parseIds(raw), [raw]);
 }
 
-function toggleSaved(id: string): boolean {
+function toggleSaved(id: string, locale: CustomerLocale): boolean {
   const current = parseIds(readRaw());
   const nowSaved = !current.includes(id);
   const next = nowSaved ? [id, ...current].slice(0, 50) : current.filter((x) => x !== id);
   try {
     window.localStorage.setItem(KEY, JSON.stringify(next));
   } catch {
-    toast.error("เครื่องนี้บันทึกไม่ได้ ลองใหม่อีกครั้ง");
+    toast.error(customerText(locale, "เครื่องนี้บันทึกไม่ได้ ลองใหม่อีกครั้ง", "Could not save on this device. Try again."));
     return !nowSaved;
   }
   listeners.forEach((l) => l());
@@ -82,6 +83,7 @@ export function SaveButton({
   pill = false,
   transition = false,
   className,
+  locale = "th",
 }: {
   productId: string;
   productName: string;
@@ -91,6 +93,7 @@ export function SaveButton({
   /** v6.2: ให้หัวใจเป็นองค์ประกอบร่วมของการเปลี่ยนหน้า (การ์ด -> หน้ารายละเอียด) ชื่อ heart-<id> เฉพาะหัวใจ จึงเลื่อนต่อเนื่องแม้กรอบปุ่มต่างกัน */
   transition?: boolean;
   className?: string;
+  locale?: CustomerLocale;
 }) {
   const saved = useSavedIds().includes(productId);
   // เด้งและกระจายจุดเฉพาะตอนผู้ใช้กดบันทึก (นับครั้งเพื่อให้ key เปลี่ยนและเล่นซ้ำได้)
@@ -112,12 +115,16 @@ export function SaveButton({
       <button
         type="button"
         aria-pressed={saved}
-        aria-label={saved ? `เอา ${productName} ออกจากที่บันทึกไว้` : `บันทึก ${productName}`}
+        aria-label={saved
+          ? customerText(locale, `เอา ${productName} ออกจากที่บันทึกไว้`, `Remove ${productName} from saved shrines`)
+          : customerText(locale, `บันทึก ${productName}`, `Save ${productName}`)}
         onClick={() => {
-          const nowSaved = toggleSaved(productId);
+          const nowSaved = toggleSaved(productId, locale);
           setPopped(nowSaved);
           if (nowSaved) setBurst((n) => n + 1);
-          setMessage(nowSaved ? "บันทึกศาลไว้แล้ว" : "เอาออกจากที่บันทึกไว้แล้ว");
+          setMessage(nowSaved
+            ? customerText(locale, "บันทึกศาลไว้แล้ว", "Shrine saved")
+            : customerText(locale, "เอาออกจากที่บันทึกไว้แล้ว", "Removed from saved shrines"));
         }}
         className={cn(
           "relative flex items-center justify-center rounded-full transition-[transform,background-color] active:scale-90",
@@ -135,7 +142,7 @@ export function SaveButton({
         ) : (
           heart
         )}
-        {pill ? <span>{saved ? "บันทึกแล้ว" : "บันทึก"}</span> : null}
+        {pill ? <span>{saved ? customerText(locale, "บันทึกแล้ว", "Saved") : customerText(locale, "บันทึก", "Save")}</span> : null}
         {burst > 0 && saved ? (
           <span key={burst} aria-hidden="true" className="heart-burst">
             {BURST.map(([x, y], i) => (
@@ -204,7 +211,7 @@ type SavedItem = {
 };
 
 /** ศาลที่ผู้ใช้บันทึกไว้ในเครื่องนี้ มือถือเป็นแถวเลื่อนแนวนอน เดสก์ท็อปเป็นกริด ไม่แสดงเมื่อยังไม่เคยบันทึก */
-export function SavedRow({ items }: { items: SavedItem[] }) {
+export function SavedRow({ items, locale = "th" }: { items: SavedItem[]; locale?: CustomerLocale }) {
   const ids = useSavedIds();
   const saved = ids.flatMap((id) => items.filter((item) => item.id === id));
   if (saved.length === 0) return null;
@@ -212,14 +219,14 @@ export function SavedRow({ items }: { items: SavedItem[] }) {
   return (
     <section>
       <div className="mt-8 mb-4 lg:mt-0">
-        <p className="eyebrow">เก็บไว้ดูทีหลัง</p>
+        <p className="eyebrow">{customerText(locale, "เก็บไว้ดูทีหลัง", "Keep for later")}</p>
         <h2 className="flex items-center gap-2 text-xl leading-snug font-medium">
-          ศาลที่บันทึกไว้
+          {customerText(locale, "ศาลที่บันทึกไว้", "Saved shrines")}
           <span className="numeric inline-flex h-7 min-w-7 items-center justify-center rounded-full bg-muted px-2 text-sm font-medium text-foreground">
             {saved.length}
           </span>
         </h2>
-        <p className="mt-1 text-sm text-muted-foreground">บันทึกไว้ในเครื่องนี้เท่านั้น</p>
+        <p className="mt-1 text-sm text-muted-foreground">{customerText(locale, "บันทึกไว้ในเครื่องนี้เท่านั้น", "Saved on this device only")}</p>
       </div>
       <ul className="-mx-5 flex snap-x gap-3 overflow-x-auto scroll-px-5 px-5 pt-1 pb-3 sm:-mx-8 sm:scroll-px-8 sm:px-8 lg:mx-0 lg:mb-6 lg:grid lg:snap-none lg:grid-cols-3 lg:gap-4 lg:overflow-visible lg:px-0 lg:pt-0 lg:pb-0 xl:grid-cols-4">
         {saved.map((item) => (
@@ -232,7 +239,7 @@ export function SavedRow({ items }: { items: SavedItem[] }) {
               <span className="line-clamp-2 min-h-[3.2em] text-base leading-snug font-medium">
                 {item.name}
               </span>
-              <Price amount={item.price} size="sm" />
+              <Price amount={item.price} size="sm" locale={locale} />
               <span className="truncate text-sm text-muted-foreground">{item.providerName}</span>
             </Link>
           </li>

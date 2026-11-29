@@ -38,6 +38,7 @@ body:has(.shop-map-page) [data-site-chrome] { display: none; }
   .shop-map-actions button { min-height: 2.75rem; height: auto; padding-block: .625rem; padding-inline: 1rem; }
   .shop-test-label { top: auto; bottom: max(1rem, env(safe-area-inset-bottom)); left: .75rem; right: 4rem; max-width: none; width: fit-content; font-size: .875rem; }
   .shop-explorer-results { position: absolute; inset: auto .75rem 4.75rem; height: 12.5rem; border-radius: 1rem; transition: height var(--dur-base) var(--ease-out); }
+  .shop-explorer[data-test-mode="true"] .shop-explorer-results { bottom: 5.75rem; }
   .shop-explorer[data-expanded="true"] .shop-explorer-results { height: min(62dvh, calc(100dvh - 18rem)); }
   .shop-sheet-handle { display: block; flex-shrink: 0; min-height: 3.25rem; width: 100%; padding: .5rem 1rem; touch-action: none; cursor: ns-resize; font-size: 1rem; text-align: left; }
   .shop-result-content { padding: .5rem 1rem 1.25rem; }

@@ -14,53 +14,61 @@ import { MapView } from "@/components/map/map-view";
 import { SidePanel, TwoColumn } from "@/components/page-layout";
 import { EmptyState, Monogram } from "@/components/visuals";
 import { cn } from "@/lib/utils";
-import { AREAS, DEPOSIT_RATE, REQUEST_TYPES } from "@/lib/constants";
-import { formatBaht, formatShortDate } from "@/lib/format";
+import { DEPOSIT_RATE } from "@/lib/constants";
+import { customerArea, customerDate, customerMoney, customerText, type CustomerLocale } from "@/lib/customer-locale";
+import { customerRequestType } from "@/app/request/request-copy";
+import { getCustomerLocale } from "@/server/customer-locale";
 import type { QuoteDTO, RequestDetail } from "@/lib/types";
 import { requireUser } from "@/server/auth";
 import { getMyRequest } from "@/server/queries";
 import { VerifiedPill } from "@/app/shops/public-parts";
 import { AcceptQuoteButton, CloseRequestButton } from "./request-actions";
 
-export const metadata: Metadata = { title: "คำขอใบเสนอราคา" };
+export async function generateMetadata(): Promise<Metadata> {
+  return { title: customerText(await getCustomerLocale(), "คำขอใบเสนอราคา", "Quote request") };
+}
 
-const FLOW = ["ส่งคำขอ", "ร้านเสนอราคา", "คุณเลือกร้าน"];
+const FLOW = {
+  th: ["ส่งคำขอ", "ร้านเสนอราคา", "คุณเลือกร้าน"],
+  en: ["Request sent", "Shops send quotes", "You choose a shop"],
+};
 const DEPOSIT_PCT = Math.round(DEPOSIT_RATE * 100);
 
 /** ประโยคสถานะเดียวของคำขอ: จำนวนใบเสนอที่ได้รับ และขั้นต่อไป */
-function describe(request: RequestDetail): {
+function describe(request: RequestDetail, locale: CustomerLocale): {
   title: string;
   detail?: string;
   tone: "wait" | "good" | "neutral";
   step?: number;
 } {
+  const t = (th: string, en: string) => customerText(locale, th, en);
   const sent = request.quotes.filter((q) => q.status !== "DECLINED").length;
   if (request.status === "ACCEPTED") {
     return {
-      title: "คุณเลือกร้านแล้ว",
-      detail: "จ่ายมัดจำที่หน้าคำสั่งซื้อ แล้วร้านจะนัดวันเข้างาน",
+      title: t("คุณเลือกร้านแล้ว", "You chose a shop"),
+      detail: t("จ่ายมัดจำที่หน้าคำสั่งซื้อ แล้วร้านจะนัดวันเข้างาน", "Pay the deposit on the order page and the shop will schedule the work."),
       tone: "good",
-      step: FLOW.length,
+      step: FLOW[locale].length,
     };
   }
   if (request.status === "CLOSED") {
     return {
-      title: "ปิดคำขอแล้ว",
-      detail: "ร้านจะไม่เห็นคำขอนี้อีก",
+      title: t("ปิดคำขอแล้ว", "Request closed"),
+      detail: t("ร้านจะไม่เห็นคำขอนี้อีก", "Shops can no longer see this request."),
       tone: "neutral",
     };
   }
   if (request.quotes.length === 0) {
     return {
-      title: "รอร้านเสนอราคา",
-      detail: "ใบเสนอราคาจะขึ้นที่หน้านี้เมื่อร้านตอบกลับ",
+      title: t("รอร้านเสนอราคา", "Waiting for quotes"),
+      detail: t("ใบเสนอราคาจะขึ้นที่หน้านี้เมื่อร้านตอบกลับ", "Quotes appear here once shops respond."),
       tone: "wait",
       step: 1,
     };
   }
   return {
-    title: `ได้รับใบเสนอราคา ${sent} ใบ เลือกร้านที่ต้องการ`,
-    detail: `หลังเลือกร้าน คุณจ่ายมัดจำ ${DEPOSIT_PCT}% แล้วร้านจะนัดวันเข้างาน`,
+    title: t(`ได้รับใบเสนอราคา ${sent} ใบ เลือกร้านที่ต้องการ`, `${sent} ${sent === 1 ? "quote" : "quotes"} received. Choose a shop.`),
+    detail: t(`หลังเลือกร้าน คุณจ่ายมัดจำ ${DEPOSIT_PCT}% แล้วร้านจะนัดวันเข้างาน`, `After choosing, pay a ${DEPOSIT_PCT}% deposit and the shop will schedule the work.`),
     tone: "wait",
     step: 2,
   };
@@ -74,18 +82,20 @@ function noteLines(note: string): string[] {
     .filter(Boolean);
 }
 
-export default async function RequestPage({
-  params,
-}: {
-  params: Promise<{ id: string }>;
-}) {
+export default async function RequestPage({ params }: PageProps<"/requests/[id]">) {
   const { id } = await params;
   const user = await requireUser(`/requests/${id}`);
-  const request = await getMyRequest(id, user.id);
+  const [request, locale] = await Promise.all([getMyRequest(id, user.id), getCustomerLocale()]);
+  const t = (th: string, en: string) => customerText(locale, th, en);
   if (!request) notFound();
 
   const isOpen = request.status === "OPEN";
-  const status = describe(request);
+  const status = describe(request, locale);
+  const flow = FLOW[locale];
+  const step = status.step ?? 0;
+  const progressText = locale === "en" ? (
+    step >= flow.length ? "Complete" : `Step ${step + 1} of ${flow.length}: ${flow[step]}`
+  ) : undefined;
 
   // เรียงใบที่ยังเลือกได้ก่อน ราคาต่ำไปสูง แล้วตามด้วยใบที่ถูกเลือกหรือไม่ถูกเลือก
   const quotes = [...request.quotes].sort((a, b) => {
@@ -112,9 +122,10 @@ export default async function RequestPage({
   return (
     <AppShell width="full">
       <PageHeader
-        title={REQUEST_TYPES[request.type]}
+        title={customerRequestType(locale, request.type)}
         backHref="/orders"
-        backLabel="งานของฉัน"
+        backLabel={t("งานของฉัน", "My jobs")}
+        backAriaLabel={t("ย้อนกลับ", "Go back")}
       />
 
       <Rise>
@@ -122,8 +133,9 @@ export default async function RequestPage({
           title={status.title}
           detail={status.detail}
           tone={status.tone}
-          steps={request.status === "CLOSED" ? undefined : FLOW}
+          steps={request.status === "CLOSED" ? undefined : flow}
           step={status.step}
+          progressText={progressText}
         >
           {request.orderId ? (
             <LinkButton
@@ -131,7 +143,7 @@ export default async function RequestPage({
               variant="gold"
               className="w-full sm:w-auto"
             >
-              ดูคำสั่งซื้อ
+              {t("ดูคำสั่งซื้อ", "View order")}
             </LinkButton>
           ) : null}
         </StatusLine>
@@ -141,7 +153,7 @@ export default async function RequestPage({
         className="mt-8 lg:mt-10"
         asideOn="after"
         aside={
-          <SidePanel title="คำขอของคุณ">
+          <SidePanel title={t("คำขอของคุณ", "Your request")}>
             <div className="flex flex-col gap-4">
               {request.photoUrls.length > 0 ? (
                 <div className="grid grid-cols-3 gap-2">
@@ -150,7 +162,7 @@ export default async function RequestPage({
                     <img
                       key={url}
                       src={url}
-                      alt="รูปที่แนบกับคำขอ"
+                      alt={t("รูปที่แนบกับคำขอ", "Photo attached to the request")}
                       className="aspect-square w-full rounded-lg object-cover ring-1 ring-foreground/6 ring-inset"
                     />
                   ))}
@@ -162,13 +174,13 @@ export default async function RequestPage({
               <dl className="flex flex-col border-y border-border text-base">
                 <div className="flex justify-between gap-6 border-b border-border py-3">
                   <dt className="shrink-0 text-sm text-muted-foreground">
-                    พื้นที่
+                    {t("พื้นที่", "Area")}
                   </dt>
-                  <dd className="text-right">{AREAS[request.area]}</dd>
+                  <dd className="text-right">{customerArea(locale, request.area)}</dd>
                 </div>
                 <div className="flex justify-between gap-6 border-b border-border py-3">
                   <dt className="shrink-0 text-sm text-muted-foreground">
-                    ที่อยู่
+                    {t("ที่อยู่", "Address")}
                   </dt>
                   <dd className="min-w-0 text-right break-words whitespace-pre-line">
                     {request.address}
@@ -176,17 +188,18 @@ export default async function RequestPage({
                 </div>
                 <div className="flex justify-between gap-6 py-3">
                   <dt className="shrink-0 text-sm text-muted-foreground">
-                    ส่งเมื่อ
+                    {t("ส่งเมื่อ", "Sent on")}
                   </dt>
                   <dd className="numeric text-right">
-                    {formatShortDate(request.createdAt)}
+                    {customerDate(locale, request.createdAt, { day: "numeric", month: "short", year: locale === "th" ? "2-digit" : "numeric" })}
                   </dd>
                 </div>
               </dl>
               {request.location ? (
                 <ExpandableMap
-                  title="ดูหมุดที่คุณปักไว้"
-                  hint="ร้านที่รับงานจะเห็นหมุดนี้ ไม่แสดงให้คนอื่น"
+                  locale={locale}
+                  title={t("ดูหมุดที่คุณปักไว้", "View your pinned location")}
+                  hint={t("ร้านที่รับงานจะเห็นหมุดนี้ ไม่แสดงให้คนอื่น", "The shop taking the job can see this pin. It stays private.")}
                   hasPin
                 >
                   <MapView
@@ -194,13 +207,13 @@ export default async function RequestPage({
                       {
                         ...request.location,
                         tone: "customer",
-                        label: "ที่ตั้งศาล",
+                        label: t("ที่ตั้งศาล", "Shrine location"),
                       },
                     ]}
                     height="14rem"
                     zoom={15}
-                    ariaLabel="แผนที่หมุดที่ตั้งศาลของคำขอ"
-                    description={`หมุดตามที่คุณปักไว้ ที่อยู่: ${request.address}`}
+                    ariaLabel={t("แผนที่หมุดที่ตั้งศาลของคำขอ", "Map of the shrine location for this request")}
+                    description={t(`หมุดตามที่คุณปักไว้ ที่อยู่: ${request.address}`, `Your pinned location. Address: ${request.address}`)}
                   />
                 </ExpandableMap>
               ) : null}
@@ -210,20 +223,20 @@ export default async function RequestPage({
         }
       >
         {quotes.length === 0 ? (
-          <EmptyState art="lotus" title="ยังไม่มีใบเสนอราคา" />
+          <EmptyState art="lotus" title={t("ยังไม่มีใบเสนอราคา", "No quotes yet")} />
         ) : (
           <>
             {cheapest ? (
               <dl className="mb-4 flex flex-wrap gap-x-8 gap-y-2 rounded-2xl bg-muted px-5 py-3 text-base">
                 <div className="flex items-baseline gap-2">
-                  <dt className="text-muted-foreground">ถูกที่สุด</dt>
+                  <dt className="text-muted-foreground">{t("ถูกที่สุด", "Lowest price")}</dt>
                   <dd className="numeric font-medium">
-                    {formatBaht(cheapest.price)}
+                    {customerMoney(locale, cheapest.price)}
                   </dd>
                 </div>
                 {topRated ? (
                   <div className="flex items-baseline gap-2">
-                    <dt className="text-muted-foreground">คะแนนสูงสุด</dt>
+                    <dt className="text-muted-foreground">{t("คะแนนสูงสุด", "Highest rated")}</dt>
                     <dd className="numeric font-medium">
                       {(topRated.provider.rating ?? 0).toFixed(1)}
                       <span className="ml-2 font-normal text-muted-foreground">
@@ -241,6 +254,7 @@ export default async function RequestPage({
                   className={cn(quotes.length === 1 && "lg:col-span-2")}
                 >
                   <QuoteCard
+                    locale={locale}
                     quote={quote}
                     canAccept={isOpen && quote.status === "SENT"}
                     recommended={
@@ -262,12 +276,14 @@ export default async function RequestPage({
 }
 
 function QuoteCard({
+  locale,
   quote,
   canAccept,
   recommended,
   compare,
   lowest,
 }: {
+  locale: CustomerLocale;
   quote: QuoteDTO;
   canAccept: boolean;
   /** ใบที่ราคาต่ำสุดในบรรดาใบที่เลือกได้: ได้ปุ่มชาดและราคาสีชาด */
@@ -275,6 +291,7 @@ function QuoteCard({
   compare: boolean;
   lowest: number | null;
 }) {
+  const t = (th: string, en: string) => customerText(locale, th, en);
   const { provider } = quote;
   const verified = provider.status === "VERIFIED";
   const declined = quote.status === "DECLINED";
@@ -296,8 +313,9 @@ function QuoteCard({
         <div className="min-w-0 flex-1">
           <p className="text-base leading-snug font-medium">{provider.name}</p>
           <div className="mt-0.5 flex flex-wrap items-center gap-x-3 gap-y-1">
-            {verified ? <VerifiedPill className="h-6 px-2.5" /> : null}
+            {verified ? <VerifiedPill locale={locale} className="h-6 px-2.5" /> : null}
             <Rating
+              locale={locale}
               value={provider.rating}
               count={provider.reviewCount}
               size="sm"
@@ -307,16 +325,16 @@ function QuoteCard({
       </div>
 
       <div>
-        <Price amount={quote.price} size="xl" emphasis={recommended} />
+        <Price locale={locale} amount={quote.price} size="xl" emphasis={recommended} />
         <p className="mt-1 text-sm text-muted-foreground">
           {recommended && compare
-            ? "ราคาต่ำสุด · "
+            ? t("ราคาต่ำสุด · ", "Lowest price · ")
             : extra > 0
-              ? `สูงกว่าต่ำสุด ${formatBaht(extra)} · `
+              ? t(`สูงกว่าต่ำสุด ${customerMoney(locale, extra)} · `, `${customerMoney(locale, extra)} above the lowest · `)
               : ""}
-          มัดจำ {DEPOSIT_PCT}%{" "}
+          {t(`มัดจำ ${DEPOSIT_PCT}%`, `${DEPOSIT_PCT}% deposit`)}{" "}
           <span className="numeric">
-            {formatBaht(Math.round(quote.price * DEPOSIT_RATE))}
+            {customerMoney(locale, Math.round(quote.price * DEPOSIT_RATE))}
           </span>
         </p>
       </div>
@@ -340,9 +358,9 @@ function QuoteCard({
       ) : null}
 
       {quote.status === "ACCEPTED" ? (
-        <TonePill tone="good">เลือกแล้ว</TonePill>
+        <TonePill tone="good">{t("เลือกแล้ว", "Selected")}</TonePill>
       ) : null}
-      {declined ? <TonePill tone="neutral">ไม่ได้เลือก</TonePill> : null}
+      {declined ? <TonePill tone="neutral">{t("ไม่ได้เลือก", "Passed over")}</TonePill> : null}
 
       <div className="mt-auto flex flex-col gap-1">
         {canAccept ? (
@@ -356,7 +374,7 @@ function QuoteCard({
             href={`/shops/${provider.id}`}
             className="inline-flex min-h-11 items-center justify-center gap-0.5 rounded-full text-base font-medium hover:bg-muted"
           >
-            ดูโปรไฟล์ร้านและรีวิว
+            {t("ดูโปรไฟล์ร้านและรีวิว", "View shop profile and reviews")}
             <ChevronRight className="size-4" aria-hidden="true" />
           </Link>
         ) : null}

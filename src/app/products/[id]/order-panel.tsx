@@ -1,7 +1,7 @@
 import { Chip } from "@/components/chip";
 import { LinkButton } from "@/components/link-button";
-import { AREAS, type AreaCode } from "@/lib/constants";
-import { formatBaht } from "@/lib/format";
+import type { AreaCode } from "@/lib/constants";
+import { customerArea, customerMoney, customerText, type CustomerLocale } from "@/lib/customer-locale";
 
 /** คำตอบจากตัวช่วย /new ที่ส่งต่อมาทาง URL (ไม่มี = ผู้ใช้เข้ามาจากหน้าเลือกดูศาล) */
 export type OrderParams = {
@@ -37,30 +37,32 @@ export function AreaRow({
   productId,
   areas,
   params,
+  locale = "th",
 }: {
   productId: string;
   areas: AreaCode[];
   params: OrderParams;
+  locale?: CustomerLocale;
 }) {
   if (areas.length === 0) {
-    return <p className="text-base text-muted-foreground">ร้านนี้ยังไม่ระบุพื้นที่ให้บริการ</p>;
+    return <p className="text-base text-muted-foreground">{customerText(locale, "ร้านนี้ยังไม่ระบุพื้นที่ให้บริการ", "This shop has not listed its service areas")}</p>;
   }
   const area = params.area ?? (areas.length === 1 ? areas[0] : undefined);
 
   if (area && areas.length === 1) {
     return (
       <p className="text-base">
-        <span className="text-muted-foreground">ติดตั้งที่ </span>
-        <span className="font-medium">{AREAS[area]}</span>
+        <span className="text-muted-foreground">{customerText(locale, "ติดตั้งที่", "Installation in")}{" "}</span>
+        <span className="font-medium">{customerArea(locale, area)}</span>
       </p>
     );
   }
 
   const chips = (
-    <div role="group" aria-label="พื้นที่ติดตั้ง" className="flex flex-wrap gap-2">
+    <div role="group" aria-label={customerText(locale, "พื้นที่ติดตั้ง", "Installation area")} className="flex flex-wrap gap-2">
       {areas.map((code) => (
         <Chip key={code} href={productHref(productId, params, code)} active={code === area}>
-          {AREAS[code]}
+          {customerArea(locale, code)}
         </Chip>
       ))}
     </div>
@@ -69,7 +71,7 @@ export function AreaRow({
   if (!area) {
     return (
       <div className="flex flex-col gap-3">
-        <p className="text-base text-muted-foreground">ติดตั้งที่</p>
+        <p className="text-base text-muted-foreground">{customerText(locale, "ติดตั้งที่", "Installation area")}</p>
         {chips}
       </div>
     );
@@ -79,10 +81,10 @@ export function AreaRow({
     <details className="group/area">
       <summary className="flex min-h-11 cursor-pointer list-none items-center justify-between gap-3 text-base [&::-webkit-details-marker]:hidden">
         <span>
-          <span className="text-muted-foreground">ติดตั้งที่ </span>
-          <span className="font-medium">{AREAS[area]}</span>
+          <span className="text-muted-foreground">{customerText(locale, "ติดตั้งที่", "Installation in")}{" "}</span>
+          <span className="font-medium">{customerArea(locale, area)}</span>
         </span>
-        <span className="font-medium underline underline-offset-4">เปลี่ยน</span>
+        <span className="font-medium underline underline-offset-4">{customerText(locale, "เปลี่ยน", "Change")}</span>
       </summary>
       <div className="pt-2 pb-1">{chips}</div>
     </details>
@@ -96,16 +98,18 @@ export function OrderCta({
   params,
   price,
   className,
+  locale = "th",
 }: {
   productId: string;
   areas: AreaCode[];
   params: OrderParams;
   price: number;
   className?: string;
+  locale?: CustomerLocale;
 }) {
   return (
     <LinkButton href={checkoutHref(productId, areas, params)} variant="gold" size="xl" className={className}>
-      สั่งตั้งศาล · {formatBaht(price)}
+      {customerText(locale, "สั่งตั้งศาล", "Order installation")} · {customerMoney(locale, price)}
     </LinkButton>
   );
 }

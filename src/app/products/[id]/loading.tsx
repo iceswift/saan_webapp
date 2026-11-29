@@ -1,14 +1,19 @@
+"use client";
+
 import { AppShell } from "@/components/app-shell";
 import { TwoColumn } from "@/components/page-layout";
 import { HeaderSkeleton } from "@/components/skeletons";
 import { SharedSkeleton } from "@/components/shared-skeleton";
+import { useCustomerLocale } from "@/components/customer-locale";
+import { customerText } from "@/lib/customer-locale";
 import { Skeleton } from "@/components/ui/skeleton";
 
 /** โครงรอโหลดของหน้ารายละเอียดศาล: รูปเต็มขอบ ราคา รายการข้อมูล และแผงสั่งซื้อด้านขวา */
 export default function ProductLoading() {
+  const locale = useCustomerLocale();
   return (
     <AppShell width="full">
-      <div aria-busy="true" aria-label="กำลังโหลด">
+      <div aria-busy="true" aria-label={customerText(locale, "กำลังโหลด", "Loading product")}>
         <HeaderSkeleton />
         <TwoColumn asideOn="hide" aside={<Skeleton className="h-80 w-full rounded-2xl" />}>
           <SharedSkeleton

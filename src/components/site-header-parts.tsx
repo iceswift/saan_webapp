@@ -15,6 +15,8 @@ import {
   Store,
   UserRound,
 } from "lucide-react";
+import { useCustomerLocale } from "@/components/customer-locale";
+import { customerText } from "@/lib/customer-locale";
 import { formatPhone } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { logout } from "@/server/actions/auth";
@@ -25,12 +27,12 @@ function inSection(pathname: string, bases: string[]) {
   return bases.some((base) => pathname === base || pathname.startsWith(`${base}/`));
 }
 
-const NAV_ITEMS: { href: string; label: string; bases: string[] }[] = [
-  { href: "/", label: "หน้าแรก", bases: [] },
-  { href: "/browse", label: "เลือกดูศาล", bases: ["/browse", "/products", "/new", "/shops"] },
-  { href: "/shrines", label: "ศาลของฉัน", bases: ["/shrines"] },
-  { href: "/vows", label: "สมุดบน", bases: ["/vows"] },
-  { href: "/orders", label: "งานของฉัน", bases: ["/orders", "/requests", "/request"] },
+const NAV_ITEMS: { href: string; label: string; english: string; bases: string[] }[] = [
+  { href: "/", label: "หน้าแรก", english: "Home", bases: [] },
+  { href: "/browse", label: "เลือกดูศาล", english: "Browse", bases: ["/browse", "/products", "/new", "/shops"] },
+  { href: "/shrines", label: "ศาลของฉัน", english: "My shrines", bases: ["/shrines"] },
+  { href: "/vows", label: "สมุดบน", english: "Vows", bases: ["/vows"] },
+  { href: "/orders", label: "งานของฉัน", english: "My jobs", bases: ["/orders", "/requests", "/request"] },
 ];
 
 type NavItem = { href: string; label: string; active: boolean };
@@ -163,6 +165,8 @@ function AreaNav({ area }: { area: "provider" | "admin" }) {
  * อยู่ใต้ /provider หรือ /admin เมนูสลับเป็นเมนูของพื้นที่นั้น (ปุ่มกลับหน้าลูกค้าอยู่ที่ HeaderPill)
  */
 export function HeaderNav() {
+  const locale = useCustomerLocale();
+  const copy = (thai: string, english: string) => customerText(locale, thai, english);
   const pathname = usePathname();
   if (inSection(pathname, ["/provider"])) {
     return (
@@ -180,10 +184,10 @@ export function HeaderNav() {
   }
   return (
     <NavLinks
-      label="เมนูหลัก"
-      items={NAV_ITEMS.map(({ href, label, bases }) => ({
+      label={copy("เมนูหลัก", "Main navigation")}
+      items={NAV_ITEMS.map(({ href, label, english, bases }) => ({
         href,
-        label,
+        label: copy(label, english),
         active: href === "/" ? pathname === "/" : inSection(pathname, bases),
       }))}
     />
@@ -208,11 +212,13 @@ export function HeaderPill({
   /** ข้อความเมื่ออยู่ในพื้นที่นั้นอยู่แล้ว: ปุ่มกลายเป็นลิงก์กลับหน้าลูกค้า (/) เช่น "กลับไปหน้าลูกค้า" */
   backLabel?: string;
 }) {
+  const locale = useCustomerLocale();
+  const copy = (thai: string, english: string) => customerText(locale, thai, english);
   const pathname = usePathname();
   const inside = inSection(pathname, bases);
   const back = inside && Boolean(backLabel);
   const Icon = PILL_ICONS[back ? "back" : icon];
-  const text = back ? (backLabel as string) : label;
+  const text = back && backLabel ? copy(backLabel, "Back to customer site") : copy(label, icon === "store" ? "My shop" : "Admin");
   const active = inside && !back;
   return (
     <Link
@@ -234,11 +240,11 @@ export function HeaderPill({
 }
 
 const MENU_LINKS = [
-  { href: "/account", label: "บัญชีของฉัน", icon: UserRound },
-  { href: "/shrines", label: "ศาลของฉัน", icon: Landmark },
-  { href: "/orders", label: "งานของฉัน", icon: ClipboardList },
-  { href: "/vows", label: "สมุดบน", icon: BookOpen },
-  { href: "/settings", label: "ตั้งค่า", icon: Settings },
+  { href: "/account", label: "บัญชีของฉัน", english: "My account", icon: UserRound },
+  { href: "/shrines", label: "ศาลของฉัน", english: "My shrines", icon: Landmark },
+  { href: "/orders", label: "งานของฉัน", english: "My jobs", icon: ClipboardList },
+  { href: "/vows", label: "สมุดบน", english: "Vows", icon: BookOpen },
+  { href: "/settings", label: "ตั้งค่า", english: "Settings", icon: Settings },
 ] as const;
 
 const itemClass =
@@ -261,6 +267,8 @@ export function HeaderAccountMenu({
   isShop?: boolean;
   isAdmin?: boolean;
 }) {
+  const locale = useCustomerLocale();
+  const copy = (thai: string, english: string) => customerText(locale, thai, english);
   const pathname = usePathname();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
@@ -275,15 +283,15 @@ export function HeaderAccountMenu({
   }
 
   const links: { href: string; label: string; icon: typeof Store }[] = [
-    ...MENU_LINKS,
-    ...(isShop ? [{ href: "/provider", label: "ร้านของฉัน", icon: Store }] : []),
-    ...(isAdmin ? [{ href: "/admin", label: "ผู้ดูแลระบบ", icon: ShieldCheck }] : []),
+    ...MENU_LINKS.map(link => ({ ...link, label: copy(link.label, link.english) })),
+    ...(isShop ? [{ href: "/provider", label: copy("ร้านของฉัน", "My shop"), icon: Store }] : []),
+    ...(isAdmin ? [{ href: "/admin", label: copy("ผู้ดูแลระบบ", "Admin"), icon: ShieldCheck }] : []),
   ];
 
   return (
     <Menu.Root>
       <Menu.Trigger
-        aria-label={name ? `เมนูบัญชีของ ${name}` : "เมนูบัญชี"}
+        aria-label={name ? copy(`เมนูบัญชีของ ${name}`, `Account menu for ${name}`) : copy("เมนูบัญชี", "Account menu")}
         className={cn(
           "flex h-10 shrink-0 items-center gap-2 rounded-full p-1 transition-[background-color,transform] outline-none hover:bg-muted focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-ring active:scale-95 data-[popup-open]:bg-muted",
           showName && "xl:pr-4",
@@ -298,7 +306,7 @@ export function HeaderAccountMenu({
         </span>
         {showName ? (
           <span className="hidden max-w-28 truncate text-base font-medium xl:inline">
-            {name || "บัญชีของฉัน"}
+            {name || copy("บัญชีของฉัน", "My account")}
           </span>
         ) : null}
       </Menu.Trigger>
@@ -313,7 +321,7 @@ export function HeaderAccountMenu({
                 {initial}
               </span>
               <div className="min-w-0">
-                <p className="truncate text-base font-medium">{name || "บัญชีของฉัน"}</p>
+                <p className="truncate text-base font-medium">{name || copy("บัญชีของฉัน", "My account")}</p>
                 <p className="numeric truncate text-sm text-muted-foreground">{formatPhone(phone)}</p>
               </div>
             </div>
@@ -328,7 +336,7 @@ export function HeaderAccountMenu({
             <div className="mt-1.5 border-t border-border pt-1.5">
               <Menu.Item onClick={signOut} disabled={pending} className={itemClass}>
                 <LogOut className="size-5 text-muted-foreground" strokeWidth={1.8} aria-hidden="true" />
-                {pending ? "กำลังออกจากระบบ" : "ออกจากระบบ"}
+                {pending ? copy("กำลังออกจากระบบ", "Signing out") : copy("ออกจากระบบ", "Sign out")}
               </Menu.Item>
             </div>
           </Menu.Popup>

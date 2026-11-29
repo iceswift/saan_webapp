@@ -4,7 +4,7 @@ import { useEffect, useState } from "react";
 import { LinkButton } from "@/components/link-button";
 import { ThumbArt } from "@/components/thumb-art";
 import type { ShrineKind } from "@/lib/constants";
-import { formatBaht } from "@/lib/format";
+import { customerMoney, customerText, type CustomerLocale } from "@/lib/customer-locale";
 
 /**
  * แถบราคาติดใต้ส่วนหัวเว็บ (เดสก์ท็อปเท่านั้น): ชื่อศาล · ราคา · ปุ่มหลักตัวเดียวกับในแผงสั่งซื้อ
@@ -20,6 +20,7 @@ export function PriceBar({
   imageUrl,
   price,
   href,
+  locale = "th",
 }: {
   targetId: string;
   name: string;
@@ -27,6 +28,7 @@ export function PriceBar({
   imageUrl: string | null;
   price: number;
   href: string;
+  locale?: CustomerLocale;
 }) {
   const [show, setShow] = useState(false);
 
@@ -46,7 +48,7 @@ export function PriceBar({
     <div className="pointer-events-none fixed inset-x-0 top-[calc(var(--site-header-h)-0.25rem)] z-20 flex justify-center max-lg:hidden">
       <div
         role="region"
-        aria-label="สรุปราคาและสั่งซื้อ"
+        aria-label={customerText(locale, "สรุปราคาและสั่งซื้อ", "Price and ordering")}
         data-price-bar=""
         data-show={show}
         aria-hidden={!show}
@@ -56,7 +58,7 @@ export function PriceBar({
         <ThumbArt kind={kind} src={imageUrl} size="sm" className="size-12 rounded-full" />
         <p className="min-w-0 flex-1 truncate text-base font-medium">{name}</p>
         <LinkButton href={href} variant="gold" className="numeric shrink-0">
-          สั่งตั้งศาล · {formatBaht(price)}
+          {customerText(locale, "สั่งตั้งศาล", "Order installation")} · {customerMoney(locale, price)}
         </LinkButton>
       </div>
     </div>

@@ -1,0 +1,188 @@
+{
+  "suite": "F-08 (Issue #55)",
+  "sha": "a9d4cbd86a7444264740152adc2df0153ed81b64",
+  "executedAtIct": "2026-11-29 16:40:33 ICT",
+  "environment": "Isolated local loopback production build on staging SHA a9d4cbd (Next.js 16.4.5, Node v24.14.0, Windows, disposable SQLite DB, headless Chrome via CDP)",
+  "gcpPostDeployVerified": false,
+  "totals": {
+    "total": 3,
+    "passed": 3,
+    "failed": 0,
+    "skipped": 0
+  },
+  "results": [
+    {
+      "id": "F08-AC-01 / D2-F08-01",
+      "checkedAtIct": "2026-11-29 16:40:15 ICT",
+      "role": "Anonymous visitor (public directory & detail)",
+      "expected": "Verified shops (pinned + pinless) appear; pins rounded to 3 decimals (13.756, 100.502); pending shop, raw 6-decimal coords, private vow & customer address absent",
+      "actual": "Both verified shops rendered; /shops & /shops/[id] show rounded 13.756/100.502; 0/8 forbidden private/raw/pending strings leaked",
+      "status": "PASS",
+      "screenshots": [
+        "01-f08-shops-desktop-light.png"
+      ]
+    },
+    {
+      "id": "F08-AC-02 / D2-F08-02",
+      "checkedAtIct": "2026-11-29 16:40:18 ICT",
+      "role": "Shop Owner A vs. Unrelated Buyer & Shop Owner B",
+      "expected": "Owner updates persist across /shops and /shops/[id] (rounded 13.725/100.493); omission preserves; empty clears; out-of-bounds/partial pins & non-owner writes preserve Shop A",
+      "actual": "Owner update ok=true; reload matched rounded 13.725/100.493; omit preserved; empty cleared; outOfBoundsOk=false, partialOk=false, buyerMutateOk=false, shopBMutateOwnOnlyOk=true (Shop A DB unchanged)",
+      "status": "PASS",
+      "screenshots": [
+        "02-f08-shop-detail-updated.png"
+      ]
+    },
+    {
+      "id": "F08-AC-03 / D2-F08-03",
+      "checkedAtIct": "2026-11-29 16:40:33 ICT",
+      "role": "Anonymous visitor (325px narrow / normal & large text / light & dark / keyboard)",
+      "expected": "Zero horizontal overflow (scrollWidth <= 325) across /shops & /browse in all 4 combinations; keyboard focus & pinless shop list fallback work; record actual 44px touch-target measurements",
+      "actual": "All 8 viewport/theme/text combinations passed with scrollWidth <= 325 (0 overflow); keyboard focus & pinless shop selection passed ({\"found\":true,\"focusedIsTarget\":true,\"focusOutline\":\"none\",\"text\":\"ภาพ AI\\nร้านศาลทดสอบ F08 ไม่มีหมุด\\nร้านหรือโรงงานศาล\\nSHOP B O\"})",
+      "status": "PASS",
+      "layoutChecks": [
+        {
+          "route": "/shops",
+          "theme": "light",
+          "textSize": "normal",
+          "rootFontPx": 16,
+          "innerWidth": 325,
+          "docScrollWidth": 325,
+          "overflow": false,
+          "visibleControls": 10,
+          "below44": [
+            {
+              "tag": "A",
+              "text": "OpenStreetMap",
+              "w": 103,
+              "h": 18,
+              "visible": true
+            }
+          ],
+          "screenshot": "03-f08-shops-325px-normal-light.png"
+        },
+        {
+          "route": "/shops",
+          "theme": "dark",
+          "textSize": "normal",
+          "rootFontPx": 16,
+          "innerWidth": 325,
+          "docScrollWidth": 325,
+          "overflow": false,
+          "visibleControls": 10,
+          "below44": [
+            {
+              "tag": "A",
+              "text": "OpenStreetMap",
+              "w": 103,
+              "h": 18,
+              "visible": true
+            }
+          ],
+          "screenshot": null
+        },
+        {
+          "route": "/shops",
+          "theme": "light",
+          "textSize": "large",
+          "rootFontPx": 19,
+          "innerWidth": 325,
+          "docScrollWidth": 325,
+          "overflow": false,
+          "visibleControls": 10,
+          "below44": [
+            {
+              "tag": "A",
+              "text": "OpenStreetMap",
+              "w": 123,
+              "h": 21,
+              "visible": true
+            }
+          ],
+          "screenshot": null
+        },
+        {
+          "route": "/shops",
+          "theme": "dark",
+          "textSize": "large",
+          "rootFontPx": 19,
+          "innerWidth": 325,
+          "docScrollWidth": 325,
+          "overflow": false,
+          "visibleControls": 10,
+          "below44": [
+            {
+              "tag": "A",
+              "text": "OpenStreetMap",
+              "w": 123,
+              "h": 21,
+              "visible": true
+            }
+          ],
+          "screenshot": "04-f08-shops-325px-large-dark.png"
+        },
+        {
+          "route": "/browse",
+          "theme": "light",
+          "textSize": "normal",
+          "rootFontPx": 16,
+          "innerWidth": 325,
+          "docScrollWidth": 325,
+          "overflow": false,
+          "visibleControls": 16,
+          "below44": [],
+          "screenshot": null
+        },
+        {
+          "route": "/browse",
+          "theme": "dark",
+          "textSize": "normal",
+          "rootFontPx": 16,
+          "innerWidth": 325,
+          "docScrollWidth": 325,
+          "overflow": false,
+          "visibleControls": 16,
+          "below44": [],
+          "screenshot": null
+        },
+        {
+          "route": "/browse",
+          "theme": "light",
+          "textSize": "large",
+          "rootFontPx": 19,
+          "innerWidth": 325,
+          "docScrollWidth": 325,
+          "overflow": false,
+          "visibleControls": 16,
+          "below44": [],
+          "screenshot": "05-f08-browse-325px-large-light.png"
+        },
+        {
+          "route": "/browse",
+          "theme": "dark",
+          "textSize": "large",
+          "rootFontPx": 19,
+          "innerWidth": 325,
+          "docScrollWidth": 325,
+          "overflow": false,
+          "visibleControls": 16,
+          "below44": [],
+          "screenshot": "06-f08-browse-325px-large-dark.png"
+        }
+      ],
+      "keyboardCheck": {
+        "found": true,
+        "focusedIsTarget": true,
+        "focusOutline": "none",
+        "text": "ภาพ AI\nร้านศาลทดสอบ F08 ไม่มีหมุด\nร้านหรือโรงงานศาล\nSHOP B O"
+      },
+      "screenshots": [
+        "03-f08-shops-325px-normal-light.png",
+        "04-f08-shops-325px-large-dark.png",
+        "05-f08-browse-325px-large-light.png",
+        "06-f08-browse-325px-large-dark.png"
+      ]
+    }
+  ],
+  "redactionNote": "Synthetic shop/customer fixtures only; zero OTPs, session cookies, or real user data retained."
+}
