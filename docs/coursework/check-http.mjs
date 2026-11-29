@@ -278,6 +278,128 @@ try {
     assert.equal(saved.preferredDates,JSON.stringify([tomorrow]));
     assert.equal(saved.status,'CONFIRMED');
   });
+  const readFulfillment = async (id) => ({
+    order: await db.order.findUniqueOrThrow({ where: { id } }),
+    payments: await db.payment.findMany({ where: { orderId: id }, orderBy: { kind: 'asc' } }),
+    journal: await db.moneyOperation.findMany({
+      where: { orderId: id, kind: { in: ['PAYMENT_DEPOSIT', 'PAYMENT_BALANCE'] } }, orderBy: { kind: 'asc' },
+    }),
+    events: await db.orderEvent.findMany({ where: { orderId: id }, orderBy: { id: 'asc' } }),
+    notices: await db.notification.findMany({
+      where: { href: { in: ['/orders/' + id, '/provider/orders/' + id] } }, orderBy: { id: 'asc' },
+    }),
+  });
+  const fulfill = (id, cookie = providerCookie) =>
+    action('markOrderDone', { orderId: id }, cookie, '/provider/orders/' + id);
+  const settle = (id, cookie = buyerCookie) =>
+    action('confirmCompletion', { orderId: id, method: 'PROMPTPAY' }, cookie, '/orders/' + id);
+
+  const assertSettlement = (before, after, balance) => {
+    assert.equal(after.order.status, 'COMPLETED');
+    const paid = after.payments.filter(({ status }) => status === 'PAID');
+    assert.deepEqual(paid.map(({ kind, amount, gateway }) => ({ kind, amount, gateway })), [
+      { kind: 'BALANCE', amount: balance, gateway: 'mock' },
+      { kind: 'DEPOSIT', amount: before.order.total - balance, gateway: 'mock' },
+    ]);
+    const balanceOperations = after.journal.filter(({ kind }) => kind === 'PAYMENT_BALANCE');
+    assert.equal(balanceOperations.length, 1);
+    assert.equal(balanceOperations[0].status, 'SUCCEEDED');
+    assert.equal(balanceOperations[0].amountMinor, balance * 100);
+    assert.equal(balanceOperations[0].gatewayRef, paid[0].gatewayRef);
+    assert.equal(balanceOperations[0].requestedBy, buyer.id);
+    const newEvents = after.events.filter(({ id }) => !before.events.some((event) => event.id === id));
+    assert.deepEqual(newEvents.map(({ byRole, title }) => [byRole, title]), [['CUSTOMER', 'ลูกค้าตรวจรับงานแล้ว']]);
+    const newNotices = after.notices.filter(({ id }) => !before.notices.some((notice) => notice.id === id));
+    assert.deepEqual(newNotices.map(({ userId, title }) => [userId, title]), [[owner.id, 'ลูกค้าตรวจรับงานแล้ว']]);
+  };
+
+  let repairOrderId;
+  await check('F06-AC-01 quote-derived repair rejects premature and foreign transitions', async () => {
+    const created = await action('createRequest', {
+      type: 'REPAIR', description: 'F06 synthetic shrine repair', area: 'BKK',
+      address: 'F06 private synthetic address', photoUrls: [],
+    }, buyerCookie, '/request/new');
+    assert.equal(created.result.ok, true);
+    const requestId = created.result.data.requestId;
+    assert.equal((await action('sendQuote', { requestId, price: 2593 }, providerCookie, '/provider?tab=requests')).result.ok, true);
+    const quote = await db.quote.findFirstOrThrow({ where: { requestId } });
+    const accepted = await action('acceptQuote', { quoteId: quote.id }, buyerCookie, '/requests/' + requestId);
+    assert.equal(accepted.result.ok, true);
+    repairOrderId = accepted.result.data.orderId;
+
+    const unpaid = await readFulfillment(repairOrderId);
+    assert.equal(unpaid.order.status, 'AWAITING_DEPOSIT');
+    assert.equal((await fulfill(repairOrderId)).result.ok, false);
+    assert.equal((await settle(repairOrderId)).result.ok, false);
+    assert.deepEqual(await readFulfillment(repairOrderId), unpaid);
+
+    assert.equal((await action('payDeposit', { orderId: repairOrderId, method: 'PROMPTPAY' }, buyerCookie, '/orders/' + repairOrderId)).result.ok, true);
+    assert.equal((await action('confirmOrder', {
+      orderId: repairOrderId, scheduledAt: date + 'T11:00:00+07:00',
+    }, providerCookie, '/provider')).result.ok, true);
+    const confirmed = await readFulfillment(repairOrderId);
+    assert.equal(confirmed.order.status, 'CONFIRMED');
+    assert.equal(confirmed.order.total, 2593);
+    assert.equal(confirmed.order.deposit, 778);
+    for (const cookie of ['', buyerCookie, otherProviderCookie]) {
+      assert.equal((await fulfill(repairOrderId, cookie)).result.ok, false);
+    }
+    assert.equal((await settle(repairOrderId)).result.ok, false);
+    assert.deepEqual(await readFulfillment(repairOrderId), confirmed);
+  });
+
+  await check('F06-AC-02 delivers and settles one mock balance on the quote-derived repair', async () => {
+    const confirmed = await readFulfillment(repairOrderId);
+    assert.equal((await fulfill(repairOrderId)).result.ok, true);
+    const done = await readFulfillment(repairOrderId);
+    assert.equal(done.order.status, 'DONE');
+    const deliveryEvents = done.events.filter(({ id }) => !confirmed.events.some((event) => event.id === id));
+    assert.deepEqual(deliveryEvents.map(({ byRole, title }) => [byRole, title]), [['PROVIDER', 'ร้านแจ้งว่างานเสร็จ']]);
+    const deliveryNotices = done.notices.filter(({ id }) => !confirmed.notices.some((notice) => notice.id === id));
+    assert.deepEqual(deliveryNotices.map(({ userId, title }) => [userId, title]), [[buyer.id, 'ร้านแจ้งว่างานเสร็จ']]);
+    const buyerUrl = base + '/orders/' + repairOrderId;
+    const awaiting = await fetch(buyerUrl, { headers: { Cookie: buyerCookie } });
+    assert.ok((await awaiting.text()).includes('ร้านทำงานเสร็จแล้ว รอคุณตรวจรับ'));
+
+    for (const cookie of ['', outsiderCookie, providerCookie]) {
+      assert.equal((await settle(repairOrderId, cookie)).result.ok, false);
+    }
+    assert.equal((await fulfill(repairOrderId)).result.ok, false);
+    assert.deepEqual(await readFulfillment(repairOrderId), done);
+
+    const attempts = await Promise.all([settle(repairOrderId), settle(repairOrderId)]);
+    assert.ok(attempts.some(({ result }) => result.ok));
+    const completed = await readFulfillment(repairOrderId);
+    assertSettlement(done, completed, 1815);
+    assert.equal(completed.order.shrineId, null);
+    assert.equal((await settle(repairOrderId)).result.ok, true);
+    assert.deepEqual(await readFulfillment(repairOrderId), completed);
+
+    const reloaded = await fetch(buyerUrl, { headers: { Cookie: buyerCookie } });
+    assert.ok((await reloaded.text()).includes('งานเสร็จสมบูรณ์'));
+    const foreign = await fetch(buyerUrl, { headers: { Cookie: outsiderCookie } });
+    assert.equal((await foreign.text()).includes('F06 private synthetic address'), false);
+    console.log(JSON.stringify({ test: 'F06-AC-02', orderId: repairOrderId, code: completed.order.code,
+      status: completed.order.status, payments: completed.payments.map(({ kind, amount }) => ({ kind, amount })),
+      balanceOutcomes: attempts.map(({ result }) => result.ok) }));
+  });
+
+  await check('F06-AC-03 direct installation still completes with one owned shrine', async () => {
+    assert.equal((await readFulfillment(orderId)).order.status, 'CONFIRMED');
+    assert.equal((await fulfill(orderId)).result.ok, true);
+    const done = await readFulfillment(orderId);
+    const shrinesBefore = await db.shrine.count({ where: { userId: buyer.id } });
+    assert.equal((await settle(orderId)).result.ok, true);
+    const completed = await readFulfillment(orderId);
+    assertSettlement(done, completed, done.order.total - done.order.deposit);
+    assert.ok(completed.order.shrineId);
+    const shrine = await db.shrine.findUniqueOrThrow({ where: { id: completed.order.shrineId } });
+    assert.equal(shrine.userId, buyer.id);
+    assert.equal((await settle(orderId)).result.ok, true);
+    assert.deepEqual(await readFulfillment(orderId), completed);
+    assert.equal(await db.shrine.count({ where: { userId: buyer.id } }), shrinesBefore + 1);
+  });
+
   const requestInput = {
     type: 'REPAIR',
     description: 'F05 synthetic repair description',
