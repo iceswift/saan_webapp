@@ -323,6 +323,101 @@ try {
     assert.equal((await db.order.findUniqueOrThrow({where:{id:orderId}})).status,'CONFIRMED');
     assert.ok((await (await fetch(base+`/orders/${orderId}`,{headers:{Cookie:buyerCookie}})).text()).includes(input.address));
   });
+  await check('D2-T4-01 shop owns catalog edits and stored order prices stay fixed', async () => {
+    const route = '/provider?tab=catalog';
+    const productInput = {
+      name: 'T4 SYNTHETIC CATALOG ORIGINAL', kind: 'MODERN', price: 2490, active: true,
+    };
+    const created = await action('saveProduct', productInput, providerCookie, route);
+    assert.equal(created.result.ok, true);
+    const productId = created.result.data.productId;
+    const saved = await db.product.findUniqueOrThrow({ where: { id: productId } });
+    assert.equal(saved.providerId, shop.id);
+    const order = await action('createInstallOrder', { ...input, productId }, buyerCookie, '/new/checkout');
+    assert.equal(order.result.ok, true);
+
+    const updated = { ...productInput, id: productId, name: 'T4 SYNTHETIC CATALOG UPDATED', price: 2890 };
+    for (const cookie of ['', buyerCookie, otherProviderCookie]) {
+      assert.equal((await action('saveProduct', updated, cookie, route)).result.ok, false);
+    }
+    assert.deepEqual(await db.product.findUniqueOrThrow({ where: { id: productId } }), saved);
+    assert.equal((await action('saveProduct', updated, providerCookie, route)).result.ok, true);
+    const persisted = await db.product.findUniqueOrThrow({ where: { id: productId } });
+    assert.equal(persisted.name, updated.name);
+    assert.equal(persisted.price, 2890);
+
+    const ownerPage = await fetch(base + route, { headers: { Cookie: providerCookie } });
+    const publicPage = await fetch(base + '/products/' + productId);
+    const publicDetails = await publicPage.text();
+    assert.ok((await ownerPage.text()).includes(updated.name));
+    assert.ok(publicDetails.includes(updated.name) && publicDetails.includes('2,890'));
+    const existing = await db.order.findUniqueOrThrow({
+      where: { id: order.result.data.orderId }, include: { items: true },
+    });
+    assert.equal(existing.total, 2590);
+    assert.equal(existing.items.find((item) => item.productId === productId).price, 2490);
+
+    assert.equal((await action('saveProduct', { ...updated, active: false }, providerCookie, route)).result.ok, true);
+    const hidden = await fetch(base + '/products/' + productId);
+    assert.equal((await hidden.text()).includes(updated.name), false);
+    console.log(JSON.stringify({ test: 'D2-T4-01', productId, updatedPrice: persisted.price,
+      storedOrderTotal: existing.total, storedOrderItemPrice: 2490, inactiveHidden: true }));
+  });
+
+  await check('D2-T4-02A existing finance summaries are shop-scoped and state-aware', async () => {
+    const financeRoute = '/provider/finance';
+    const summary = async (cookie) => {
+      const response = await fetch(base + financeRoute, { headers: { Cookie: cookie } });
+      assert.equal(response.status, 200);
+      return (await response.text()).replaceAll('<!-- -->', '');
+    };
+    const amountUnder = (html, label) => {
+      const pair = [...html.matchAll(/<dt[^>]*>([^<]+)<\/dt><dd[^>]*>([^<]+)<\/dd>/g)]
+        .find(([, title]) => title === label);
+      assert.ok(pair, 'Missing finance summary: ' + label);
+      return Number(pair[2].replace(/[฿,]/g, ''));
+    };
+    const awaiting = 'ยอดรอจ่ายจากงานที่ตรวจรับแล้ว';
+    const successful = 'ยอดจ่ายสำเร็จในรายการที่แสดง';
+    const beforeA = await summary(providerCookie);
+    const beforeB = await summary(otherProviderCookie);
+    const fixtures = [
+      { code: 'T4-A-COMPLETE', providerId: shop.id, status: 'COMPLETED', total: 2400, paid: 2400 },
+      { code: 'T4-A-CANCELLED', providerId: shop.id, status: 'CANCELLED', total: 1700, paid: 510 },
+      { code: 'T4-A-INCOMPLETE', providerId: shop.id, status: 'CONFIRMED', total: 1800, paid: 540 },
+      { code: 'T4-A-SETTLED', providerId: shop.id, status: 'COMPLETED', total: 1300, paid: 1300, payout: 130000 },
+      { code: 'T4-B-COMPLETE', providerId: otherShop.id, status: 'COMPLETED', total: 3600, paid: 3600 },
+    ];
+    for (const fixture of fixtures) {
+      const order = await db.order.create({ data: {
+        code: fixture.code, providerId: fixture.providerId, userId: buyer.id, status: fixture.status,
+        type: 'REPAIR', area: 'BKK', address: 'Synthetic finance scope case',
+        total: fixture.total, deposit: Math.round(fixture.total * 0.3),
+        payments: { create: {
+          kind: 'DEPOSIT', amount: fixture.paid, method: 'PROMPTPAY', status: 'PAID', gateway: 'mock',
+        } },
+      } });
+      const payout = fixture.payout;
+      await db.moneyOperation.create({ data: {
+        orderId: order.id, requestedBy: buyer.id, key: 'T4-JOURNAL-' + fixture.code,
+        kind: payout ? 'PAYOUT' : 'PAYMENT_DEPOSIT', amountMinor: payout ?? fixture.paid * 100,
+        status: 'SUCCEEDED', gateway: 'mock',
+      } });
+    }
+    const afterA = await summary(providerCookie);
+    const afterB = await summary(otherProviderCookie);
+    for (const fixture of fixtures) {
+      assert.equal(afterA.includes(fixture.code), fixture.providerId === shop.id);
+      assert.equal(afterB.includes(fixture.code), fixture.providerId === otherShop.id);
+    }
+    assert.equal(amountUnder(afterA, awaiting) - amountUnder(beforeA, awaiting), 2400);
+    assert.equal(amountUnder(afterA, successful) - amountUnder(beforeA, successful), 1300);
+    assert.equal(amountUnder(afterB, awaiting) - amountUnder(beforeB, awaiting), 3600);
+    assert.equal(amountUnder(afterB, successful) - amountUnder(beforeB, successful), 0);
+    console.log(JSON.stringify({ test: 'D2-T4-02A', pendingPayoutIncrease: [2400, 3600],
+      completedPayoutIncrease: [1300, 0], scope: 'shop finance, latest eligible orders' }));
+  });
+
   const vowInput = {
     place: 'F07 SYNTHETIC PRIVATE PLACE',
     wish: 'F07 SYNTHETIC PRIVATE WISH',

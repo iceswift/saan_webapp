@@ -10,14 +10,25 @@ Suwiwat Sinsomboon and Supanut Sopha
 
 ## A — Sprint 1 continuity and changes
 
-Deliverable 1 identifies 8984429 as the inspected baseline, 9377577 as the proposed Sprint 1 release and 4c55d7c as a browser rerun. **Pending #47** — Confirm the accepted Sprint 1 SHA and capture D2-S1-01 on the candidate. Show a customer ordering installation, paying the mock deposit, and re-opening the saved appointment after the shop confirms. Record owner and unrelated-account outcomes.
+Deliverable 1 identifies 8984429 as the inspected baseline, 9377577 as the proposed Sprint 1 release and 4c55d7c as a browser rerun. Supanut submitted the Part A handoff through PR #68, which merged into staging at 45163ee. It records AI-assisted browser, server-action and database execution in an isolated local build of staging source a9d4cbd on 29 November 2026 at 16:16–16:20 ICT. The team-accepted Sprint 1 reference and eligibility to reuse existing code remain unconfirmed. [Part A handoff](reviews/supanut/deliverable-2-part-a/PART-A-HANDOFF.md) · [PR #68](https://github.com/iceswift/saan_webapp/pull/68)
 
-| Finding | Existing reference | Candidate evidence needed |
+| Finding | Existing reference and result | Submission evidence pending |
 | --- | --- | --- |
-| Lab 5 deployment | Issues #18–#22 | CI, commit and verified serving revision. |
-| Lab 6 appointment status | A-06 and PR #46, merged at 4860c2e on the controlled exercise branch | The local rehearsal lacks that merge. Record the release decision and rerun A-06 independently on the submitted candidate. |
-| Lab 7 booking lead time | PRs #43–#45 | Local L7-T02/T03/T05 results are in the #49 run. Record candidate regression and actual approval. |
+| Lab 5 deployment | Issues #18–#22 and change register L5-01–03 in the handoff. Staging CI 46239330224 passed. The latest recorded successful Cloud Run release is 4a9d1cd. | Candidate CI, full main SHA and verified serving revision. |
+| Lab 6 appointment status | A-06 and PR #46, merged at 4860c2e on the controlled exercise branch. D2-S1-01D showed the correct appointment on a9d4cbd. | Record the independent UAT retest or its absence. Keep the controlled-exercise fix and the staging observation traceable to their own SHAs. |
+| Lab 7 booking lead time | PRs #43–#45. L7-T02/T03/T05 and D2-S1-01E passed on a9d4cbd. Five direct invalid-date submissions were denied and order/item/event counts remained 1/2/3. | Verify lead-time behavior and persistence on the submitted release. |
 | Course scope | Deliverable 1 and Group Work Specification v1, p. 6 | Theme 4 names catalog management, ordering, fulfillment, simulated payments and order/sales summaries. Record the agreed reporting scope and sprint allocation in #53. |
+
+### D2-S1-01 continuity evidence
+
+| Case | Result on a9d4cbd | Evidence |
+| --- | --- | --- |
+| A–B. Customer order and mock deposit | PASS. Synthetic order SN-773715 stored two items totaling THB 14,500. Exactly one THB 4,350 mock deposit was PAID after a repeat action. | [Checkout](reviews/supanut/deliverable-2-part-a/screenshots/01-d2-checkout-form-lead3.png) · [Deposit readback](reviews/supanut/deliverable-2-part-a/screenshots/03-d2-order-deposit-paid.png) |
+| C–D. Owning shop confirmation and customer reload | PASS. CONFIRMED with a persisted appointment on 2 December 2026 at 09:00 ICT. The customer reload showed the same date, time and amounts. | [Shop confirmation](reviews/supanut/deliverable-2-part-a/screenshots/04-d2-provider-confirmed.png) · [Customer reload](reviews/supanut/deliverable-2-part-a/screenshots/05-d2-buyer-reloaded-confirmed.png) |
+| E. Stale or invalid dates | PASS. The old checkout was rejected after the shop changed its lead time. Five invalid probes returned structured denials and the database counts were preserved. | [Boundary screenshot](reviews/supanut/deliverable-2-part-a/screenshots/06-d2-negative-stale-leadtime-rejection.png) |
+| F. Unrelated buyer and shop | PASS. The rendered responses returned HTTP 200 with the application's not-found view and no private address or note. Confirm actions returned a denial. Appointment, events and notices stayed unchanged. | [Buyer response](reviews/supanut/deliverable-2-part-a/screenshots/07-d2-negative-unrelated-buyer-404.png) · [Shop response](reviews/supanut/deliverable-2-part-a/screenshots/08-d2-negative-unrelated-provider-404.png) |
+
+All six reported cases passed. The live-clock HTTP run passed 36/36. The separate pinned-clock run stopped after 17 passes and one failed assertion at the shrine/care readback, with server diagnostics that included `Date.parse is not a function`. Report it as a failed run with a harness limitation. GCP acceptance is pending in #57. [Browser and database readback](reviews/supanut/deliverable-2-part-a/logs/d2-s1-01-browser-readback-a9d4cbd.json) · [Live-clock HTTP results](reviews/supanut/deliverable-2-part-a/logs/http-live-a9d4cbd.json) · [Pinned-clock HTTP results](reviews/supanut/deliverable-2-part-a/logs/http-pinned-clock-a9d4cbd.json)
 
 ## B — Sprint 2 contracts and completion
 
@@ -37,6 +48,10 @@ Selected demo 1 uses a Bangkok repair request and competing quotes. The buyer ch
 | --- | --- | --- |
 | #49 / [PR #62](https://github.com/iceswift/saan_webapp/pull/62) | iceswift. ikmie approved at 13:16 ICT on 29 Nov on 3e2493b after inspecting the shared request write boundary and red/green evidence. | cb3c82d at 13:16 ICT on 29 Nov. |
 | #50 / [PR #63](https://github.com/iceswift/saan_webapp/pull/63) | iceswift. ikmie approved at 13:17 ICT on 29 Nov, checking balance payment consistency, authorization, and direct-install continuity. | 482de63 at 14:29 ICT on 29 Nov. |
+
+### Theme 4 catalog and reporting coverage
+
+D2-T4-01 verified that a shop can manage its own catalog and that later catalog changes preserve earlier order prices. D2-T4-02A verified shop-level access control and state filtering for the existing settlement summaries. The finance view summarizes the latest eligible orders and shows paid, refunded and payable amounts per order. **Pending #53** — Confirm whether the course also requires a separate sales report, then record its metric, period and relevant order/payment states if required. [Audit and execution evidence](THEME-4-ISSUE-53-EVIDENCE.md)
 
 ## C — Sprint 3 progress and finish plan
 
@@ -66,7 +81,7 @@ FR-09, BR-04, BR-05, NFR-01 and NFR-05. The admin dashboard reviews provider app
 | F09-AC-02 / D2-F09-02 | Seed succeeded, outstanding and aged pending money operations. Open the operations and finance views as admin. Verify queue selection, amounts/status against the journal, and the mock-mode notice using the approved synthetic setup. Ordinary responses omit the seeded finance identifiers. |
 | F09-AC-03 / D2-F09-03 | Use a versioned synthetic backup and the isolated restore procedure from the operations guide. The occupied-target case refuses restore. The empty-target case verifies bundle checksums, selected table counts, upload SHA-256 values and readback after starting the matching version. Retain commands, versions, exact results and limitations. |
 
-#59 tracks remaining defects, independent UAT retests, final video and release by 13 December. #61 tracks the stretch item for the English customer journey.
+#59 tracks remaining defects, independent UAT retests, final video and release by 13 December. The [retest and video plan](SPRINT-3-RETEST-AND-DEMO.md) records the candidate checks, evidence to retain and sequence for recording. **Pending** — Confirm independent tester availability and enter actual execution results, the approved SHA and video link. #61 tracks the stretch item for the English customer journey.
 
 ## D — Requirements, design and traceability
 
