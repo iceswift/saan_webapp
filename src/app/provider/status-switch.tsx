@@ -1,6 +1,7 @@
 "use client";
 
 import { cn } from "@/lib/utils";
+import { useSiteTranslation } from "#site-translation";
 
 /**
  * สวิตช์เปิด/ปิดแบบแคปซูล (role=switch) ใช้กับสถานะเปิดขายของสินค้าและบริการ
@@ -20,12 +21,13 @@ export function StatusSwitch({
   disabled?: boolean;
   className?: string;
 }) {
+  const siteT = useSiteTranslation();
   return (
     <button
       type="button"
       role="switch"
       aria-checked={checked}
-      aria-label={label}
+      aria-label={siteT.text(label)}
       disabled={disabled}
       onClick={() => onChange(!checked)}
       className={cn("flex min-h-11 min-w-11 shrink-0 items-center justify-center disabled:opacity-60", className)}

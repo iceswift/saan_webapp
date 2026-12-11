@@ -18,6 +18,7 @@ import {
   radiusBounds,
   type LeafletNS,
 } from "./map-core";
+import { useSiteTranslation } from "#site-translation";
 
 type GeoHit = { label: string; lat: number; lng: number };
 const ENGLISH_WARNINGS: Record<string, string> = {
@@ -48,7 +49,7 @@ const round6 = (p: LatLng): LatLng => ({
 export function LocationPicker({
   value,
   onChange,
-  locale = "th",
+  locale: localeOverride,
   provider,
   circleKm,
   height = "18rem",
@@ -64,6 +65,8 @@ export function LocationPicker({
   className?: string;
   id?: string;
 }) {
+  const siteT = useSiteTranslation();
+  const locale = localeOverride ?? siteT.locale;
   const t = (th: string, en: string) => customerText(locale, th, en);
   const markerTitle = t("หมุดที่ตั้ง ลากเพื่อย้าย", "Location pin. Drag to move.");
   const markerAlt = t("หมุดที่ตั้ง", "Location pin");
@@ -346,7 +349,7 @@ export function LocationPicker({
                   className="flex min-h-11 w-full items-start gap-3 px-4 py-3 text-left text-sm transition-colors hover:bg-muted"
                 >
                   <MapPin className="mt-0.5 size-4 shrink-0 text-muted-foreground" aria-hidden="true" />
-                  <span className="min-w-0">{h.label}</span>
+                  <span className="min-w-0">{siteT.text(h.label)}</span>
                 </button>
               </li>
             ))
@@ -398,10 +401,10 @@ export function LocationPicker({
           radiusMsg.inside ? (
             <p className="flex items-start gap-2 px-1 text-sm text-muted-foreground">
               <CircleCheck className="mt-0.5 size-4 shrink-0 text-tint-mint-ink" aria-hidden="true" />
-              {radiusMsg.text}
+              {siteT.text(radiusMsg.text)}
             </p>
           ) : (
-            <Notice tone="amber">{radiusMsg.text}</Notice>
+            <Notice tone="amber">{siteT.text(radiusMsg.text)}</Notice>
           )
         ) : null}
       </div>

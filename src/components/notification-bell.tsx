@@ -2,13 +2,15 @@ import Link from "next/link";
 import { Bell } from "lucide-react";
 import { cn } from "@/lib/utils";
 import { countUnreadNotifications } from "@/server/queries";
+import { useSiteTranslation } from "#site-translation";
 
 /** ปุ่มกระดิ่งแบบไม่ดึงข้อมูล รับจำนวนที่ยังไม่อ่านมาจากข้างนอก (ใช้ใน SiteHeader) */
 export function BellLink({ unread, className }: { unread: number; className?: string }) {
+  const siteT = useSiteTranslation();
   return (
     <Link
       href="/notifications"
-      aria-label={unread > 0 ? `การแจ้งเตือน ยังไม่อ่าน ${unread} รายการ` : "การแจ้งเตือน"}
+      aria-label={unread > 0 ? siteT("การแจ้งเตือน ยังไม่อ่าน {0} รายการ", unread) : siteT("การแจ้งเตือน")}
       className={cn(
         "relative flex size-11 items-center justify-center rounded-full border border-foreground/20 bg-background text-foreground transition-[transform,background-color] hover:bg-muted active:scale-95",
         className,

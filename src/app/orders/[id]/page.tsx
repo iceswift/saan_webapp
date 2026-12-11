@@ -1,3 +1,4 @@
+import { formatStoredSystemText } from "@/lib/stored-system-text";
 import type { Metadata } from "next";
 import { notFound, redirect } from "next/navigation";
 import { AppShell, PageHeader, SectionTitle } from "@/components/app-shell";
@@ -16,7 +17,7 @@ import { getOrder } from "@/server/queries";
 import { cancelledPaymentDetail } from "./cancelled-payment-detail";
 import { customerRefundCases } from "@/server/refund-case-service";
 import { REFUND_CASE_LABELS } from "@/lib/refund-case";
-import { customerPending, formatShortDateTime, formatWhen, ORDER_FLOW_STEPS, orderStepIndex } from "../display";
+import { customerPending, orderTitle, formatShortDateTime, formatWhen, ORDER_FLOW_STEPS, orderStepIndex } from "../display";
 import {
   CancelOrderControl,
   CompleteOrderPanel,
@@ -34,8 +35,13 @@ import {
   ReviewView,
   ShopContact,
 } from "./order-sections";
+import { getSiteTranslation } from "@/server/site-translation";
 
-export const metadata: Metadata = { title: "รายละเอียดคำสั่ง" };
+
+export async function generateMetadata(): Promise<Metadata> {
+  const siteT = await getSiteTranslation();
+  return { title: siteT("รายละเอียดคำสั่ง") };
+}
 
 const QUICK_REPLIES = ["สอบถามรายละเอียดเพิ่มเติม", "ขอเลื่อนวันนัด", "ขอบคุณค่ะ/ครับ"];
 
@@ -76,6 +82,7 @@ function describe(order: OrderDetail): {
 const EVENT_ROLE_LABEL = { CUSTOMER: "คุณ", PROVIDER: "ร้าน", ADMIN: "ทีมงาน", SYSTEM: "ระบบ" } as const;
 
 export default async function OrderDetailPage({ params }: PageProps<"/orders/[id]">) {
+  const siteT = await getSiteTranslation();
   const { id } = await params;
   const user = await requireUser(`/orders/${id}`);
   const order = await getOrder(id, user);
@@ -93,15 +100,16 @@ export default async function OrderDetailPage({ params }: PageProps<"/orders/[id
   // เส้นเวลา: ขั้นที่ยังไม่เกิด (ตัวแรก = ขั้นปัจจุบัน ตรงกับช่องที่เติมใน StatusLine)
   const upcoming = customerPending(order.status, {
     scheduledAt: order.scheduledAt,
-    deposit: formatBaht(order.deposit),
-  });
+    deposit: formatBaht(order.deposit, siteT.locale),
+  }, siteT.locale);
   const trackEvents: TrackEvent[] = order.events.map((event) => ({
     id: event.id,
     title: event.title,
-    note: event.note || undefined,
+    note: event.note && ["จ่ายมัดจำแล้ว", "ร้านยืนยันคำสั่ง", "ลูกค้าตรวจรับงานแล้ว", "ลูกค้ายกเลิกคำสั่ง", "ร้านแจ้งว่างานเสร็จ"].includes(event.title)
+      ? formatStoredSystemText(event.note, siteT.locale) : event.note || undefined,
     photoUrl: event.photoUrl,
-    actor: EVENT_ROLE_LABEL[event.byRole],
-    time: formatShortDateTime(event.createdAt),
+    actor: siteT(EVENT_ROLE_LABEL[event.byRole]),
+    time: formatShortDateTime(event.createdAt, siteT.locale),
   }));
 
   // สถานะที่แสดงทันทีหลังทำรายการสำเร็จ (ก่อนข้อมูลจริงจากเซิร์ฟเวอร์มาถึง ซึ่งจะเข้ามาแทนเอง)
@@ -126,7 +134,7 @@ export default async function OrderDetailPage({ params }: PageProps<"/orders/[id
   return (
     <AppShell width="full">
       <OrderLive sig={order.status}>
-        <PageHeader eyebrow={`เลขที่ ${order.code}`} title={order.title} backHref="/orders" backLabel="งานของฉัน" />
+        <PageHeader eyebrow={siteT("เลขที่ {0}", order.code)} title={orderTitle(order, siteT)} backHref="/orders" backLabel={siteT("งานของฉัน")} />
 
         {/* เดสก์ท็อป: การกระทำถัดไปอยู่ในแผงขวาที่ติดค้าง (ยอดเงิน ปุ่ม ร้าน) มือถือ: อยู่ใต้บรรทัดสถานะ */}
         <TwoColumn
@@ -163,15 +171,13 @@ export default async function OrderDetailPage({ params }: PageProps<"/orders/[id
                     href={`tel:${order.provider.phone}`}
                     className={cn(buttonVariants({ variant: "outline", size: "xl" }), "w-full")}
                   >
-                    <Phone aria-hidden="true" />
-                    โทรหาร้าน
-                  </a>
+                    <Phone aria-hidden="true" />{siteT("โทรหาร้าน")}</a>
                 </div>
               ) : null}
             </LiveStatusLine>
             {order.scheduledAt && ["CONFIRMED", "DONE", "COMPLETED"].includes(order.status) ? <AppointmentTools orderId={order.id} summary={[
               `${order.title} · ${order.code}`,
-              `นัด ${formatWhen(order.scheduledAt)}`,
+              siteT("นัด {0}", formatWhen(order.scheduledAt, siteT.locale)),
               `ร้าน ${order.provider.name}`,
               `สถานที่ ${order.address}`,
               "โปรดตรวจวันนัดล่าสุดใน Saan หากมีการเลื่อนหรือยกเลิก",
@@ -185,9 +191,9 @@ export default async function OrderDetailPage({ params }: PageProps<"/orders/[id
           ) : null}
 
           {refundCases.length ? <section>
-            <SectionTitle>ติดตามเคสคืนเงินทดสอบ</SectionTitle>
-            <p className="text-sm text-muted-foreground">เป็นการทดสอบขั้นตอนเท่านั้น ยังไม่มีการคืนเงินจริง ยอดชำระเดิมยังคงเดิม</p>
-            <ul className="mt-3 divide-y divide-border">{refundCases.map(entry => <li key={entry.id} className="py-3 text-base">{formatBaht(entry.amountMinor / 100)} · {REFUND_CASE_LABELS[entry.status] ?? "รอตรวจสอบ"}</li>)}</ul>
+            <SectionTitle>{siteT("ติดตามเคสคืนเงินทดสอบ")}</SectionTitle>
+            <p className="text-sm text-muted-foreground">{siteT("เป็นการทดสอบขั้นตอนเท่านั้น ยังไม่มีการคืนเงินจริง ยอดชำระเดิมยังคงเดิม")}</p>
+            <ul className="mt-3 divide-y divide-border">{refundCases.map(entry => <li key={entry.id} className="py-3 text-base">{formatBaht(entry.amountMinor / 100, siteT.locale)} · {siteT(REFUND_CASE_LABELS[entry.status] ?? "รอตรวจสอบ")}</li>)}</ul>
           </section> : null}
 
           <OrderWorkspace
@@ -195,13 +201,13 @@ export default async function OrderDetailPage({ params }: PageProps<"/orders/[id
             overview={<>
           {order.review ? (
             <section>
-              <SectionTitle>รีวิวของคุณ</SectionTitle>
+              <SectionTitle>{siteT("รีวิวของคุณ")}</SectionTitle>
               <ReviewView review={order.review} />
             </section>
           ) : null}
 
           <section>
-            <SectionTitle>ติดตามงาน</SectionTitle>
+            <SectionTitle>{siteT("ติดตามงาน")}</SectionTitle>
             <TrackTimeline
               events={trackEvents}
               upcoming={upcoming}

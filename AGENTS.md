@@ -15,7 +15,7 @@ This block is written and re-added by `next dev` — verify at `node_modules/nex
 Before deployment/infrastructure work, read `docs/OPERATIONS.md` and `docs/DEPLOYMENT-STATUS.md`. They record architecture, home-server boundaries, persistent data paths, backup/restore procedures and verified deployment status. Update the status document after changes. Never assume an old deployment or test result is current.
 
 Saan is a Thai-language web app: a marketplace for spirit-house (ศาลพระภูมิ) services. Product plan: `docs/PLAN.md`.
-Thai is the default for user-facing text. The #61 customer journey supports English on browse, product details, sign-in, request creation and quote comparison. Keep app-owned copy bilingual on those routes and preserve text entered by customers and shops. Provider, admin and the rest of the customer app use Thai. Code, identifiers and comments may be English or Thai.
+Thai is the default for user-facing text. Customer, provider and administrator pages use the site language preference. Keep application labels, accessibility text, validation messages and date formatting bilingual. Preserve content entered by customers and shops. Code, identifiers and comments may be English or Thai.
 
 ## Stack and traps
 

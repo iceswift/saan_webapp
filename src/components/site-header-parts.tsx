@@ -20,6 +20,7 @@ import { customerText } from "@/lib/customer-locale";
 import { formatPhone } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { logout } from "@/server/actions/auth";
+import { useSiteTranslation } from "#site-translation";
 
 /** ส่วนที่ต้องรู้ที่อยู่ปัจจุบันของ SiteHeader (client) ส่วนข้อมูลผู้ใช้อยู่ใน site-header.tsx */
 
@@ -45,6 +46,7 @@ type Rect = { x: number; w: number };
  * ตัวอักษรน้ำหนักเท่ากันทุกเมนู ความกว้างจึงไม่เปลี่ยนตอนสลับ (ใช้ร่วมทุกชุดเมนู)
  */
 function NavLinks({ items, label }: { items: NavItem[]; label: string }) {
+  const siteT = useSiteTranslation();
   const nav = useRef<HTMLElement>(null);
   const [active, setActive] = useState<Rect | null>(null);
   const [last, setLast] = useState<Rect | null>(null);
@@ -80,7 +82,7 @@ function NavLinks({ items, label }: { items: NavItem[]; label: string }) {
   return (
     <nav
       ref={nav}
-      aria-label={label}
+      aria-label={siteT.text(label)}
       className="relative flex h-10 shrink-0 items-center"
       onPointerLeave={() => setHover(null)}
     >
@@ -116,7 +118,7 @@ function NavLinks({ items, label }: { items: NavItem[]; label: string }) {
             on && !ready && "bg-muted",
           )}
         >
-          {text}
+          {siteT(text)}
         </Link>
       ))}
     </nav>
@@ -141,6 +143,7 @@ const ADMIN_ITEMS = [
 
 /** เมนูของ /provider และ /admin: อ่านพารามิเตอร์จาก URL จึงต้องอยู่ใน Suspense */
 function AreaNav({ area }: { area: "provider" | "admin" }) {
+  const siteT = useSiteTranslation();
   const params = useSearchParams();
   const pathname = usePathname();
   const provider = area === "provider";
@@ -150,7 +153,7 @@ function AreaNav({ area }: { area: "provider" | "admin" }) {
   const onIndex = pathname === `/${area}`;
   return (
     <NavLinks
-      label={provider ? "เมนูร้าน" : "เมนูผู้ดูแลระบบ"}
+      label={provider ? siteT("เมนูร้าน") : siteT("เมนูผู้ดูแลระบบ")}
       items={items.map((item, index) => ({
         href: index === 0 ? `/${area}` : `/${area}?${key}=${item.value}`,
         label: item.label,
@@ -267,6 +270,7 @@ export function HeaderAccountMenu({
   isShop?: boolean;
   isAdmin?: boolean;
 }) {
+  const siteT = useSiteTranslation();
   const locale = useCustomerLocale();
   const copy = (thai: string, english: string) => customerText(locale, thai, english);
   const pathname = usePathname();
@@ -329,7 +333,7 @@ export function HeaderAccountMenu({
               {links.map(({ href, label, icon: Icon }) => (
                 <Menu.Item key={href} render={<Link href={href} />} className={itemClass}>
                   <Icon className="size-5 text-muted-foreground" strokeWidth={1.8} aria-hidden="true" />
-                  {label}
+                  {siteT.text(label)}
                 </Menu.Item>
               ))}
             </div>

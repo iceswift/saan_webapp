@@ -1,3 +1,4 @@
+import { useSiteTranslation } from "#site-translation";
 import { customerText, type CustomerLocale } from "@/lib/customer-locale";
 import { cn } from "@/lib/utils";
 import { ArchMark } from "./brand";
@@ -39,7 +40,7 @@ export function TrustNote({
   layout = "stack",
   testMode = false,
   className,
-  locale = "th",
+  locale: localeOverride,
 }: {
   items?: TrustKey[];
   layout?: "stack" | "row";
@@ -47,6 +48,8 @@ export function TrustNote({
   className?: string;
   locale?: CustomerLocale;
 }) {
+  const siteT = useSiteTranslation();
+  const locale = localeOverride ?? siteT.locale;
   const row = layout === "row";
   return (
     <section

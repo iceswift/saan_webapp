@@ -23,6 +23,7 @@ import { ProviderNav } from "../provider-nav";
 import { Split } from "../split";
 import { buildOptions, OptionCards } from "../pickers";
 import { StatusSwitch } from "../status-switch";
+import { useSiteTranslation } from "#site-translation";
 
 const KIND_OPTIONS = buildOptions(SHRINE_KINDS, {
   thumb: (kind) => <ThumbArt kind={kind} size="md" />,
@@ -41,6 +42,7 @@ export function ProductForm({
   /** ตัวเลขบนเมนูด้านข้างของร้าน (เดสก์ท็อป) */
   navBadges?: { orders: number; requests: number };
 }) {
+  const siteT = useSiteTranslation();
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const [imageUrls, setImageUrls] = useState<string[]>(product?.imageUrl ? [product.imageUrl] : []);
@@ -76,7 +78,7 @@ export function ProductForm({
         active: open,
       });
       if (!res.ok) {
-        toast.error(res.error);
+        toast.error(siteT(res.error));
         return;
       }
       router.push("/provider?tab=catalog");
@@ -92,12 +94,10 @@ export function ProductForm({
       side={<ProviderNav current="catalog" badges={navBadges} />}
       desktopFooter="hide"
       footer={
-        <Button type="submit" form="product-form" size="xl" variant="gold" loading={pending} className="w-full">
-          บันทึก
-        </Button>
+        <Button type="submit" form="product-form" size="xl" variant="gold" loading={pending} className="w-full">{siteT("บันทึก")}</Button>
       }
     >
-      <PageHeader title={title} backHref="/provider?tab=catalog" backLabel="สินค้า" />
+      <PageHeader title={title} backHref="/provider?tab=catalog" backLabel={siteT("สินค้า")} />
 
       <form
         id="product-form"
@@ -111,8 +111,8 @@ export function ProductForm({
         <Split
           className="xl:grid-cols-[minmax(0,42rem)_20rem]"
           aside={
-            <section aria-label="ตัวอย่างที่ลูกค้าเห็น" className="md:max-w-sm xl:max-w-none">
-              <p className="mb-2 text-sm text-muted-foreground">ตัวอย่างที่ลูกค้าเห็น</p>
+            <section aria-label={siteT("ตัวอย่างที่ลูกค้าเห็น")} className="md:max-w-sm xl:max-w-none">
+              <p className="mb-2 text-sm text-muted-foreground">{siteT("ตัวอย่างที่ลูกค้าเห็น")}</p>
               <div className="overflow-hidden surface">
                 <ShrineImage
                   src={imageUrls[0] ?? null}
@@ -123,17 +123,17 @@ export function ProductForm({
                   className="aspect-4/3 w-full"
                 />
                 <div className="flex flex-col gap-0.5 p-3.5">
-                  <p className="text-sm text-muted-foreground">{kind ? SHRINE_KINDS[kind] : "ยังไม่เลือกประเภท"}</p>
+                  <p className="text-sm text-muted-foreground">{kind ? siteT(SHRINE_KINDS[kind]) : siteT("ยังไม่เลือกประเภท")}</p>
                   <p className="line-clamp-2 min-h-[3.2em] text-base leading-snug font-medium">
-                    {name.trim() || "ชื่อศาลของคุณ"}
+                    {name.trim() || siteT("ชื่อศาลของคุณ")}
                   </p>
                   <div className="mt-1 flex items-center justify-between gap-2">
                     {previewValid ? (
                       <Price amount={previewPrice} />
                     ) : (
-                      <span className="text-sm text-muted-foreground">ยังไม่ใส่ราคา</span>
+                      <span className="text-sm text-muted-foreground">{siteT("ยังไม่ใส่ราคา")}</span>
                     )}
-                    <TonePill tone={open ? "good" : "neutral"}>{open ? "เปิดขาย" : "ปิดขาย"}</TonePill>
+                    <TonePill tone={open ? "good" : "neutral"}>{open ? siteT("เปิดขาย") : siteT("ปิดขาย")}</TonePill>
                   </div>
                 </div>
               </div>
@@ -144,27 +144,25 @@ export function ProductForm({
                 variant="gold"
                 loading={pending}
                 className="mt-4 hidden w-full lg:inline-flex"
-              >
-                บันทึก
-              </Button>
+              >{siteT("บันทึก")}</Button>
             </section>
           }
         >
           <div className="flex max-w-2xl flex-col gap-8">
             <Rise>
-              <FormSection title="รูปศาล">
+              <FormSection title={siteT("รูปศาล")}>
                 <div className="max-w-sm">
-                  <ImageUpload value={imageUrls} onChange={setImageUrls} max={1} label="เพิ่มรูปศาล" />
+                  <ImageUpload value={imageUrls} onChange={setImageUrls} max={1} label={siteT("เพิ่มรูปศาล")} />
                 </div>
               </FormSection>
             </Rise>
 
             <Rise i={1}>
-              <FormSection title="ข้อมูลศาล">
-                <Field id="product-name" label="ชื่อศาล" error={errors.name}>
+              <FormSection title={siteT("ข้อมูลศาล")}>
+                <Field id="product-name" label={siteT("ชื่อศาล")} error={errors.name}>
                   <Input
                     id="product-name"
-                    placeholder="เช่น ศาลพระภูมิไม้สัก 2 ชั้น"
+                    placeholder={siteT("เช่น ศาลพระภูมิไม้สัก 2 ชั้น")}
                     maxLength={120}
                     value={name}
                     onChange={(e) => {
@@ -175,7 +173,7 @@ export function ProductForm({
                     aria-describedby="product-name-hint"
                   />
                 </Field>
-                <Field id="product-description" label="รายละเอียด" hint="ขนาด วัสดุ และสิ่งที่รวมอยู่ในราคา (ไม่บังคับ)">
+                <Field id="product-description" label={siteT("รายละเอียด")} hint={siteT("ขนาด วัสดุ และสิ่งที่รวมอยู่ในราคา (ไม่บังคับ)")}>
                   <Textarea
                     id="product-description"
                     maxLength={1000}
@@ -184,7 +182,7 @@ export function ProductForm({
                   />
                 </Field>
                 <fieldset>
-                  <legend className="mb-2 text-base font-medium">ประเภทศาล</legend>
+                  <legend className="mb-2 text-base font-medium">{siteT("ประเภทศาล")}</legend>
                   <OptionCards
                     options={KIND_OPTIONS}
                     value={kind}
@@ -201,7 +199,7 @@ export function ProductForm({
             </Rise>
 
             <Rise i={2}>
-              <FormSection title="ราคาและการขาย">
+              <FormSection title={siteT("ราคาและการขาย")}>
                 <PriceField
                   id="product-price"
                   value={price}
@@ -209,17 +207,17 @@ export function ProductForm({
                     setPrice(v);
                     setErrors((s) => ({ ...s, price: undefined }));
                   }}
-                  placeholder="เช่น 3500"
+                  placeholder={siteT("เช่น 3500")}
                   error={errors.price}
                 />
                 <div className="flex items-center justify-between gap-4">
                   <div>
-                    <p className="text-base font-medium">เปิดขาย</p>
+                    <p className="text-base font-medium">{siteT("เปิดขาย")}</p>
                     <p className="text-sm text-muted-foreground">
-                      {open ? "ลูกค้าเห็นและสั่งได้" : "ลูกค้าจะไม่เห็นรายการนี้"}
+                      {open ? siteT("ลูกค้าเห็นและสั่งได้") : siteT("ลูกค้าจะไม่เห็นรายการนี้")}
                     </p>
                   </div>
-                  <StatusSwitch checked={open} onChange={setOpen} label="เปิดขายศาลนี้" />
+                  <StatusSwitch checked={open} onChange={setOpen} label={siteT("เปิดขายศาลนี้")} />
                 </div>
               </FormSection>
             </Rise>

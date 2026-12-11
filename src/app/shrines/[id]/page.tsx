@@ -8,7 +8,7 @@ import { OrderStatusBadge, RequestStatusBadge } from "@/components/status-badge"
 import { TwoColumn } from "@/components/page-layout";
 import { ShrineImage, ThumbArt } from "@/components/visuals";
 import { SERVICE_ART_NAME } from "@/app/orders/display";
-import { ageSince, bangkokDay, careSentence, dayDiff, daysAgoLabel, thaiShortDay } from "@/app/notifications/days";
+import { ageSince, bangkokDay, careSentence, dayDiff, daysAgoLabel, shortLocalDay } from "@/app/notifications/days";
 import { AREAS, ORDER_TYPES, REQUEST_TYPES, SHRINE_KINDS } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { requireUser } from "@/server/auth";
@@ -17,13 +17,19 @@ import { DeleteShrineButton } from "../delete-shrine-button";
 import { CareLogDeleteButton } from "./care-log-delete-button";
 import { CareLogForm } from "./care-log-form";
 import { CareTools } from "./care-tools";
+import { getSiteTranslation } from "@/server/site-translation";
 
-export const metadata: Metadata = { title: "รายละเอียดศาล" };
+
+export async function generateMetadata(): Promise<Metadata> {
+  const siteT = await getSiteTranslation();
+  return { title: siteT("รายละเอียดศาล") };
+}
 
 /** ผ่านกี่วันแล้วจึงชวนจดการดูแลครั้งต่อไป */
 const GENTLE_REMINDER_DAYS = 14;
 
 export default async function ShrineDetailPage({ params }: PageProps<"/shrines/[id]">) {
+  const siteT = await getSiteTranslation();
   const { id } = await params;
   const user = await requireUser(`/shrines/${id}`);
   const shrine = await getMyShrine(id, user.id);
@@ -32,14 +38,14 @@ export default async function ShrineDetailPage({ params }: PageProps<"/shrines/[
   // วันนี้ตามเวลาไทย คำนวณบนเซิร์ฟเวอร์เพื่อไม่ให้ค่าไม่ตรงกันตอน hydrate
   const today = bangkokDay(new Date());
   const hasRelated = shrine.orders.length > 0 || shrine.requests.length > 0;
-  const age = shrine.installedAt ? ageSince(bangkokDay(shrine.installedAt), today) : null;
+  const age = shrine.installedAt ? ageSince(bangkokDay(shrine.installedAt), today, siteT.locale) : null;
   const lastCareDay = shrine.careLogs[0] ? bangkokDay(shrine.careLogs[0].doneAt) : null;
   const daysSinceCare = lastCareDay ? dayDiff(lastCareDay, today) : null;
   const overdue = daysSinceCare !== null && daysSinceCare >= GENTLE_REMINDER_DAYS;
 
   const facts: { label: string; value: React.ReactNode }[] = [
-    { label: "ประเภท", value: SHRINE_KINDS[shrine.kind] },
-    { label: "พื้นที่", value: AREAS[shrine.area] },
+    { label: "ประเภท", value: siteT(SHRINE_KINDS[shrine.kind]) },
+    { label: "พื้นที่", value: siteT(AREAS[shrine.area]) },
     ...(shrine.address ? [{ label: "ที่อยู่", value: shrine.address }] : []),
     ...(shrine.installedAt
       ? [
@@ -47,7 +53,7 @@ export default async function ShrineDetailPage({ params }: PageProps<"/shrines/[
             label: "ตั้งเมื่อ",
             value: (
               <>
-                {thaiShortDay(shrine.installedAt)}
+                {shortLocalDay(shrine.installedAt, siteT.locale)}
                 {age ? <span className="text-muted-foreground"> ({age})</span> : null}
               </>
             ),
@@ -57,25 +63,25 @@ export default async function ShrineDetailPage({ params }: PageProps<"/shrines/[
   ];
 
   const serviceRows = (
-    <ListGroup label="บริการสำหรับศาลนี้">
+    <ListGroup label={siteT("บริการสำหรับศาลนี้")}>
       <ListRow
         href="/request/new?type=REPAIR"
         thumb={<ThumbArt service="repair" size="sm" />}
-        title="ขอซ่อม"
-        meta="รับใบเสนอราคาจากร้าน"
+        title={siteT("ขอซ่อม")}
+        meta={siteT("รับใบเสนอราคาจากร้าน")}
       />
       <ListRow
         href="/request/new?type=REMOVE"
         thumb={<ThumbArt service="move" size="sm" />}
-        title="ถอนหรือย้าย"
-        meta="รับใบเสนอราคาจากร้าน"
+        title={siteT("ถอนหรือย้าย")}
+        meta={siteT("รับใบเสนอราคาจากร้าน")}
       />
     </ListGroup>
   );
 
   return (
     <AppShell width="full">
-      <PageHeader title={shrine.name} backHref="/shrines" backLabel="ศาลของฉัน" />
+      <PageHeader title={shrine.name} backHref="/shrines" backLabel={siteT("ศาลของฉัน")} />
 
       {/* ฟอร์มสูงเกินหน้าต่างทั่วไป จึงไม่ติดค้าง (ถ้าติดค้างจะต้องเลื่อนในแผงเพื่อไปถึงปุ่มบันทึก) */}
       <TwoColumn
@@ -84,7 +90,7 @@ export default async function ShrineDetailPage({ params }: PageProps<"/shrines/[
         aside={
           <div className="flex flex-col gap-8 lg:border-l lg:border-border lg:pl-10 xl:pl-14">
             <section>
-              <h2 className="mb-5 font-display text-xl font-medium">จดการดูแล</h2>
+              <h2 className="mb-5 font-display text-xl font-medium">{siteT("จดการดูแล")}</h2>
               <CareLogForm shrineId={shrine.id} today={today} />
             </section>
             {serviceRows}
@@ -105,7 +111,7 @@ export default async function ShrineDetailPage({ params }: PageProps<"/shrines/[
             <dl className="mt-6 divide-y divide-border border-y border-border lg:mt-0">
               {facts.map((fact) => (
                 <div key={fact.label} className="flex items-baseline justify-between gap-6 py-3.5">
-                  <dt className="shrink-0 text-base text-muted-foreground">{fact.label}</dt>
+                  <dt className="shrink-0 text-base text-muted-foreground">{siteT.text(fact.label)}</dt>
                   <dd className="min-w-0 text-right text-base break-words">{fact.value}</dd>
                 </div>
               ))}
@@ -120,16 +126,12 @@ export default async function ShrineDetailPage({ params }: PageProps<"/shrines/[
               className={cn("mt-2.5 size-2.5 shrink-0 rounded-full", overdue ? "bg-gold" : "bg-muted-foreground")}
             />
             <span>
-              {careSentence(lastCareDay, today)}
+              {careSentence(lastCareDay, today, siteT.locale)}
               {overdue ? (
-                <span className="mt-0.5 block text-sm text-muted-foreground">
-                  ถ้าได้ดูแลศาลแล้ว จดไว้ได้เลย
-                </span>
+                <span className="mt-0.5 block text-sm text-muted-foreground">{siteT("ถ้าได้ดูแลศาลแล้ว จดไว้ได้เลย")}</span>
               ) : null}
               {lastCareDay === null ? (
-                <span className="mt-0.5 block text-sm text-muted-foreground">
-                  จดสิ่งที่ทำไว้ จะได้เห็นประวัติครบในที่เดียว
-                </span>
+                <span className="mt-0.5 block text-sm text-muted-foreground">{siteT("จดสิ่งที่ทำไว้ จะได้เห็นประวัติครบในที่เดียว")}</span>
               ) : null}
             </span>
           </p>
@@ -138,7 +140,7 @@ export default async function ShrineDetailPage({ params }: PageProps<"/shrines/[
         <div className="mt-8 lg:hidden">{serviceRows}</div>
 
         <div className="lg:hidden">
-          <SectionTitle>จดการดูแล</SectionTitle>
+          <SectionTitle>{siteT("จดการดูแล")}</SectionTitle>
           <CareLogForm shrineId={shrine.id} today={today} />
         </div>
 
@@ -146,14 +148,12 @@ export default async function ShrineDetailPage({ params }: PageProps<"/shrines/[
           className="lg:mt-12"
           action={
             shrine.careLogs.length > 0 ? (
-              <span className="numeric pb-1 text-sm text-muted-foreground">{shrine.careLogs.length} รายการ</span>
+              <span className="numeric pb-1 text-sm text-muted-foreground">{shrine.careLogs.length}{" " + siteT("รายการ")}</span>
             ) : undefined
           }
-        >
-          ประวัติการดูแล
-        </SectionTitle>
+        >{siteT("ประวัติการดูแล")}</SectionTitle>
         {shrine.careLogs.length === 0 ? (
-          <p className="text-base text-muted-foreground">ยังไม่มีบันทึก</p>
+          <p className="text-base text-muted-foreground">{siteT("ยังไม่มีบันทึก")}</p>
         ) : (
           <ol className="ml-1.5 border-l border-border">
             {shrine.careLogs.map((log, index) => {
@@ -165,7 +165,7 @@ export default async function ShrineDetailPage({ params }: PageProps<"/shrines/[
                     className="absolute top-2 -left-[0.3125rem] size-2.5 rounded-full bg-foreground ring-4 ring-background"
                   />
                   <p className="text-sm text-muted-foreground">
-                    {thaiShortDay(log.doneAt)} · {daysAgoLabel(dayDiff(logDay, today))}
+                    {shortLocalDay(log.doneAt, siteT.locale)} · {daysAgoLabel(dayDiff(logDay, today), siteT.locale)}
                   </p>
                   <p className="mt-0.5 text-base font-medium break-words">{log.title}</p>
                   {log.note ? (
@@ -185,15 +185,15 @@ export default async function ShrineDetailPage({ params }: PageProps<"/shrines/[
 
         {hasRelated ? (
           <>
-            <SectionTitle>งานที่เกี่ยวกับศาลนี้</SectionTitle>
-            <ListGroup label="งานที่เกี่ยวกับศาลนี้">
+            <SectionTitle>{siteT("งานที่เกี่ยวกับศาลนี้")}</SectionTitle>
+            <ListGroup label={siteT("งานที่เกี่ยวกับศาลนี้")}>
               {shrine.orders.map((order) => (
                 <ListRow
                   key={`order-${order.id}`}
                   href={`/orders/${order.id}`}
                   thumb={<ThumbArt service={SERVICE_ART_NAME[order.type]} size="sm" />}
                   title={order.title}
-                  meta={`${ORDER_TYPES[order.type]} · ${thaiShortDay(order.createdAt)}`}
+                  meta={`${siteT(ORDER_TYPES[order.type])} · ${shortLocalDay(order.createdAt, siteT.locale)}`}
                   trailing={<OrderStatusBadge status={order.status} />}
                 />
               ))}
@@ -202,8 +202,8 @@ export default async function ShrineDetailPage({ params }: PageProps<"/shrines/[
                   key={`request-${request.id}`}
                   href={`/requests/${request.id}`}
                   thumb={<ThumbArt service={SERVICE_ART_NAME[request.type]} size="sm" />}
-                  title={REQUEST_TYPES[request.type]}
-                  meta={`คำขอใบเสนอราคา · ${thaiShortDay(request.createdAt)}`}
+                  title={siteT.text(REQUEST_TYPES[request.type])}
+                  meta={siteT("คำขอใบเสนอราคา · {0}", shortLocalDay(request.createdAt, siteT.locale))}
                   trailing={<RequestStatusBadge status={request.status} />}
                 />
               ))}
@@ -211,7 +211,7 @@ export default async function ShrineDetailPage({ params }: PageProps<"/shrines/[
           </>
         ) : null}
 
-        <SectionTitle>ตัวช่วยดูแล</SectionTitle>
+        <SectionTitle>{siteT("ตัวช่วยดูแล")}</SectionTitle>
         <CareTools />
 
         <div className="mt-10 lg:max-w-xs">

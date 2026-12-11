@@ -1,5 +1,6 @@
 import { customerMoney, type CustomerLocale } from "@/lib/customer-locale";
 import { cn } from "@/lib/utils";
+import { useSiteTranslation } from "#site-translation";
 
 export const priceSizes = {
   sm: "text-base",
@@ -32,7 +33,7 @@ export function Price({
   emphasis = false,
   smallSymbol = false,
   className,
-  locale = "th",
+  locale: localeOverride,
 }: {
   amount: number;
   size?: keyof typeof priceSizes;
@@ -51,13 +52,15 @@ export function Price({
   className?: string;
   locale?: CustomerLocale;
 }) {
+  const siteT = useSiteTranslation();
+  const locale = localeOverride ?? siteT.locale;
   return (
     <span className={cn("inline-flex flex-wrap items-baseline gap-x-1.5", className)}>
       {prefix ? <span className="text-sm text-muted-foreground">{prefix}</span> : null}
       <span className={priceNumberClass(size, emphasis)}>
         {smallSymbol && locale === "th" ? (
           <>
-            <span className="mr-px text-[0.78em]">฿</span>
+            <span className="mr-px text-[0.78em]">{siteT("฿")}</span>
             {amount.toLocaleString("en-US")}
           </>
         ) : (

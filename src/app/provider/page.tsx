@@ -25,8 +25,13 @@ import { providerNavBadges } from "./nav-data";
 import { ProviderNav } from "./provider-nav";
 import { ProviderProfileForm } from "./provider-profile-form";
 import { parseRequestFilter, RequestsTab } from "./requests-tab";
+import { getSiteTranslation } from "@/server/site-translation";
 
-export const metadata: Metadata = { title: "ร้านของฉัน" };
+
+export async function generateMetadata(): Promise<Metadata> {
+  const siteT = await getSiteTranslation();
+  return { title: siteT("ร้านของฉัน") };
+}
 
 const TABS = [
   { value: "orders", label: "งาน" },
@@ -44,6 +49,7 @@ function parseTab(raw: string | string[] | undefined): Tab {
 }
 
 export default async function ProviderPage({ searchParams }: PageProps<"/provider">) {
+  const siteT = await getSiteTranslation();
   const user = await requireUser("/provider");
   const provider = await getMyProvider(user.id);
 
@@ -77,9 +83,9 @@ export default async function ProviderPage({ searchParams }: PageProps<"/provide
       <Rise>
         <div className="-mt-1 flex flex-wrap items-center gap-x-4 gap-y-1 text-base text-muted-foreground">
           <ProviderStatusBadge status={provider.status} />
-          <Link href="/provider/finance" className="inline-flex min-h-11 items-center font-medium text-foreground underline underline-offset-4">การเงินร้าน</Link>
-          <span>{PROVIDER_KINDS[provider.kind]}</span>
-          {provider.areas.length > 0 ? <span>{provider.areas.map((a) => AREAS[a]).join(" · ")}</span> : null}
+          <Link href="/provider/finance" className="inline-flex min-h-11 items-center font-medium text-foreground underline underline-offset-4">{siteT("การเงินร้าน")}</Link>
+          <span>{siteT.text(PROVIDER_KINDS[provider.kind])}</span>
+          {provider.areas.length > 0 ? <span>{provider.areas.map((a) => siteT(AREAS[a])).join(" · ")}</span> : null}
           <Rating
             value={provider.rating}
             count={provider.rating === null ? undefined : provider.reviewCount}
@@ -89,9 +95,7 @@ export default async function ProviderPage({ searchParams }: PageProps<"/provide
             <Link
               href={`/shops/${provider.id}`}
               className="inline-flex min-h-11 items-center font-medium text-foreground underline underline-offset-4 lg:min-h-9"
-            >
-              ดูหน้าร้านที่ลูกค้าเห็น
-            </Link>
+            >{siteT("ดูหน้าร้านที่ลูกค้าเห็น")}</Link>
           ) : null}
         </div>
       </Rise>
@@ -100,27 +104,23 @@ export default async function ProviderPage({ searchParams }: PageProps<"/provide
         <div className="mt-5 flex items-start gap-4 surface-quiet p-4">
           <ArchMark className="mt-0.5 size-9" />
           <div className="min-w-0">
-            <p className="text-base font-medium">รอทีมงานตรวจสอบร้าน</p>
-            <p className="text-sm text-muted-foreground">
-              ระหว่างนี้เพิ่มศาลและบริการไว้ก่อนได้ ลูกค้าจะเห็นร้านเมื่อผ่านการตรวจสอบ
-            </p>
+            <p className="text-base font-medium">{siteT("รอทีมงานตรวจสอบร้าน")}</p>
+            <p className="text-sm text-muted-foreground">{siteT("ระหว่างนี้เพิ่มศาลและบริการไว้ก่อนได้ ลูกค้าจะเห็นร้านเมื่อผ่านการตรวจสอบ")}</p>
           </div>
         </div>
       ) : null}
       {provider.status === "REJECTED" ? (
-        <Notice tone="rose" className="mt-5">
-          ใบสมัครไม่ผ่านการตรวจสอบ กรุณาติดต่อทีมงาน
-        </Notice>
+        <Notice tone="rose" className="mt-5">{siteT("ใบสมัครไม่ผ่านการตรวจสอบ กรุณาติดต่อทีมงาน")}</Notice>
       ) : null}
 
       <Rise i={1} className="lg:hidden">
-        <nav aria-label="เมนูร้าน" className="mt-5">
+        <nav aria-label={siteT("เมนูร้าน")} className="mt-5">
           <ChipRow>
             {TABS.map((t) => {
               const count = badges[t.value as "orders" | "requests"] ?? 0;
               return (
                 <Chip key={t.value} href={`/provider?tab=${t.value}`} active={t.value === tab}>
-                  {t.label}
+                  {siteT.text(t.label)}
                   {count > 0 ? <span className="numeric opacity-70">{count}</span> : null}
                 </Chip>
               );

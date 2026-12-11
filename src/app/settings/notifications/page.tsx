@@ -5,16 +5,22 @@ import { requireUser } from "@/server/auth";
 import { getSettings } from "@/server/queries";
 import { AccountNav } from "../account-nav";
 import { NotificationSettings } from "./notification-settings";
+import { getSiteTranslation } from "@/server/site-translation";
 
-export const metadata: Metadata = { title: "การแจ้งเตือน" };
+
+export async function generateMetadata(): Promise<Metadata> {
+  const siteT = await getSiteTranslation();
+  return { title: siteT("การแจ้งเตือน") };
+}
 
 export default async function NotificationSettingsPage() {
+  const siteT = await getSiteTranslation();
   const user = await requireUser("/settings/notifications");
   const settings = await getSettings(user.id);
 
   return (
     <AppShell side={<AccountNav />}>
-      <PageHeader title="การแจ้งเตือน" backHref="/settings" />
+      <PageHeader title={siteT("การแจ้งเตือน")} backHref="/settings" />
       <Rise>
         <NotificationSettings
           initial={{
@@ -23,9 +29,7 @@ export default async function NotificationSettingsPage() {
             notifyVows: settings.notifyVows,
           }}
         />
-        <p className="mt-4 px-1 text-sm text-muted-foreground">
-          ตอนนี้แจ้งเตือนเฉพาะในแอป ดูได้ที่ไอคอนกระดิ่ง บันทึกให้ทันทีที่แตะ
-        </p>
+        <p className="mt-4 px-1 text-sm text-muted-foreground">{siteT("ตอนนี้แจ้งเตือนเฉพาะในแอป ดูได้ที่ไอคอนกระดิ่ง บันทึกให้ทันทีที่แตะ")}</p>
       </Rise>
     </AppShell>
   );

@@ -14,9 +14,11 @@ import { createVow } from "@/server/actions/customer";
 import { ExpandableMap } from "@/components/map/expandable-map";
 import { LocationPicker } from "@/components/map/location-picker";
 import type { LatLng } from "@/lib/geo";
+import { useSiteTranslation } from "#site-translation";
 
 /** minRemindAt คือวันเตือนที่เร็วที่สุด (YYYY-MM-DD) คำนวณบนเซิร์ฟเวอร์ */
 export function VowForm({ minRemindAt }: { minRemindAt: string }) {
+  const siteT = useSiteTranslation();
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const [pending, startTransition] = useTransition();
@@ -46,7 +48,7 @@ export function VowForm({ minRemindAt }: { minRemindAt: string }) {
         remindAt: remindAt || undefined,
       });
       if (!res.ok) {
-        toast.error(res.error);
+        toast.error(siteT(res.error));
         return;
       }
       router.push(`/vows/${res.data.vowId}`);
@@ -57,22 +59,18 @@ export function VowForm({ minRemindAt }: { minRemindAt: string }) {
     <AppShell
       width="narrow"
       footer={
-        <Button type="submit" form="vow-form" variant="gold" size="xl" className="w-full" loading={pending}>
-          บันทึก
-        </Button>
+        <Button type="submit" form="vow-form" variant="gold" size="xl" className="w-full" loading={pending}>{siteT("บันทึก")}</Button>
       }
     >
-      <PageHeader title="บันทึกการบนใหม่" subtitle="เห็นได้เฉพาะคุณ" backHref="/vows" backLabel="สมุดบน" />
+      <PageHeader title={siteT("บันทึกการบนใหม่")} subtitle={siteT("เห็นได้เฉพาะคุณ")} backHref="/vows" backLabel={siteT("สมุดบน")} />
 
       <form id="vow-form" ref={formRef} onSubmit={submit} noValidate className="flex flex-col gap-7">
         <div>
-          <Label htmlFor="place" className="mb-2 text-base">
-            บนไว้กับใคร ที่ไหน
-          </Label>
+          <Label htmlFor="place" className="mb-2 text-base">{siteT("บนไว้กับใคร ที่ไหน")}</Label>
           <Input
             id="place"
             maxLength={200}
-            placeholder="เช่น ศาลพระภูมิที่บ้าน"
+            placeholder={siteT("เช่น ศาลพระภูมิที่บ้าน")}
             value={place}
             onChange={(e) => {
               setPlace(e.target.value);
@@ -82,20 +80,19 @@ export function VowForm({ minRemindAt }: { minRemindAt: string }) {
             aria-describedby="place-hint"
           />
           <FieldHint id="place-hint" error={errors.place} />
-          <ExpandableMap className="mt-4" hasPin={Boolean(location)} title="ปักหมุดสถานที่บน (ไม่บังคับ)" hint="จำตำแหน่งไว้เปิดเส้นทางเมื่อกลับมาแก้บน">
+          <ExpandableMap className="mt-4" hasPin={Boolean(location)} title={siteT("ปักหมุดสถานที่บน (ไม่บังคับ)")} hint={siteT("จำตำแหน่งไว้เปิดเส้นทางเมื่อกลับมาแก้บน")}>
             <LocationPicker value={location} onChange={setLocation} />
-            <p className="mt-3 text-sm text-muted-foreground">พิกัดบันทึกไว้ในสมุดส่วนตัว แยกจากชื่อสถานที่ด้านบน ไม่ต้องใช้ตำแหน่งปัจจุบันก็ปักหมุดได้</p>
+            <p className="mt-3 text-sm text-muted-foreground">{siteT("พิกัดบันทึกไว้ในสมุดส่วนตัว แยกจากชื่อสถานที่ด้านบน ไม่ต้องใช้ตำแหน่งปัจจุบันก็ปักหมุดได้")}</p>
           </ExpandableMap>
         </div>
 
         <div>
-          <Label htmlFor="wish" className="mb-2 text-base">
-            ขอเรื่องอะไร <span className="font-normal text-muted-foreground">(ไม่บังคับ)</span>
+          <Label htmlFor="wish" className="mb-2 text-base">{siteT("ขอเรื่องอะไร") + " "}<span className="font-normal text-muted-foreground">{siteT("(ไม่บังคับ)")}</span>
           </Label>
           <Textarea
             id="wish"
             maxLength={500}
-            placeholder="เช่น ขอให้สอบผ่าน"
+            placeholder={siteT("เช่น ขอให้สอบผ่าน")}
             value={wish}
             onChange={(e) => setWish(e.target.value)}
             className="text-base"
@@ -103,13 +100,11 @@ export function VowForm({ minRemindAt }: { minRemindAt: string }) {
         </div>
 
         <div>
-          <Label htmlFor="promise" className="mb-2 text-base">
-            สัญญาว่าจะถวายอะไร
-          </Label>
+          <Label htmlFor="promise" className="mb-2 text-base">{siteT("สัญญาว่าจะถวายอะไร")}</Label>
           <Input
             id="promise"
             maxLength={500}
-            placeholder="เช่น พวงมาลัย 9 พวง"
+            placeholder={siteT("เช่น พวงมาลัย 9 พวง")}
             value={promise}
             onChange={(e) => {
               setPromise(e.target.value);
@@ -122,11 +117,10 @@ export function VowForm({ minRemindAt }: { minRemindAt: string }) {
         </div>
 
         <div>
-          <Label htmlFor="remindAt" className="mb-2 text-base">
-            เตือนฉันวันที่ <span className="font-normal text-muted-foreground">(ไม่บังคับ)</span>
+          <Label htmlFor="remindAt" className="mb-2 text-base">{siteT("เตือนฉันวันที่") + " "}<span className="font-normal text-muted-foreground">{siteT("(ไม่บังคับ)")}</span>
           </Label>
           <ThaiDateField id="remindAt" min={minRemindAt} value={remindAt} onChange={setRemindAt} aria-describedby="remind-hint" />
-          <FieldHint id="remind-hint">เตือนในแอปเมื่อถึงวันนั้น</FieldHint>
+          <FieldHint id="remind-hint">{siteT("เตือนในแอปเมื่อถึงวันนั้น")}</FieldHint>
         </div>
       </form>
     </AppShell>

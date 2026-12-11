@@ -5,6 +5,7 @@ import { Label } from "@/components/ui/label";
 import { DEPOSIT_RATE } from "@/lib/constants";
 import { formatBaht } from "@/lib/format";
 import { cn } from "@/lib/utils";
+import { useSiteTranslation } from "#site-translation";
 
 /**
  * กลุ่มช่องกรอกที่เกี่ยวข้องกัน (v6): ไม่มีกล่อง ช่องวางบนหน้าตรง ๆ คั่นกลุ่มด้วยเส้นบางและหัวข้อสั้น
@@ -55,10 +56,11 @@ export function Field({
   error?: string | null;
   children: React.ReactNode;
 }) {
+  const siteT = useSiteTranslation();
   return (
     <div className="flex flex-col">
       <Label htmlFor={id} className="mb-2 text-base font-medium">
-        {label}
+        {siteT.text(label)}
       </Label>
       {children}
       <FieldHint id={`${id}-hint`} error={error}>
@@ -86,16 +88,17 @@ export function PriceField({
   error?: string | null;
   showDeposit?: boolean;
 }) {
+  const siteT = useSiteTranslation();
   const amount = parseWholeBaht(value);
   const valid = amount !== null && amount >= 1;
   return (
     <Field
       id={id}
-      label={label}
+      label={siteT.text(label)}
       error={error}
       hint={
         showDeposit && valid
-          ? `ลูกค้าจะจ่ายมัดจำ ${formatBaht(Math.round(amount * DEPOSIT_RATE))} (${Math.round(DEPOSIT_RATE * 100)}%) และจ่ายส่วนที่เหลือเมื่อตรวจรับงาน`
+          ? siteT("ลูกค้าจะจ่ายมัดจำ {0} ({1}%) และจ่ายส่วนที่เหลือเมื่อตรวจรับงาน", formatBaht(Math.round(amount * DEPOSIT_RATE), siteT.locale), Math.round(DEPOSIT_RATE * 100))
           : undefined
       }
     >
@@ -103,9 +106,7 @@ export function PriceField({
         <span
           aria-hidden="true"
           className="pointer-events-none absolute top-1/2 left-4 -translate-y-1/2 font-display text-lg font-normal text-muted-foreground"
-        >
-          ฿
-        </span>
+        >{siteT("฿")}</span>
         <Input
           id={id}
           type="text"

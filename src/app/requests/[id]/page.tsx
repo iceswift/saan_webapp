@@ -23,6 +23,8 @@ import { requireUser } from "@/server/auth";
 import { getMyRequest } from "@/server/queries";
 import { VerifiedPill } from "@/app/shops/public-parts";
 import { AcceptQuoteButton, CloseRequestButton } from "./request-actions";
+import { getSiteTranslation } from "@/server/site-translation";
+
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: customerText(await getCustomerLocale(), "คำขอใบเสนอราคา", "Quote request") };
@@ -83,6 +85,7 @@ function noteLines(note: string): string[] {
 }
 
 export default async function RequestPage({ params }: PageProps<"/requests/[id]">) {
+  const siteT = await getSiteTranslation();
   const { id } = await params;
   const user = await requireUser(`/requests/${id}`);
   const [request, locale] = await Promise.all([getMyRequest(id, user.id), getCustomerLocale()]);
@@ -130,7 +133,7 @@ export default async function RequestPage({ params }: PageProps<"/requests/[id]"
 
       <Rise>
         <StatusLine
-          title={status.title}
+          title={siteT.text(status.title)}
           detail={status.detail}
           tone={status.tone}
           steps={request.status === "CLOSED" ? undefined : flow}

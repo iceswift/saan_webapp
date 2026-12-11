@@ -1,5 +1,6 @@
 "use client";
 
+import { useSiteTranslation } from "#site-translation";
 import { useState } from "react";
 import { ChevronDown, MapPin } from "lucide-react";
 import { customerText, type CustomerLocale } from "@/lib/customer-locale";
@@ -13,10 +14,10 @@ import { cn } from "@/lib/utils";
  */
 export function ExpandableMap({
   children,
-  locale = "th",
+  locale: localeOverride,
   hasPin = false,
-  title = customerText(locale, "ปักหมุดที่ตั้ง (ไม่บังคับ)", "Pin the location (optional)"),
-  hint = customerText(locale, "ช่วยให้ร้านหาที่ได้ง่ายขึ้น", "Helps the shop find the location."),
+  title: titleOverride,
+  hint: hintOverride,
   defaultOpen = false,
   className,
 }: {
@@ -28,6 +29,10 @@ export function ExpandableMap({
   defaultOpen?: boolean;
   className?: string;
 }) {
+  const siteT = useSiteTranslation();
+  const locale = localeOverride ?? siteT.locale;
+  const title = titleOverride ?? customerText(locale, "ปักหมุดที่ตั้ง (ไม่บังคับ)", "Pin the location (optional)");
+  const hint = hintOverride ?? customerText(locale, "ช่วยให้ร้านหาที่ได้ง่ายขึ้น", "Helps the shop find the location.");
   const [open, setOpen] = useState(defaultOpen);
   return (
     <details

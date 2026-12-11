@@ -1,11 +1,13 @@
 import { AppShell } from "@/components/app-shell";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useSiteTranslation } from "#site-translation";
 
 /** โครงรอโหลดของหน้างานของฉัน: หัวเรื่อง ชิปกรอง และกลุ่มแถวที่มีภาพย่อ */
 export default function OrdersLoading() {
+  const siteT = useSiteTranslation();
   return (
     <AppShell nav width="full">
-      <div aria-busy="true" aria-label="กำลังโหลด">
+      <div aria-busy="true" aria-label={siteT("กำลังโหลด")}>
         <Skeleton className="mb-6 h-9 w-2/3 rounded-xl lg:h-11 lg:w-80" />
         <div className="mb-4 flex gap-2">
           <Skeleton className="h-11 w-24 rounded-full" />

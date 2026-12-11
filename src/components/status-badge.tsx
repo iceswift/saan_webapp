@@ -9,6 +9,7 @@ import {
   type RequestStatus,
   type VowStatus,
 } from "@/lib/constants";
+import { useSiteTranslation } from "#site-translation";
 
 const tones = {
   neutral: "bg-muted text-muted-foreground",
@@ -75,17 +76,21 @@ const providerTone: Record<ProviderStatus, Tone> = {
 };
 
 export function OrderStatusBadge({ status }: { status: OrderStatus }) {
-  return <Pill tone={orderTone[status]}>{ORDER_STATUS[status]}</Pill>;
+  const siteT = useSiteTranslation();
+  return <Pill tone={orderTone[status]}>{siteT.text(ORDER_STATUS[status])}</Pill>;
 }
 
 export function RequestStatusBadge({ status }: { status: RequestStatus }) {
-  return <Pill tone={requestTone[status]}>{REQUEST_STATUS[status]}</Pill>;
+  const siteT = useSiteTranslation();
+  return <Pill tone={requestTone[status]}>{siteT.text(REQUEST_STATUS[status])}</Pill>;
 }
 
 export function VowStatusBadge({ status }: { status: VowStatus }) {
-  return <Pill tone={vowTone[status]}>{VOW_STATUS[status]}</Pill>;
+  const siteT = useSiteTranslation();
+  return <Pill tone={vowTone[status]}>{siteT.text(VOW_STATUS[status])}</Pill>;
 }
 
 export function ProviderStatusBadge({ status }: { status: ProviderStatus }) {
-  return <Pill tone={providerTone[status]}>{PROVIDER_STATUS[status]}</Pill>;
+  const siteT = useSiteTranslation();
+  return <Pill tone={providerTone[status]}>{siteT.text(PROVIDER_STATUS[status])}</Pill>;
 }

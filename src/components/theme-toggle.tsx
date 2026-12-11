@@ -5,6 +5,7 @@ import { Check, Monitor, Moon, Sun, type LucideIcon } from "lucide-react";
 import { useTheme } from "next-themes";
 import type { ThemeChoice } from "@/lib/prefs";
 import { cn } from "@/lib/utils";
+import { useSiteTranslation } from "#site-translation";
 
 const OPTIONS: { value: ThemeChoice; label: string; description: string; icon: LucideIcon }[] = [
   { value: "light", label: "สว่าง", description: "พื้นงาช้างนวล", icon: Sun },
@@ -87,6 +88,7 @@ export function ThemeToggle({
   variant?: "cards" | "icons" | "button";
   className?: string;
 }) {
+  const siteT = useSiteTranslation();
   const { current, choose } = useThemeChoice();
   const { resolvedTheme } = useTheme();
 
@@ -96,8 +98,8 @@ export function ThemeToggle({
     return (
       <button
         type="button"
-        aria-label="สลับธีมสว่างหรือมืด"
-        title="สลับธีมสว่างหรือมืด"
+        aria-label={siteT("สลับธีมสว่างหรือมืด")}
+        title={siteT("สลับธีมสว่างหรือมืด")}
         onClick={() => choose(resolvedTheme === "dark" ? "light" : "dark")}
         className={cn(
           "flex size-10 shrink-0 items-center justify-center rounded-full text-foreground transition-[transform,background-color] hover:bg-muted active:scale-95",
@@ -125,7 +127,7 @@ export function ThemeToggle({
     return (
       <div
         role="radiogroup"
-        aria-label="ธีมสี"
+        aria-label={siteT("ธีมสี")}
         className="inline-flex shrink-0 gap-0.5 rounded-full border border-border p-1"
       >
         {OPTIONS.map(({ value, label, icon: Icon }) => {
@@ -136,8 +138,8 @@ export function ThemeToggle({
               type="button"
               role="radio"
               aria-checked={on}
-              aria-label={label}
-              title={label}
+              aria-label={siteT.text(label)}
+              title={siteT.text(label)}
               onClick={() => choose(value)}
               className={cn(
                 "flex size-11 items-center justify-center rounded-full transition-[background-color,color,transform] duration-200 active:scale-90",
@@ -155,7 +157,7 @@ export function ThemeToggle({
   }
 
   return (
-    <div role="radiogroup" aria-label="ธีมสี" className="grid grid-cols-3 gap-3">
+    <div role="radiogroup" aria-label={siteT("ธีมสี")} className="grid grid-cols-3 gap-3">
       {OPTIONS.map(({ value, label, description }) => {
         const on = current === value;
         return (
@@ -184,8 +186,8 @@ export function ThemeToggle({
                 {on ? <Check className="size-3.5" strokeWidth={3} /> : null}
               </span>
             </span>
-            <span className="px-1 text-center text-base font-medium whitespace-nowrap">{label}</span>
-            <span className="sr-only">{description}</span>
+            <span className="px-1 text-center text-base font-medium whitespace-nowrap">{siteT.text(label)}</span>
+            <span className="sr-only">{siteT(description)}</span>
           </button>
         );
       })}

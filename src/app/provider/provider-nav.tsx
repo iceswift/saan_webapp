@@ -2,6 +2,7 @@
 
 import { CalendarDays, ClipboardList, Inbox, Package, Store } from "lucide-react";
 import { WorkspaceNav } from "./workspace-nav";
+import { useSiteTranslation } from "#site-translation";
 
 export type ProviderSection = "orders" | "calendar" | "requests" | "catalog" | "profile";
 
@@ -13,10 +14,11 @@ export function ProviderNav({
   current: ProviderSection;
   badges?: { orders?: number; requests?: number };
 }) {
+  const siteT = useSiteTranslation();
   return (
     <WorkspaceNav
-      title="ร้านของฉัน"
-      label="เมนูร้าน"
+      title={siteT("ร้านของฉัน")}
+      label={siteT("เมนูร้าน")}
       current={current}
       items={[
         { key: "orders", href: "/provider?tab=orders", label: "งาน", icon: ClipboardList, badge: badges?.orders },

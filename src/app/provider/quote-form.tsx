@@ -10,6 +10,7 @@ import { Button } from "@/components/ui/button";
 import { Textarea } from "@/components/ui/textarea";
 import { sendQuote } from "@/server/actions/provider";
 import { Field, PriceField, priceError } from "./form-bits";
+import { useSiteTranslation } from "#site-translation";
 
 /** ฟอร์มส่งหรือแก้ไขใบเสนอราคาในคำขอหนึ่งรายการ (ปุ่มกดได้เสมอ ตรวจตอนกด) */
 export function QuoteForm({
@@ -19,6 +20,7 @@ export function QuoteForm({
   requestId: string;
   myQuote: { price: number; note: string } | null;
 }) {
+  const siteT = useSiteTranslation();
   const [priceText, setPriceText] = useState(myQuote ? String(myQuote.price) : "");
   const [note, setNote] = useState(myQuote?.note ?? "");
   const [error, setError] = useState<string | undefined>();
@@ -36,10 +38,10 @@ export function QuoteForm({
     startTransition(async () => {
       const res = await sendQuote({ requestId, price: parseWholeBaht(priceText) ?? 0, note: note.trim() });
       if (!res.ok) {
-        toast.error(res.error);
+        toast.error(siteT(res.error));
         return;
       }
-      toast.success("ส่งใบเสนอราคาแล้ว");
+      toast.success(siteT("ส่งใบเสนอราคาแล้ว"));
     });
   }
 
@@ -55,19 +57,19 @@ export function QuoteForm({
     >
       <PriceField
         id={`price-${requestId}`}
-        label="ราคาที่เสนอ (บาท)"
+        label={siteT("ราคาที่เสนอ (บาท)")}
         value={priceText}
         onChange={(v) => {
           setPriceText(v);
           setError(undefined);
         }}
-        placeholder="เช่น 3500"
+        placeholder={siteT("เช่น 3500")}
         error={error}
       />
-      <Field id={`note-${requestId}`} label="รายละเอียดที่รวมในราคา">
+      <Field id={`note-${requestId}`} label={siteT("รายละเอียดที่รวมในราคา")}>
         <Textarea
           id={`note-${requestId}`}
-          placeholder="เช่น ค่าแรง ค่าขนส่ง และของถวาย"
+          placeholder={siteT("เช่น ค่าแรง ค่าขนส่ง และของถวาย")}
           maxLength={1000}
           value={note}
           onChange={(e) => setNote(e.target.value)}
@@ -75,7 +77,7 @@ export function QuoteForm({
       </Field>
       <Button type="submit" size="xl" loading={pending} className="w-full sm:w-fit">
         <Send />
-        {myQuote ? "บันทึกใบเสนอราคา" : "ส่งใบเสนอราคา"}
+        {myQuote ? siteT("บันทึกใบเสนอราคา") : siteT("ส่งใบเสนอราคา")}
       </Button>
     </form>
   );

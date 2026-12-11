@@ -17,6 +17,7 @@ import { formatBaht } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import type { PendingPayment } from "@/lib/payment-result";
 import { cancelOrder, confirmCompletion, payDeposit, submitReview } from "@/server/actions/orders";
+import { useSiteTranslation } from "#site-translation";
 
 const METHODS: PaymentMethod[] = ["PROMPTPAY", "CARD"];
 const STARS = [1, 2, 3, 4, 5] as const;
@@ -31,8 +32,9 @@ function PaymentMethodPicker({
   onChange: (method: PaymentMethod) => void;
   promptPayOnly?: boolean;
 }) {
+  const siteT = useSiteTranslation();
   return (
-    <div className="flex flex-col gap-2" role="group" aria-label="วิธีชำระเงิน">
+    <div className="flex flex-col gap-2" role="group" aria-label={siteT("วิธีชำระเงิน")}>
       {(promptPayOnly ? METHODS.filter((method) => method === "PROMPTPAY") : METHODS).map((method) => {
         const on = value === method;
         return (
@@ -43,7 +45,7 @@ function PaymentMethodPicker({
             onClick={() => onChange(method)}
             className="surface flex min-h-12 w-full items-center gap-3 px-4 py-2 text-left transition-colors hover:bg-muted"
           >
-            <span className="flex-1 text-base font-medium">{PAYMENT_METHODS[method]}</span>
+            <span className="flex-1 text-base font-medium">{siteT.text(PAYMENT_METHODS[method])}</span>
             <span
               aria-hidden="true"
               className={cn(
@@ -61,22 +63,24 @@ function PaymentMethodPicker({
 }
 
 function AmountBlock({ label, amount }: { label: string; amount: number }) {
+  const siteT = useSiteTranslation();
   return (
     <div>
-      <h2 className="text-base font-medium">{label}</h2>
+      <h2 className="text-base font-medium">{siteT.text(label)}</h2>
       <PriceTicker amount={amount} size="xl" emphasis />
     </div>
   );
 }
 
 function PendingQr({ payment }: { payment: PendingPayment }) {
-  return <section className="flex flex-col gap-3" aria-label="คิวอาร์โค้ดชำระเงินทดสอบ">
-    <p role="status" className="text-base">รอชำระเงินทดสอบ</p>
+  const siteT = useSiteTranslation();
+  return <section className="flex flex-col gap-3" aria-label={siteT("คิวอาร์โค้ดชำระเงินทดสอบ")}>
+    <p role="status" className="text-base">{siteT("รอชำระเงินทดสอบ")}</p>
     {/* Provider-validated HTTPS document; do not optimize or forward API credentials. */}
     {/* eslint-disable-next-line @next/next/no-img-element */}
-    <img src={payment.qrUrl} alt="คิวอาร์โค้ด PromptPay สำหรับรายการทดสอบ" width={256} height={256} className="mx-auto size-64 rounded-lg" />
-    <p className="text-sm text-muted-foreground">โหมดทดสอบ ไม่ต้องสแกนหรือโอนเงินจริง ให้เปลี่ยนสถานะใน Omise Test Dashboard แล้วกดตรวจสอบ</p>
-    <p className="text-sm text-muted-foreground">หมดอายุ {new Intl.DateTimeFormat("th-TH", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Bangkok" }).format(new Date(payment.expiresAt))}</p>
+    <img src={payment.qrUrl} alt={siteT("คิวอาร์โค้ด PromptPay สำหรับรายการทดสอบ")} width={256} height={256} className="mx-auto size-64 rounded-lg" />
+    <p className="text-sm text-muted-foreground">{siteT("โหมดทดสอบ ไม่ต้องสแกนหรือโอนเงินจริง ให้เปลี่ยนสถานะใน Omise Test Dashboard แล้วกดตรวจสอบ")}</p>
+    <p className="text-sm text-muted-foreground">{siteT("หมดอายุ") + " "}{new Intl.DateTimeFormat(siteT.locale === "en" ? "en-GB" : "th-TH", { dateStyle: "short", timeStyle: "short", timeZone: "Asia/Bangkok" }).format(new Date(payment.expiresAt))}</p>
   </section>;
 }
 
@@ -92,6 +96,7 @@ export function PayDepositPanel({
   isMock: boolean;
   omiseTest?: boolean;
 }) {
+  const siteT = useSiteTranslation();
   const [qr, setQr] = useState<PendingPayment>();
   const [method, setMethod] = useState<PaymentMethod>("PROMPTPAY");
   const [pending, startTransition] = useTransition();
@@ -101,7 +106,7 @@ export function PayDepositPanel({
     startTransition(async () => {
       const res = await payDeposit({ orderId, method });
       if (!res.ok) {
-        toast.error(res.error);
+        toast.error(siteT(res.error));
         return;
       }
       if (res.data?.status === "PENDING") { setQr(res.data); return; }
@@ -118,10 +123,10 @@ export function PayDepositPanel({
 
   return (
     <div className="flex flex-col gap-5">
-      <AmountBlock label="ยอดมัดจำที่ต้องจ่าย" amount={amount} />
+      <AmountBlock label={siteT("ยอดมัดจำที่ต้องจ่าย")} amount={amount} />
       {qr ? <PendingQr payment={qr} /> : <PaymentMethodPicker value={method} onChange={setMethod} promptPayOnly={omiseTest} />}
       <Button type="button" variant="gold" size="xl" className="w-full" loading={pending} onClick={pay}>
-        {qr ? "ตรวจสอบการชำระเงิน" : `จ่ายมัดจำ ${formatBaht(amount)}`}
+        {qr ? siteT("ตรวจสอบการชำระเงิน") : siteT("จ่ายมัดจำ {0}", formatBaht(amount, siteT.locale))}
       </Button>
       <TrustNote items={["deposit", "cancel"]} testMode={isMock} />
     </div>
@@ -140,6 +145,7 @@ export function CompleteOrderPanel({
   isMock: boolean;
   omiseTest?: boolean;
 }) {
+  const siteT = useSiteTranslation();
   const [qr, setQr] = useState<PendingPayment>();
   const [method, setMethod] = useState<PaymentMethod>("PROMPTPAY");
   const [pending, startTransition] = useTransition();
@@ -149,7 +155,7 @@ export function CompleteOrderPanel({
     startTransition(async () => {
       const res = await confirmCompletion({ orderId, method });
       if (!res.ok) {
-        toast.error(res.error);
+        toast.error(siteT(res.error));
         return;
       }
       if (res.data?.status === "PENDING") { setQr(res.data); return; }
@@ -165,16 +171,16 @@ export function CompleteOrderPanel({
 
   return (
     <div className="flex flex-col gap-5">
-      <h2 className="font-display text-xl font-medium">ตรวจรับงาน</h2>
-      <p className="text-base text-muted-foreground">ตรวจสอบผลงานให้เรียบร้อยก่อนยืนยัน</p>
+      <h2 className="font-display text-xl font-medium">{siteT("ตรวจรับงาน")}</h2>
+      <p className="text-base text-muted-foreground">{siteT("ตรวจสอบผลงานให้เรียบร้อยก่อนยืนยัน")}</p>
       {balance > 0 ? (
         <>
-          <AmountBlock label="ยอดที่เหลือ" amount={balance} />
+          <AmountBlock label={siteT("ยอดที่เหลือ")} amount={balance} />
           {qr ? <PendingQr payment={qr} /> : <PaymentMethodPicker value={method} onChange={setMethod} promptPayOnly={omiseTest} />}
         </>
       ) : null}
       <Button type="button" variant="gold" size="xl" className="w-full" loading={pending} onClick={complete}>
-        {qr ? "ตรวจสอบการชำระเงิน" : balance > 0 ? `ตรวจรับงานและจ่าย ${formatBaht(balance)}` : "ตรวจรับงาน"}
+        {qr ? siteT("ตรวจสอบการชำระเงิน") : balance > 0 ? siteT("ตรวจรับงานและจ่าย {0}", formatBaht(balance, siteT.locale)) : siteT("ตรวจรับงาน")}
       </Button>
       <TrustNote items={["deposit"]} testMode={isMock && balance > 0} />
     </div>
@@ -189,24 +195,25 @@ export function CancelOrderControl({
   orderId: string;
   hasDeposit: boolean;
 }) {
+  const siteT = useSiteTranslation();
   const [pending, startTransition] = useTransition();
 
   function cancel() {
     startTransition(async () => {
       const res = await cancelOrder({ orderId });
       if (!res.ok) {
-        toast.error(res.error);
+        toast.error(siteT(res.error));
         return;
       }
-      toast.success("ยกเลิกคำสั่งแล้ว");
+      toast.success(siteT("ยกเลิกคำสั่งแล้ว"));
     });
   }
 
   return (
     <InlineConfirm
-      triggerLabel="ยกเลิกคำสั่ง"
+      triggerLabel={siteT("ยกเลิกคำสั่ง")}
       question={hasDeposit ? "ยืนยันการยกเลิก ทีมงานจะติดต่อเพื่อคืนมัดจำ" : "ยืนยันการยกเลิกคำสั่งนี้"}
-      confirmLabel="ยืนยันยกเลิก"
+      confirmLabel={siteT("ยืนยันยกเลิก")}
       pending={pending}
       onConfirm={cancel}
     />
@@ -215,6 +222,7 @@ export function CancelOrderControl({
 
 /** รีวิวได้ครั้งเดียวหลังงานเสร็จสมบูรณ์ */
 export function ReviewForm({ orderId }: { orderId: string }) {
+  const siteT = useSiteTranslation();
   const [rating, setRating] = useState(0);
   const [comment, setComment] = useState("");
   const [photos, setPhotos] = useState<string[]>([]);
@@ -236,7 +244,7 @@ export function ReviewForm({ orderId }: { orderId: string }) {
     startTransition(async () => {
       const res = await submitReview({ orderId, rating, comment, ...(photos.length > 0 ? { photoUrls: photos } : {}) });
       if (!res.ok) {
-        toast.error(res.error);
+        toast.error(siteT(res.error));
         return;
       }
       celebrate({ title: "ขอบคุณสำหรับรีวิว", text: "ความเห็นของคุณช่วยให้ลูกค้าท่านอื่นเลือกร้านได้" });
@@ -246,13 +254,13 @@ export function ReviewForm({ orderId }: { orderId: string }) {
   return (
     <form ref={formRef} onSubmit={send} className="flex flex-col gap-5">
       <div>
-        <p className="font-display text-xl">ให้คะแนนงานนี้</p>
-        <div className="mt-2 flex items-center gap-1" role="group" aria-label="ให้คะแนน">
+        <p className="font-display text-xl">{siteT("ให้คะแนนงานนี้")}</p>
+        <div className="mt-2 flex items-center gap-1" role="group" aria-label={siteT("ให้คะแนน")}>
           {STARS.map((n) => (
             <button
               key={n}
               type="button"
-              aria-label={`${n} ดาว`}
+              aria-label={siteT("{0} ดาว", n)}
               aria-pressed={rating === n}
               aria-invalid={Boolean(error) && n === 1 ? true : undefined}
               aria-describedby={ratingHint}
@@ -274,9 +282,7 @@ export function ReviewForm({ orderId }: { orderId: string }) {
         </FieldHint>
       </div>
       <div className="flex flex-col gap-2">
-        <Label htmlFor={commentId} className="text-base">
-          ความเห็นเพิ่มเติม (ไม่บังคับ)
-        </Label>
+        <Label htmlFor={commentId} className="text-base">{siteT("ความเห็นเพิ่มเติม (ไม่บังคับ)")}</Label>
         <Textarea
           id={commentId}
           maxLength={1000}
@@ -287,15 +293,11 @@ export function ReviewForm({ orderId }: { orderId: string }) {
         />
       </div>
       <div className="flex flex-col gap-2">
-        <p className="text-base font-medium">แนบรูปผลงานจริง (ไม่บังคับ)</p>
-        <ImageUpload value={photos} onChange={setPhotos} max={4} label="เพิ่มรูป" />
-        <p className="text-sm text-muted-foreground">
-          แนบได้ไม่เกิน 4 รูป รูปจะแสดงให้ลูกค้าท่านอื่นเห็นในหน้าร้าน
-        </p>
+        <p className="text-base font-medium">{siteT("แนบรูปผลงานจริง (ไม่บังคับ)")}</p>
+        <ImageUpload value={photos} onChange={setPhotos} max={4} label={siteT("เพิ่มรูป")} />
+        <p className="text-sm text-muted-foreground">{siteT("แนบได้ไม่เกิน 4 รูป รูปจะแสดงให้ลูกค้าท่านอื่นเห็นในหน้าร้าน")}</p>
       </div>
-      <Button type="submit" size="xl" className="w-full" loading={pending}>
-        ส่งรีวิว
-      </Button>
+      <Button type="submit" size="xl" className="w-full" loading={pending}>{siteT("ส่งรีวิว")}</Button>
     </form>
   );
 }

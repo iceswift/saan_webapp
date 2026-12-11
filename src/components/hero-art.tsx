@@ -1,6 +1,7 @@
 import { KindArt, Phuang, Plant } from "./shrine-art";
 import { HeroStage } from "./hero-stage";
 import { cn } from "@/lib/utils";
+import { useSiteTranslation } from "#site-translation";
 
 /*
  * ภาพเด่นหน้าแรก (v6.1): ฉากศาลในกรอบซุ้มโค้ง ซ้อนเป็นห้าชั้น (ฟ้า/ดวงอาทิตย์ · หลังคาไกล+เนินเขา · พื้น · ศาล+ควันธูป · พวงมาลัย+ต้นไม้หน้าสุด)
@@ -17,6 +18,7 @@ import { cn } from "@/lib/utils";
 const SVG = "absolute inset-0 size-full overflow-visible [&_*]:[vector-effect:non-scaling-stroke]";
 
 export function HeroArt({ className }: { className?: string }) {
+  const siteT = useSiteTranslation();
   return (
     <div className={cn("hero-depth relative", className)}>
       {/* ขอบซุ้มรอบนอก (เส้นบาง) ซ้อนเป็นวงที่สองของประตูโค้ง */}
@@ -29,7 +31,7 @@ export function HeroArt({ className }: { className?: string }) {
       </span>
       <HeroStage
         role="img"
-        aria-label="ภาพประกอบศาลพระภูมิหน้าซุ้มโค้ง"
+        aria-label={siteT("ภาพประกอบศาลพระภูมิหน้าซุ้มโค้ง")}
         className="hero-stage hero-arch-in relative aspect-[7/8] size-full overflow-hidden arch-top bg-[color-mix(in_oklch,var(--gold-soft)_65%,var(--card))] [--arch-r:7rem]"
       >
         {/* 1 ฟ้า: ดวงอาทิตย์ยามเช้าและก้อนเมฆ */}

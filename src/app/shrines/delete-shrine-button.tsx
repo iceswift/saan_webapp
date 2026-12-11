@@ -6,9 +6,11 @@ import { Trash2 } from "lucide-react";
 import { toast } from "sonner";
 import { InlineConfirm } from "@/app/request/inline-confirm";
 import { deleteShrine } from "@/server/actions/customer";
+import { useSiteTranslation } from "#site-translation";
 
 /** ลบศาลแล้วกลับไปหน้ารายการศาล ใช้ในหน้ารายละเอียดศาล */
 export function DeleteShrineButton({ shrineId, name }: { shrineId: string; name: string }) {
+  const siteT = useSiteTranslation();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
 
@@ -16,10 +18,10 @@ export function DeleteShrineButton({ shrineId, name }: { shrineId: string; name:
     startTransition(async () => {
       const res = await deleteShrine({ shrineId });
       if (!res.ok) {
-        toast.error(res.error);
+        toast.error(siteT(res.error));
         return;
       }
-      toast.success("ลบศาลแล้ว");
+      toast.success(siteT("ลบศาลแล้ว"));
       router.push("/shrines");
     });
   }
@@ -28,12 +30,10 @@ export function DeleteShrineButton({ shrineId, name }: { shrineId: string; name:
     <InlineConfirm
       triggerLabel={
         <>
-          <Trash2 className="size-5" />
-          ลบศาลนี้
-        </>
+          <Trash2 className="size-5" />{siteT("ลบศาลนี้")}</>
       }
       question={`ลบ ${name} ออกจากรายการใช่ไหม`}
-      confirmLabel="ลบศาล"
+      confirmLabel={siteT("ลบศาล")}
       pending={pending}
       onConfirm={remove}
     />

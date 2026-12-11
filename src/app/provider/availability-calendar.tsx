@@ -4,14 +4,14 @@ import { useEffect, useRef, useState } from "react";
 import { CalendarX2, ChevronLeft, ChevronRight, X } from "lucide-react";
 import { toast } from "sonner";
 import {
-  THAI_MONTHS,
-  THAI_WEEKDAYS_SHORT,
   addDays,
   addMonths,
   compareYMD,
   daysInMonth,
-  formatThaiLong,
-  formatThaiShort,
+  calendarMonthLabel,
+  calendarWeekday,
+  calendarWeekdays,
+  formatCalendarDate,
   parseYMD,
   toYMDString,
   weekdayOf,
@@ -19,6 +19,7 @@ import {
 } from "@/components/thai-date";
 import { cn } from "@/lib/utils";
 import { setDateBlocked } from "@/server/actions/provider";
+import { useSiteTranslation } from "#site-translation";
 
 /**
  * ปฏิทินวันรับงานของร้าน (เดือนละหน้า พ.ศ.): แตะวันเพื่อปิดหรือเปิดรับงานวันนั้น
@@ -39,6 +40,7 @@ export function AvailabilityCalendar({
   /** วันสุดท้ายที่ตั้งได้ (ล่วงหน้าไม่เกิน 1 ปี) */
   maxDate: string;
 }) {
+  const siteT = useSiteTranslation();
   const todayYMD = parseYMD(today)!;
   const maxYMD = parseYMD(maxDate)!;
   const [blocked, setBlocked] = useState<string[]>(initialBlocked);
@@ -63,16 +65,16 @@ export function AvailabilityCalendar({
     setBusy(null);
     if (!res.ok) {
       setBlocked((cur) => (closing ? cur.filter((d) => d !== ymd) : [...new Set([...cur, ymd])].sort()));
-      toast.error(res.error);
+      toast.error(siteT(res.error));
       return;
     }
     if (closing) {
-      toast.success(`ปิดรับงานวันที่ ${label} แล้ว`, {
-        description: "งานที่ยืนยันไว้แล้วยังอยู่ตามเดิม",
-        action: { label: "ย้อนกลับ", onClick: () => void toggle(ymd, label, false) },
+      toast.success(siteT("ปิดรับงานวันที่ {0} แล้ว", label), {
+        description: siteT("งานที่ยืนยันไว้แล้วยังอยู่ตามเดิม"),
+        action: { label: siteT("ย้อนกลับ"), onClick: () => void toggle(ymd, label, false) },
       });
     } else {
-      toast.success(`เปิดรับงานวันที่ ${label} แล้ว`);
+      toast.success(siteT("เปิดรับงานวันที่ {0} แล้ว", label));
     }
   }
 
@@ -114,6 +116,7 @@ export function AvailabilityCalendar({
   }
 
   const upcoming = [...blocked].sort();
+  const monthLabel = calendarMonthLabel(focus, siteT.locale);
 
   return (
     <div className="flex flex-col gap-8">
@@ -121,7 +124,7 @@ export function AvailabilityCalendar({
         <div className="mb-3 flex items-center justify-between gap-2">
           <button
             type="button"
-            aria-label="เดือนก่อนหน้า"
+            aria-label={siteT("เดือนก่อนหน้า")}
             disabled={!canPrev}
             onClick={() => setFocus(compareYMD(prevMonth, todayYMD) < 0 ? todayYMD : prevMonth)}
             className="flex size-11 items-center justify-center rounded-full border border-foreground/20 transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-35"
@@ -129,11 +132,11 @@ export function AvailabilityCalendar({
             <ChevronLeft className="size-5" aria-hidden="true" />
           </button>
           <p aria-live="polite" className="numeric font-display text-lg font-medium">
-            {THAI_MONTHS[focus.m]} {focus.y + 543}
+            {monthLabel}
           </p>
           <button
             type="button"
-            aria-label="เดือนถัดไป"
+            aria-label={siteT("เดือนถัดไป")}
             disabled={!canNext}
             onClick={() => setFocus(nextMonth)}
             className="flex size-11 items-center justify-center rounded-full border border-foreground/20 transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-35"
@@ -145,12 +148,12 @@ export function AvailabilityCalendar({
         <div
           ref={gridRef}
           role="grid"
-          aria-label={`ปฏิทินรับงาน ${THAI_MONTHS[focus.m]} ${focus.y + 543}`}
+          aria-label={siteT("ปฏิทินรับงาน") + " — " + monthLabel}
           onKeyDown={onKeyDown}
           className="max-w-md"
         >
           <div role="row" className="grid grid-cols-7">
-            {THAI_WEEKDAYS_SHORT.map((w) => (
+            {calendarWeekdays(siteT.locale).map((w) => (
               <span
                 key={w}
                 role="columnheader"
@@ -171,7 +174,7 @@ export function AvailabilityCalendar({
                 const count = jobs[ymd] ?? 0;
                 const isToday = compareYMD(day, todayYMD) === 0;
                 const isFocus = compareYMD(day, focus) === 0;
-                const label = formatThaiShort(day);
+                const label = formatCalendarDate(day, siteT.locale, "short");
                 return (
                   <span key={di} role="gridcell" className="flex justify-center py-0.5">
                     <button
@@ -181,10 +184,10 @@ export function AvailabilityCalendar({
                       disabled={past || far}
                       aria-pressed={closed}
                       aria-label={
-                        formatThaiLong(day) +
-                        (isToday ? " (วันนี้)" : "") +
-                        (closed ? " ปิดรับงาน" : " เปิดรับงาน") +
-                        (count > 0 ? ` มีงานที่ยืนยันแล้ว ${count} งาน` : "")
+                        formatCalendarDate(day, siteT.locale, "long") +
+                        (isToday ? " (" + siteT("วันนี้") + ")" : "") +
+                        (" — " + siteT(closed ? "ปิดรับงาน" : "เปิดรับงาน")) +
+                        (count > 0 ? ", " + siteT("มีงานที่ยืนยันแล้ว {0} งาน", count) : "")
                       }
                       onClick={() => {
                         setFocus(day);
@@ -218,60 +221,46 @@ export function AvailabilityCalendar({
           ))}
         </div>
 
-        <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-foreground" aria-label="คำอธิบายสัญลักษณ์">
+        <ul className="mt-4 flex flex-wrap gap-x-5 gap-y-1 text-sm text-muted-foreground" aria-label={siteT("คำอธิบายสัญลักษณ์")}>
           <li className="flex items-center gap-2">
             <span className="flex size-5 items-center justify-center rounded-full border border-dashed border-foreground/40 bg-muted text-sm leading-none line-through">
               5
-            </span>
-            ปิดรับงาน
-          </li>
+            </span>{siteT("ปิดรับงาน")}</li>
           <li className="flex items-center gap-2">
-            <span aria-hidden="true" className="size-1.5 rounded-full bg-gold" />
-            มีงานที่ยืนยันแล้ว
-          </li>
+            <span aria-hidden="true" className="size-1.5 rounded-full bg-gold" />{siteT("มีงานที่ยืนยันแล้ว")}</li>
           <li className="flex items-center gap-2">
-            <span aria-hidden="true" className="size-5 rounded-full border border-gold" />
-            วันนี้
-          </li>
+            <span aria-hidden="true" className="size-5 rounded-full border border-gold" />{siteT("วันนี้")}</li>
         </ul>
-        <p className="mt-2 text-sm text-muted-foreground">
-          แตะวันที่เพื่อปิดหรือเปิดรับงาน ลูกค้าจะเลือกวันที่ปิดรับตอนสั่งใหม่ไม่ได้ งานที่ยืนยันแล้วไม่เปลี่ยนตาม
-        </p>
+        <p className="mt-2 text-sm text-muted-foreground">{siteT("แตะวันที่เพื่อปิดหรือเปิดรับงาน ลูกค้าจะเลือกวันที่ปิดรับตอนสั่งใหม่ไม่ได้ งานที่ยืนยันแล้วไม่เปลี่ยนตาม")}</p>
       </div>
 
       <section aria-labelledby="blocked-heading">
-        <h2 id="blocked-heading" className="mb-3 text-base font-medium">
-          วันที่ปิดรับงาน
-        </h2>
+        <h2 id="blocked-heading" className="mb-3 text-base font-medium">{siteT("วันที่ปิดรับงาน")}</h2>
         {upcoming.length === 0 ? (
           <p className="flex items-center gap-3 border-y border-border py-4 text-base text-muted-foreground">
-            <CalendarX2 className="size-5 shrink-0" aria-hidden="true" />
-            ยังไม่มีวันที่ปิดรับงาน
-          </p>
+            <CalendarX2 className="size-5 shrink-0" aria-hidden="true" />{siteT("ยังไม่มีวันที่ปิดรับงาน")}</p>
         ) : (
           <ul className="divide-y divide-border border-y border-border">
             {upcoming.map((ymd) => {
               const day = parseYMD(ymd)!;
-              const label = formatThaiShort(day);
+              const label = formatCalendarDate(day, siteT.locale, "short");
               return (
                 <li key={ymd} className="flex min-h-14 items-center justify-between gap-3 py-2">
                   <span className="min-w-0">
-                    <span className="numeric block text-base font-medium">{label}</span>
+                    <span className="numeric block text-base font-medium">{siteT.text(label)}</span>
                     <span className="block text-sm text-muted-foreground">
-                      {formatThaiLong(day).split("ที่")[0]}
-                      {jobs[ymd] ? ` · มีงานที่ยืนยันแล้ว ${jobs[ymd]} งาน` : ""}
+                      {calendarWeekday(day, siteT.locale)}
+                      {jobs[ymd] ? siteT(" · มีงานที่ยืนยันแล้ว {0} งาน", jobs[ymd]) : ""}
                     </span>
                   </span>
                   <button
                     type="button"
                     disabled={busy === ymd}
-                    aria-label={`เปิดรับงานวันที่ ${label}`}
+                    aria-label={siteT("เปิดรับงานวันที่ {0}", label)}
                     onClick={() => void toggle(ymd, label, false)}
                     className="inline-flex min-h-11 shrink-0 items-center gap-1.5 rounded-full border border-foreground/20 px-4 text-base font-medium transition-colors hover:bg-muted disabled:opacity-60"
                   >
-                    <X className="size-4" aria-hidden="true" />
-                    เปิดรับ
-                  </button>
+                    <X className="size-4" aria-hidden="true" />{siteT("เปิดรับ")}</button>
                 </li>
               );
             })}

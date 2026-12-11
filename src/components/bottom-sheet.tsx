@@ -10,6 +10,7 @@ import {
   SheetTrigger,
 } from "@/components/ui/sheet";
 import { cn } from "@/lib/utils";
+import { useSiteTranslation } from "#site-translation";
 
 /**
  * แผ่นเลื่อนขึ้นจากด้านล่าง (บนเดสก์ท็อป lg ขึ้นไปเป็นกล่องโต้ตอบกลางจอ) ใช้แสดงรายละเอียดเพิ่มโดยไม่ต้องเปลี่ยนหน้า
@@ -46,6 +47,7 @@ export function BottomSheet({
   tall?: boolean;
   initialFocus?: React.RefObject<HTMLElement | null>;
 }) {
+  const siteT = useSiteTranslation();
   return (
     <Sheet open={open} onOpenChange={onOpenChange}>
       {trigger ? (
@@ -78,7 +80,7 @@ export function BottomSheet({
             ) : null}
           </div>
           <SheetClose
-            aria-label="ปิด"
+            aria-label={siteT("ปิด")}
             className="flex size-11 shrink-0 items-center justify-center rounded-full border border-foreground/20 text-foreground transition-transform hover:bg-muted active:scale-90"
           >
             <X className="size-5" />

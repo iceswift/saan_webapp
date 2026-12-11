@@ -24,6 +24,7 @@ import { type ShrineKind } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { BottomSheet } from "./bottom-sheet";
 import { ThumbArt } from "./thumb-art";
+import { useSiteTranslation } from "#site-translation";
 
 /**
  * ช่องค้นหาแบบ command palette
@@ -134,6 +135,7 @@ export function SearchPalette({
   initialQuery?: string;
   inputRef?: React.RefObject<HTMLInputElement | null>;
 }) {
+  const siteT = useSiteTranslation();
   const locale = useCustomerLocale();
   const text = (thai: string, english: string) => customerText(locale, thai, english);
   const router = useRouter();
@@ -375,14 +377,14 @@ export function SearchPalette({
         {sections.map((section) => (
           <div key={section.title} role="presentation" className="pb-1">
             <div className="flex items-center justify-between px-3 pt-3 pb-1">
-              <p className="text-sm text-muted-foreground">{section.title}</p>
+              <p className="text-sm text-muted-foreground">{siteT.text(section.title)}</p>
               {section.action ? (
                 <button
                   type="button"
                   onClick={section.action.run}
                   className="inline-flex min-h-11 items-center rounded-full px-3 text-sm text-muted-foreground transition-colors hover:bg-muted hover:text-foreground lg:min-h-9"
                 >
-                  {section.action.label}
+                  {siteT.text(section.action.label)}
                 </button>
               ) : null}
             </div>
@@ -413,7 +415,7 @@ export function SearchPalette({
                     </span>
                   ) : null}
                   <span className="min-w-0 flex-1">
-                    <span className="block truncate text-base font-medium">{entry.label}</span>
+                    <span className="block truncate text-base font-medium">{siteT.text(entry.label)}</span>
                     {entry.sub ? (
                       <span className="block truncate text-sm text-muted-foreground">{entry.sub}</span>
                     ) : null}

@@ -6,20 +6,20 @@ import { BottomSheet } from "@/components/bottom-sheet";
 import { Input } from "@/components/ui/input";
 import { cn } from "@/lib/utils";
 import {
-  THAI_MONTHS,
-  THAI_WEEKDAYS_SHORT,
   addDays,
   addMonths,
   compareYMD,
   daysInMonth,
-  formatThaiLong,
-  formatThaiShort,
+  calendarMonthLabel,
+  calendarWeekdays,
+  formatCalendarDate,
   parseYMD,
   todayYMD,
   toYMDString,
   weekdayOf,
   type YMD,
 } from "./thai-date";
+import { useSiteTranslation } from "#site-translation";
 
 function clamp(value: YMD, min: YMD | null, max: YMD | null): YMD {
   if (min && compareYMD(value, min) < 0) return min;
@@ -41,6 +41,7 @@ function MonthGrid({
   blocked: Set<string>;
   onPick: (value: YMD) => void;
 }) {
+  const siteT = useSiteTranslation();
   const today = todayYMD();
   const isBlocked = (d: YMD) => blocked.has(toYMDString(d));
   /** ข้ามวันที่ปิดรับ: เดินต่อไปทางเดิมจนเจอวันที่เลือกได้ (ไม่เกิน 400 วัน) */
@@ -71,6 +72,7 @@ function MonthGrid({
   };
 
   const first = { y: focus.y, m: focus.m, d: 1 };
+  const monthLabel = calendarMonthLabel(first, siteT.locale);
   const lead = weekdayOf(first);
   const total = daysInMonth(focus.y, focus.m);
   const cells: (YMD | null)[] = [
@@ -107,7 +109,7 @@ function MonthGrid({
       <div className="mb-3 flex items-center justify-between gap-2">
         <button
           type="button"
-          aria-label="เดือนก่อนหน้า"
+          aria-label={siteT("เดือนก่อนหน้า")}
           disabled={!canPrev}
           onClick={() => setFocus(clamp(prevMonth, min, max))}
           className="flex size-11 items-center justify-center rounded-full border border-foreground/20 transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-35"
@@ -115,11 +117,11 @@ function MonthGrid({
           <ChevronLeft className="size-5" aria-hidden="true" />
         </button>
         <p aria-live="polite" className="numeric font-display text-lg font-medium">
-          {THAI_MONTHS[focus.m]} {focus.y + 543}
+          {monthLabel}
         </p>
         <button
           type="button"
-          aria-label="เดือนถัดไป"
+          aria-label={siteT("เดือนถัดไป")}
           disabled={!canNext}
           onClick={() => setFocus(clamp(nextMonth, min, max))}
           className="flex size-11 items-center justify-center rounded-full border border-foreground/20 transition-colors hover:bg-muted disabled:pointer-events-none disabled:opacity-35"
@@ -128,9 +130,9 @@ function MonthGrid({
         </button>
       </div>
 
-      <div ref={gridRef} role="grid" aria-label={`${THAI_MONTHS[focus.m]} ${focus.y + 543}`} onKeyDown={onKeyDown}>
+      <div ref={gridRef} role="grid" aria-label={monthLabel} onKeyDown={onKeyDown}>
         <div role="row" className="grid grid-cols-7">
-          {THAI_WEEKDAYS_SHORT.map((w) => (
+          {calendarWeekdays(siteT.locale).map((w) => (
             <span
               key={w}
               role="columnheader"
@@ -159,10 +161,10 @@ function MonthGrid({
                     disabled={disabled}
                     aria-disabled={closed ? true : undefined}
                     aria-label={
-                      formatThaiLong(day) + (isToday ? " (วันนี้)" : "") + (closed ? " ร้านไม่ว่างวันนี้" : "")
+                      formatCalendarDate(day, siteT.locale, "long") + (isToday ? " (" + siteT("วันนี้") + ")" : "") + (closed ? " — " + siteT("ร้านไม่ว่างวันนี้") : "")
                     }
                     aria-pressed={isSelected}
-                    title={closed ? "ร้านไม่ว่างวันนี้" : undefined}
+                    title={closed ? siteT("ร้านไม่ว่างวันนี้") : undefined}
                     onClick={() => {
                       if (!closed) onPick(day);
                     }}
@@ -186,9 +188,7 @@ function MonthGrid({
         ))}
       </div>
       {blocked.size > 0 ? (
-        <p className="mt-3 text-sm text-muted-foreground">
-          วันที่ขีดฆ่า ร้านไม่รับงาน
-        </p>
+        <p className="mt-3 text-sm text-muted-foreground">{siteT("วันที่ขีดฆ่า ร้านไม่รับงาน")}</p>
       ) : null}
     </div>
   );
@@ -236,6 +236,7 @@ export function ThaiDateField({
   "aria-invalid"?: boolean | "true" | "false";
   "aria-describedby"?: string;
 }) {
+  const siteT = useSiteTranslation();
   const autoId = useId();
   const [inner, setInner] = useState(defaultValue ?? "");
   const [open, setOpen] = useState(false);
@@ -278,7 +279,7 @@ export function ThaiDateField({
         )}
       >
         <span className={cn("numeric truncate", !parsed && "text-muted-foreground")}>
-          {parsed ? formatThaiShort(parsed) : placeholder}
+          {parsed ? formatCalendarDate(parsed, siteT.locale, "short") : siteT(placeholder)}
         </span>
         <CalendarDays className="size-5 shrink-0 text-muted-foreground" aria-hidden="true" />
       </button>
@@ -289,9 +290,7 @@ export function ThaiDateField({
             type="button"
             onClick={() => pick(today)}
             className="-mt-1 min-h-11 self-start rounded-full px-4 text-base font-medium transition-colors hover:bg-muted"
-          >
-            เลือกวันนี้
-          </button>
+          >{siteT("เลือกวันนี้")}</button>
         ) : null}
       </BottomSheet>
     </>
@@ -324,6 +323,7 @@ export function ThaiDateTimeField({
   "aria-invalid"?: boolean | "true" | "false";
   "aria-describedby"?: string;
 }) {
+  const siteT = useSiteTranslation();
   const [date, setDate] = useState(defaultValue?.slice(0, 10) ?? "");
   const [time, setTime] = useState(defaultValue?.slice(11, 16) ?? "");
   return (
@@ -342,7 +342,7 @@ export function ThaiDateTimeField({
       />
       <Input
         type="time"
-        aria-label="เวลา"
+        aria-label={siteT("เวลา")}
         value={time}
         disabled={disabled}
         onChange={(event) => setTime(event.target.value)}

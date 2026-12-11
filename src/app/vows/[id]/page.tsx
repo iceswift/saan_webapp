@@ -3,17 +3,23 @@ import { notFound } from "next/navigation";
 import { AppShell, PageHeader } from "@/components/app-shell";
 import { Rise } from "@/components/rise";
 import { ThumbArt } from "@/components/visuals";
-import { bangkokDay, dayDiff, thaiShortDay } from "@/app/notifications/days";
+import { bangkokDay, dayDiff, shortLocalDay } from "@/app/notifications/days";
 import { requireUser } from "@/server/auth";
 import { getMyVow } from "@/server/queries";
 import { VowStamp } from "../vow-stamp";
 import { VowActions, VowDeleteButton } from "./vow-actions";
 import { VowReminder } from "./vow-reminder";
 import { VowLocation } from "./vow-location";
+import { getSiteTranslation } from "@/server/site-translation";
 
-export const metadata: Metadata = { title: "รายการบน" };
+
+export async function generateMetadata(): Promise<Metadata> {
+  const siteT = await getSiteTranslation();
+  return { title: siteT("รายการบน") };
+}
 
 export default async function VowPage({ params }: PageProps<"/vows/[id]">) {
+  const siteT = await getSiteTranslation();
   const { id } = await params;
   const user = await requireUser(`/vows/${id}`);
   const vow = await getMyVow(id, user.id);
@@ -28,7 +34,7 @@ export default async function VowPage({ params }: PageProps<"/vows/[id]">) {
 
   return (
     <AppShell width="narrow">
-      <PageHeader title="รายการบน" backHref="/vows" backLabel="สมุดบน" />
+      <PageHeader title={siteT("รายการบน")} backHref="/vows" backLabel={siteT("สมุดบน")} />
 
       <Rise>
         <article className="flex gap-4">
@@ -37,20 +43,20 @@ export default async function VowPage({ params }: PageProps<"/vows/[id]">) {
             <p className="text-base break-words text-muted-foreground">{vow.place}</p>
             <div className="mt-2 flex flex-wrap items-center gap-x-3 gap-y-1.5">
               <VowStamp status={vow.status} />
-              <span className="text-sm text-muted-foreground">จดไว้เมื่อ {thaiShortDay(vow.createdAt)}</span>
+              <span className="text-sm text-muted-foreground">{siteT("จดไว้เมื่อ") + " "}{shortLocalDay(vow.createdAt, siteT.locale)}</span>
             </div>
           </div>
         </article>
 
         <dl className="mt-8 flex flex-col gap-6">
           <div>
-            <dt className="text-sm text-muted-foreground">เรื่องที่ขอ</dt>
+            <dt className="text-sm text-muted-foreground">{siteT("เรื่องที่ขอ")}</dt>
             <dd className="mt-1 font-display text-2xl leading-snug font-normal break-words whitespace-pre-line text-balance">
-              {vow.wish || "ไม่ได้ระบุ"}
+              {vow.wish || siteT("ไม่ได้ระบุ")}
             </dd>
           </div>
           <div>
-            <dt className="text-sm text-muted-foreground">สัญญาว่าจะถวาย</dt>
+            <dt className="text-sm text-muted-foreground">{siteT("สัญญาว่าจะถวาย")}</dt>
             <dd className="mt-1 text-lg break-words whitespace-pre-line">{vow.promise}</dd>
           </div>
         </dl>
@@ -70,7 +76,7 @@ export default async function VowPage({ params }: PageProps<"/vows/[id]">) {
             <VowReminder
               key={vow.remindAt ?? "none"}
               vowId={vow.id}
-              remindText={vow.remindAt ? thaiShortDay(vow.remindAt) : null}
+              remindText={vow.remindAt ? shortLocalDay(vow.remindAt, siteT.locale) : null}
               remindDate={remindDate}
               minRemindAt={minRemindAt}
               daysLeft={daysLeft}

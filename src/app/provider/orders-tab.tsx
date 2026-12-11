@@ -10,10 +10,13 @@ import { EmptyState, ThumbArt } from "@/components/visuals";
 import { BIZ_TIPS } from "@/lib/mock/biz-tips";
 import { formatBaht, formatShortDate } from "@/lib/format";
 import type { OrderSummary, ProviderRequest, ProviderSummary } from "@/lib/types";
+import type { createSiteTranslation } from "@/lib/site-translation";
 import { cn } from "@/lib/utils";
 import { currentTime, dayKey, dayParts, timeLabel } from "./day-utils";
+import { orderTitle } from "@/app/orders/display";
 import { ORDER_TYPE_ART } from "./icon-map";
 import { Split } from "./split";
+import { useSiteTranslation } from "#site-translation";
 
 export type OrderFilter = "all" | "awaiting" | "active" | "completed";
 
@@ -21,11 +24,11 @@ export function parseOrderFilter(raw: string | string[] | undefined): OrderFilte
   return raw === "awaiting" || raw === "active" || raw === "completed" ? raw : "all";
 }
 
-function dayHeading(key: string, todayKey: string, tomorrowKey: string, sample: string) {
-  const p = dayParts(sample);
+function dayHeading(key: string, todayKey: string, tomorrowKey: string, sample: string, siteT: ReturnType<typeof createSiteTranslation>) {
+  const p = dayParts(sample, siteT.locale);
   const date = `${p.weekdayShort} ${p.day} ${p.month}`;
-  if (key === todayKey) return `วันนี้ · ${date}`;
-  if (key === tomorrowKey) return `พรุ่งนี้ · ${date}`;
+  if (key === todayKey) return siteT("วันนี้ · {0}", date);
+  if (key === tomorrowKey) return siteT("พรุ่งนี้ · {0}", date);
   return `${p.weekday} ${p.day} ${p.month}`;
 }
 
@@ -45,6 +48,7 @@ export function OrdersTab({
   packageCount: number;
   filter: OrderFilter;
 }) {
+  const siteT = useSiteTranslation();
   const verified = provider.status === "VERIFIED";
   const now = currentTime();
   const today = dayKey(now);
@@ -69,7 +73,7 @@ export function OrdersTab({
     const k = dayKey(o.scheduledAt);
     const last = agenda[agenda.length - 1];
     if (last && last.key === k) last.orders.push(o);
-    else agenda.push({ key: k, label: dayHeading(k, today, tomorrow, o.scheduledAt), orders: [o] });
+    else agenda.push({ key: k, label: dayHeading(k, today, tomorrow, o.scheduledAt, siteT), orders: [o] });
   }
   const requestsToQuote = verified ? requests.filter((r) => r.myQuote === null) : [];
   const todoCount = awaiting.length + overdue.length + (requestsToQuote.length > 0 ? 1 : 0);
@@ -90,9 +94,9 @@ export function OrdersTab({
       {readyDone < readiness.length ? <Readiness items={readiness} done={readyDone} /> : null}
       {orders.length > 0 ? (
         <div>
-          <p className="text-sm text-muted-foreground">มูลค่างานรวม</p>
+          <p className="text-sm text-muted-foreground">{siteT("มูลค่างานรวม")}</p>
           <Price amount={totalValue} size="xl" />
-          <p className="mt-0.5 text-sm text-muted-foreground">ไม่รวมงานที่ยกเลิก</p>
+          <p className="mt-0.5 text-sm text-muted-foreground">{siteT("ไม่รวมงานที่ยกเลิก")}</p>
         </div>
       ) : null}
       <Tips />
@@ -102,60 +106,54 @@ export function OrdersTab({
   const main =
     orders.length === 0 ? (
       <EmptyState
-        title="ยังไม่มีงาน"
-        description="งานจากลูกค้าที่จ่ายมัดจำแล้วจะแสดงที่นี่"
+        title={siteT("ยังไม่มีงาน")}
+        description={siteT("งานจากลูกค้าที่จ่ายมัดจำแล้วจะแสดงที่นี่")}
         action={
-          <LinkButton href="/provider?tab=requests" variant="secondary" size="xl">
-            ดูคำขอในพื้นที่ของคุณ
-          </LinkButton>
+          <LinkButton href="/provider?tab=requests" variant="secondary" size="xl">{siteT("ดูคำขอในพื้นที่ของคุณ")}</LinkButton>
         }
       />
     ) : (
       <div>
-        <ChipRow label="กรองงาน" className="mt-0">
-          <Chip href="/provider?tab=orders" active={filter === "all"}>
-            ทั้งหมด <span className="numeric">{orders.length}</span>
+        <ChipRow label={siteT("กรองงาน")} className="mt-0">
+          <Chip href="/provider?tab=orders" active={filter === "all"}>{siteT("ทั้งหมด") + " "}<span className="numeric">{orders.length}</span>
           </Chip>
           {awaiting.length > 0 ? (
-            <Chip href="/provider?tab=orders&f=awaiting" active={filter === "awaiting"}>
-              รอยืนยัน <span className="numeric">{awaiting.length}</span>
+            <Chip href="/provider?tab=orders&f=awaiting" active={filter === "awaiting"}>{siteT("รอยืนยัน") + " "}<span className="numeric">{awaiting.length}</span>
             </Chip>
           ) : null}
           {active.length > 0 ? (
-            <Chip href="/provider?tab=orders&f=active" active={filter === "active"}>
-              กำลังทำ <span className="numeric">{active.length}</span>
+            <Chip href="/provider?tab=orders&f=active" active={filter === "active"}>{siteT("กำลังทำ") + " "}<span className="numeric">{active.length}</span>
             </Chip>
           ) : null}
           {completed.length > 0 ? (
-            <Chip href="/provider?tab=orders&f=completed" active={filter === "completed"}>
-              เสร็จสมบูรณ์ <span className="numeric">{completed.length}</span>
+            <Chip href="/provider?tab=orders&f=completed" active={filter === "completed"}>{siteT("เสร็จสมบูรณ์") + " "}<span className="numeric">{completed.length}</span>
             </Chip>
           ) : null}
         </ChipRow>
 
         {filter === "all" ? (
           <>
-            <SectionTitle className="mt-6 lg:mt-8">ต้องทำตอนนี้</SectionTitle>
+            <SectionTitle className="mt-6 lg:mt-8">{siteT("ต้องทำตอนนี้")}</SectionTitle>
             {todoCount === 0 ? (
-              <p className="text-base text-muted-foreground">ไม่มีเรื่องค้าง งานที่ต้องตอบรับจะขึ้นที่นี่</p>
+              <p className="text-base text-muted-foreground">{siteT("ไม่มีเรื่องค้าง งานที่ต้องตอบรับจะขึ้นที่นี่")}</p>
             ) : (
-              <ListGroup label="ต้องทำตอนนี้">
+              <ListGroup label={siteT("ต้องทำตอนนี้")}>
                 {awaiting.map((o) => (
-                  <OrderRow key={o.id} order={o} meta={`${o.customerName} · รอคุณยืนยัน`} />
+                  <OrderRow key={o.id} order={o} meta={siteT("{0} · รอคุณยืนยัน", o.customerName)} />
                 ))}
                 {overdue.map((o) => (
                   <OrderRow
                     key={o.id}
                     order={o}
-                    meta={`${o.customerName} · นัด ${formatShortDate(o.scheduledAt)} ${timeLabel(o.scheduledAt)}`}
-                    trailing={<TonePill tone="wait">เลยวันนัด</TonePill>}
+                    meta={siteT("{0} · นัด {1} {2}", o.customerName, formatShortDate(o.scheduledAt, siteT.locale), timeLabel(o.scheduledAt, siteT.locale))}
+                    trailing={<TonePill tone="wait">{siteT("เลยวันนัด")}</TonePill>}
                   />
                 ))}
                 {requestsToQuote.length > 0 ? (
                   <ListRow
                     href="/provider?tab=requests&f=todo"
-                    title={`คำขอรอใบเสนอราคา ${requestsToQuote.length} รายการ`}
-                    meta="ลูกค้าในพื้นที่ของร้านกำลังรอราคา"
+                    title={siteT("คำขอรอใบเสนอราคา {0} รายการ", requestsToQuote.length)}
+                    meta={siteT("ลูกค้าในพื้นที่ของร้านกำลังรอราคา")}
                   />
                 ) : null}
               </ListGroup>
@@ -163,17 +161,17 @@ export function OrdersTab({
 
             {agenda.length > 0 ? (
               <>
-                <SectionTitle className="mt-8 lg:mt-10">นัดหมาย 7 วันข้างหน้า</SectionTitle>
+                <SectionTitle className="mt-8 lg:mt-10">{siteT("นัดหมาย 7 วันข้างหน้า")}</SectionTitle>
                 <div className="flex flex-col gap-5">
                   {agenda.map((day) => (
-                    <section key={day.key} aria-label={day.label}>
-                      <h3 className="mb-2 px-1 text-sm font-medium text-muted-foreground">{day.label}</h3>
+                    <section key={day.key} aria-label={siteT.text(day.label)}>
+                      <h3 className="mb-2 px-1 text-sm font-medium text-muted-foreground">{siteT.text(day.label)}</h3>
                       <ListGroup>
                         {day.orders.map((o) => (
                           <OrderRow
                             key={o.id}
                             order={o}
-                            meta={`${timeLabel(o.scheduledAt)} · ${o.customerName}`}
+                            meta={`${timeLabel(o.scheduledAt, siteT.locale)} · ${o.customerName}`}
                           />
                         ))}
                       </ListGroup>
@@ -183,21 +181,21 @@ export function OrdersTab({
               </>
             ) : null}
 
-            <SectionTitle className="mt-8 lg:mt-10">งานทั้งหมด</SectionTitle>
+            <SectionTitle className="mt-8 lg:mt-10">{siteT("งานทั้งหมด")}</SectionTitle>
           </>
         ) : (
           <div className="mt-5" />
         )}
 
-        <ListGroup label="งาน" className="xl:hidden">
+        <ListGroup label={siteT("งาน")} className="xl:hidden">
           {listed.map((o) => (
             <OrderRow
               key={o.id}
               order={o}
               meta={`${o.customerName} · ${
                 o.scheduledAt
-                  ? `นัด ${formatShortDate(o.scheduledAt)} ${timeLabel(o.scheduledAt)}`
-                  : `สั่งเมื่อ ${formatShortDate(o.createdAt)}`
+                  ? siteT("นัด {0}", `${formatShortDate(o.scheduledAt, siteT.locale)} ${timeLabel(o.scheduledAt, siteT.locale)}`)
+                  : siteT("สั่งเมื่อ {0}", formatShortDate(o.createdAt, siteT.locale))
               }`}
               trailing={
                 <span className="flex shrink-0 flex-col items-end gap-1">
@@ -210,7 +208,7 @@ export function OrdersTab({
         </ListGroup>
         <DataTable
           from="xl"
-          caption="งานทั้งหมดของร้าน"
+          caption={siteT("งานทั้งหมดของร้าน")}
           rows={listed}
           rowKey={(o) => o.id}
           rowHref={(o) => `/provider/orders/${o.id}`}
@@ -223,7 +221,7 @@ export function OrdersTab({
                 <span className="flex items-center gap-4">
                   <ThumbArt service={ORDER_TYPE_ART[o.type]} size="sm" />
                   <span className="min-w-0">
-                    <span className="line-clamp-1 block">{o.title}</span>
+                    <span className="line-clamp-1 block">{orderTitle(o, siteT)}</span>
                     <span className="numeric block text-sm font-normal text-muted-foreground">{o.code}</span>
                   </span>
                 </span>
@@ -237,15 +235,15 @@ export function OrdersTab({
               className: "whitespace-nowrap text-muted-foreground",
               cell: (o) =>
                 o.scheduledAt
-                  ? `${formatShortDate(o.scheduledAt)} ${timeLabel(o.scheduledAt)}`
-                  : `สั่งเมื่อ ${formatShortDate(o.createdAt)}`,
+                  ? `${formatShortDate(o.scheduledAt, siteT.locale)} ${timeLabel(o.scheduledAt, siteT.locale)}`
+                  : siteT("สั่งเมื่อ {0}", formatShortDate(o.createdAt, siteT.locale)),
             },
             {
               key: "total",
               header: "ยอดรวม",
               align: "right",
               className: "whitespace-nowrap",
-              cell: (o) => formatBaht(o.total),
+              cell: (o) => formatBaht(o.total, siteT.locale),
             },
           ]}
         />
@@ -270,11 +268,12 @@ function OrderRow({
   meta: string;
   trailing?: React.ReactNode;
 }) {
+  const siteT = useSiteTranslation();
   return (
     <ListRow
       href={`/provider/orders/${order.id}`}
       thumb={<ThumbArt service={ORDER_TYPE_ART[order.type]} size="md" />}
-      title={<span className="line-clamp-2">{order.title}</span>}
+      title={<span className="line-clamp-2">{orderTitle(order, siteT)}</span>}
       meta={meta}
       trailing={trailing ?? <Price amount={order.total} size="sm" />}
     />
@@ -288,15 +287,14 @@ function Readiness({
   items: { key: string; done: boolean; label: string; href: string }[];
   done: number;
 }) {
+  const siteT = useSiteTranslation();
   return (
     <section>
-      <h2 className="mb-3 flex items-baseline justify-between gap-3 text-base font-medium">
-        ทำให้ร้านพร้อมรับงาน
-        <span className="numeric text-sm font-normal text-muted-foreground">
+      <h2 className="mb-3 flex items-baseline justify-between gap-3 text-base font-medium">{siteT("ทำให้ร้านพร้อมรับงาน")}<span className="numeric text-sm font-normal text-muted-foreground">
           {done}/{items.length}
         </span>
       </h2>
-      <ListGroup label="ความพร้อมของร้าน">
+      <ListGroup label={siteT("ความพร้อมของร้าน")}>
         {items.map((item) => (
           <ListRow
             key={item.key}
@@ -314,7 +312,7 @@ function Readiness({
             }
             title={
               <span className={cn("font-normal", item.done && "text-muted-foreground line-through")}>
-                {item.label}
+                {siteT(item.label)}
               </span>
             }
             trailing={!item.done && !item.href ? <Hourglass className="size-5 text-muted-foreground" aria-hidden="true" /> : undefined}
@@ -326,15 +324,16 @@ function Readiness({
 }
 
 function Tips() {
+  const siteT = useSiteTranslation();
   return (
     <section>
-      <h2 className="mb-1 text-base font-medium">เคล็ดลับสำหรับร้าน</h2>
-      <p className="mb-3 text-sm text-muted-foreground">แนวทางทั่วไป ไม่ใช่ข้อมูลของร้านคุณ</p>
+      <h2 className="mb-1 text-base font-medium">{siteT("เคล็ดลับสำหรับร้าน")}</h2>
+      <p className="mb-3 text-sm text-muted-foreground">{siteT("แนวทางทั่วไป ไม่ใช่ข้อมูลของร้านคุณ")}</p>
       <ul className="flex flex-col divide-y divide-border border-y border-border">
         {BIZ_TIPS.map((tip) => (
           <li key={tip.id} className="py-3">
-            <p className="text-base font-medium">{tip.title}</p>
-            <p className="text-sm text-muted-foreground">{tip.detail}</p>
+            <p className="text-base font-medium">{siteT.text(tip.title)}</p>
+            <p className="text-sm text-muted-foreground">{siteT(tip.detail)}</p>
           </li>
         ))}
       </ul>

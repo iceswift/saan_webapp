@@ -4,6 +4,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useSiteTranslation } from "#site-translation";
 
 export type SideNavItem = {
   href: string;
@@ -29,13 +30,14 @@ export function SideNav({
   groups: SideNavGroup[];
   label?: string;
 }) {
+  const siteT = useSiteTranslation();
   const pathname = usePathname();
   return (
-    <nav aria-label={label} className="flex flex-col gap-6">
+    <nav aria-label={siteT.text(label)} className="flex flex-col gap-6">
       {groups.map((group, gi) => (
         <div key={group.title ?? gi}>
           {group.title ? (
-            <p className="mb-1.5 px-3.5 text-sm font-medium text-muted-foreground">{group.title}</p>
+            <p className="mb-1.5 px-3.5 text-sm font-medium text-muted-foreground">{siteT.text(group.title)}</p>
           ) : null}
           <ul className="flex flex-col gap-0.5">
             {group.items.map(({ href, label: text, icon: Icon, exact, badge }) => {
@@ -59,7 +61,7 @@ export function SideNav({
                         aria-hidden="true"
                       />
                     ) : null}
-                    <span className="min-w-0 flex-1">{text}</span>
+                    <span className="min-w-0 flex-1">{siteT(text)}</span>
                     {badge !== undefined ? (
                       <span className="numeric text-sm font-medium text-gold-ink">{badge}</span>
                     ) : active ? (

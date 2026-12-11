@@ -1,11 +1,13 @@
 import { AppShell } from "@/components/app-shell";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useSiteTranslation } from "#site-translation";
 
 /** โครงรอโหลดของหน้าบัญชี: ชื่อกับเบอร์โทร แล้วรายการเมนูกลุ่ม */
 export default function Loading() {
+  const siteT = useSiteTranslation();
   return (
     <AppShell nav>
-      <div aria-busy="true" aria-label="กำลังโหลด">
+      <div aria-busy="true" aria-label={siteT("กำลังโหลด")}>
         <Skeleton className="mb-6 h-9 w-1/3 rounded-xl lg:mb-8 lg:h-11" />
         <div className="flex items-center gap-4">
           <Skeleton className="size-20 shrink-0 rounded-full" />

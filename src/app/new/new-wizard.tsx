@@ -24,6 +24,7 @@ import {
 import { cn } from "@/lib/utils";
 import { BUDGET_OPTIONS } from "./options";
 import { ChoiceCard } from "./choice-card";
+import { useSiteTranslation } from "#site-translation";
 
 const STEP_LABELS = ["สถานที่", "ประเภทศาล", "งบ", "พื้นที่"];
 const TOTAL_STEPS = STEP_LABELS.length;
@@ -54,6 +55,7 @@ const DESKTOP_BACK_CLASS =
   "hidden min-h-11 items-center gap-0.5 rounded-full pr-3 pl-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground lg:inline-flex";
 
 export function NewWizard() {
+  const siteT = useSiteTranslation();
   const router = useRouter();
   const [step, setStep] = useState(1);
   const [answers, setAnswers] = useState<Answers>({});
@@ -162,36 +164,32 @@ export function NewWizard() {
   }
 
   const nextButton = <Button variant="gold" size="xl" className="w-full" onClick={next}>
-    {step === TOTAL_STEPS ? "ดูศาลที่ตรงกับคุณ" : "ถัดไป"}
+    {step === TOTAL_STEPS ? siteT("ดูศาลที่ตรงกับคุณ") : siteT("ถัดไป")}
   </Button>;
 
   return (
     <AppShell width="narrow" desktopFooter="hide" footer={nextButton}>
       <div className="flex items-center gap-3 lg:-ml-2 lg:flex-col lg:items-stretch lg:gap-4">
         {step === 1 ? (
-          <Link href="/" aria-label="ย้อนกลับ" className={BACK_CLASS}>
+          <Link href="/" aria-label={siteT("ย้อนกลับ")} className={BACK_CLASS}>
             <ChevronLeft className="size-6" aria-hidden="true" />
           </Link>
         ) : (
-          <button type="button" aria-label="ย้อนกลับ" onClick={back} className={BACK_CLASS}>
+          <button type="button" aria-label={siteT("ย้อนกลับ")} onClick={back} className={BACK_CLASS}>
             <ChevronLeft className="size-6" aria-hidden="true" />
           </button>
         )}
         {step === 1 ? (
           <Link href="/" className={cn(DESKTOP_BACK_CLASS, "w-fit")}>
-            <ChevronLeft className="size-5" aria-hidden="true" />
-            หน้าแรก
-          </Link>
+            <ChevronLeft className="size-5" aria-hidden="true" />{siteT("หน้าแรก")}</Link>
         ) : (
           <button type="button" onClick={back} className={cn(DESKTOP_BACK_CLASS, "w-fit")}>
-            <ChevronLeft className="size-5" aria-hidden="true" />
-            ย้อนกลับ
-          </button>
+            <ChevronLeft className="size-5" aria-hidden="true" />{siteT("ย้อนกลับ")}</button>
         )}
         <ProgressBar
           value={step}
           max={TOTAL_STEPS}
-          label={STEP_LABELS[step - 1]}
+          label={siteT.text(STEP_LABELS[step - 1])}
           className="min-w-0 flex-1 lg:flex-none"
         />
       </div>
@@ -203,7 +201,7 @@ export function NewWizard() {
           tabIndex={-1}
           className="font-display text-[1.75rem] leading-[1.35] font-normal text-balance outline-none lg:text-[2.25rem] lg:leading-[1.3]"
         >
-          {title}
+          {siteT(title)}
         </h1>
         {helper ? <p className="mt-2 text-base text-muted-foreground">{helper}</p> : null}
 
@@ -213,7 +211,7 @@ export function NewWizard() {
               key={choice.key}
               selected={choice.selected}
               onSelect={choice.onSelect}
-              title={choice.label}
+              title={siteT.text(choice.label)}
               leading={
                 choice.kind ? (
                   <span
@@ -229,7 +227,7 @@ export function NewWizard() {
           ))}
         </fieldset>
 
-        <FieldHint id="wizard-hint" error={error}>เลือกคำตอบแล้วกด{step === TOTAL_STEPS ? "ดูศาลที่ตรงกับคุณ" : "ถัดไป"} ยังไม่มีการจ่ายเงิน</FieldHint>
+        <FieldHint id="wizard-hint" error={error}>{siteT("เลือกคำตอบแล้วกด")}{step === TOTAL_STEPS ? siteT("ดูศาลที่ตรงกับคุณ") : siteT("ถัดไป")}{" " + siteT("ยังไม่มีการจ่ายเงิน")}</FieldHint>
         </div>
         <div className="mt-6 hidden lg:block">{nextButton}</div>
       </StepSlide>

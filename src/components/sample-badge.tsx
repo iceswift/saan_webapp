@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { useSiteTranslation } from "#site-translation";
 
 /**
  * ป้าย "ตัวอย่าง" บอกว่าเนื้อหาส่วนนี้เป็นข้อมูลตัวอย่างของหน้าจอ ยังไม่ใช่ข้อมูลจริง
@@ -12,17 +13,18 @@ export function SampleBadge({
   label?: string;
   className?: string;
 }) {
+  const siteT = useSiteTranslation();
   return (
     <span
-      title="ข้อมูลตัวอย่าง ไม่ใช่ข้อมูลจริง"
+      title={siteT("ข้อมูลตัวอย่าง ไม่ใช่ข้อมูลจริง")}
       className={cn(
         "inline-flex h-6 w-fit shrink-0 items-center gap-1.5 rounded-full border border-dashed border-gold-ink/60 bg-background px-2.5 text-sm leading-none font-medium whitespace-nowrap text-gold-ink",
         className,
       )}
     >
       <span aria-hidden="true" className="size-1.5 rounded-full bg-gold-ink" />
-      {label}
-      <span className="sr-only"> ข้อมูลตัวอย่าง ไม่ใช่ข้อมูลจริง</span>
+      {siteT.text(label)}
+      <span className="sr-only">{" " + siteT("ข้อมูลตัวอย่าง ไม่ใช่ข้อมูลจริง")}</span>
     </span>
   );
 }

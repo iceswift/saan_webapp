@@ -15,6 +15,7 @@ import { Textarea } from "@/components/ui/textarea";
 import { AREAS, SHRINE_KINDS, type AreaCode, type ShrineKind } from "@/lib/constants";
 import { cn } from "@/lib/utils";
 import { createShrine } from "@/server/actions/customer";
+import { useSiteTranslation } from "#site-translation";
 
 /** วันที่วันนี้ตามเวลาไทย รูปแบบ YYYY-MM-DD ใช้เป็นวันสูงสุดของช่องวันที่ตั้งศาล */
 function todayInBangkok(): string {
@@ -51,6 +52,7 @@ function Choice({
 }
 
 export function ShrineForm() {
+  const siteT = useSiteTranslation();
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const [pending, startTransition] = useTransition();
@@ -84,7 +86,7 @@ export function ShrineForm() {
         installedAt: installedAt || undefined,
       });
       if (!res.ok) {
-        toast.error(res.error);
+        toast.error(siteT(res.error));
         return;
       }
       router.push("/shrines");
@@ -95,22 +97,18 @@ export function ShrineForm() {
     <AppShell
       width="narrow"
       footer={
-        <Button type="submit" form="shrine-form" size="xl" className="w-full" loading={pending}>
-          บันทึก
-        </Button>
+        <Button type="submit" form="shrine-form" size="xl" className="w-full" loading={pending}>{siteT("บันทึก")}</Button>
       }
     >
-      <PageHeader title="เพิ่มศาลที่มีอยู่" backHref="/shrines" backLabel="ศาลของฉัน" />
+      <PageHeader title={siteT("เพิ่มศาลที่มีอยู่")} backHref="/shrines" backLabel={siteT("ศาลของฉัน")} />
 
       <form id="shrine-form" ref={formRef} onSubmit={submit} noValidate className="flex flex-col gap-8">
         <div>
-          <Label htmlFor="name" className="mb-2 text-base">
-            ชื่อเรียกศาล
-          </Label>
+          <Label htmlFor="name" className="mb-2 text-base">{siteT("ชื่อเรียกศาล")}</Label>
           <Input
             id="name"
             maxLength={100}
-            placeholder="เช่น ศาลพระภูมิหน้าบ้าน"
+            placeholder={siteT("เช่น ศาลพระภูมิหน้าบ้าน")}
             value={name}
             onChange={(e) => {
               setName(e.target.value);
@@ -123,7 +121,7 @@ export function ShrineForm() {
         </div>
 
         <fieldset aria-describedby="kind-hint">
-          <legend className="mb-3 text-base font-medium">ประเภทศาล</legend>
+          <legend className="mb-3 text-base font-medium">{siteT("ประเภทศาล")}</legend>
           <div className="flex flex-col gap-3 lg:grid lg:grid-cols-2" aria-invalid={Boolean(errors.kind)} tabIndex={-1} id="kind">
             {(Object.keys(SHRINE_KINDS) as ShrineKind[]).map((code) => (
               <Choice
@@ -135,7 +133,7 @@ export function ShrineForm() {
                 }}
                 thumb={<ThumbArt kind={code} size="sm" />}
               >
-                {SHRINE_KINDS[code]}
+                {siteT.text(SHRINE_KINDS[code])}
               </Choice>
             ))}
           </div>
@@ -143,7 +141,7 @@ export function ShrineForm() {
         </fieldset>
 
         <fieldset aria-describedby="area-hint">
-          <legend className="mb-3 text-base font-medium">พื้นที่</legend>
+          <legend className="mb-3 text-base font-medium">{siteT("พื้นที่")}</legend>
           <div className="flex flex-col gap-3 lg:grid lg:grid-cols-2" aria-invalid={Boolean(errors.area)} tabIndex={-1} id="area">
             {(Object.keys(AREAS) as AreaCode[]).map((code) => (
               <Choice
@@ -154,7 +152,7 @@ export function ShrineForm() {
                   setErrors((p) => ({ ...p, area: undefined }));
                 }}
               >
-                {AREAS[code]}
+                {siteT.text(AREAS[code])}
               </Choice>
             ))}
           </div>
@@ -162,20 +160,18 @@ export function ShrineForm() {
         </fieldset>
 
         <div>
-          <Label htmlFor="installedAt" className="mb-2 text-base">
-            วันที่ตั้งศาล <span className="font-normal text-muted-foreground">(ไม่บังคับ)</span>
+          <Label htmlFor="installedAt" className="mb-2 text-base">{siteT("วันที่ตั้งศาล") + " "}<span className="font-normal text-muted-foreground">{siteT("(ไม่บังคับ)")}</span>
           </Label>
           <ThaiDateField id="installedAt" max={maxDate} value={installedAt} onChange={setInstalledAt} />
         </div>
 
         <div>
-          <Label htmlFor="address" className="mb-2 text-base">
-            ที่อยู่ <span className="font-normal text-muted-foreground">(ไม่บังคับ)</span>
+          <Label htmlFor="address" className="mb-2 text-base">{siteT("ที่อยู่") + " "}<span className="font-normal text-muted-foreground">{siteT("(ไม่บังคับ)")}</span>
           </Label>
           <Textarea
             id="address"
             maxLength={500}
-            placeholder="บ้านเลขที่ หมู่บ้าน หรือจุดสังเกต"
+            placeholder={siteT("บ้านเลขที่ หมู่บ้าน หรือจุดสังเกต")}
             value={address}
             onChange={(e) => setAddress(e.target.value)}
             className="text-base"
@@ -183,10 +179,9 @@ export function ShrineForm() {
         </div>
 
         <div>
-          <p className="mb-2 text-base font-medium">
-            รูปศาล <span className="font-normal text-muted-foreground">(ไม่บังคับ)</span>
+          <p className="mb-2 text-base font-medium">{siteT("รูปศาล") + " "}<span className="font-normal text-muted-foreground">{siteT("(ไม่บังคับ)")}</span>
           </p>
-          <ImageUpload value={photoUrls} onChange={setPhotoUrls} max={1} label="เพิ่มรูปศาล" />
+          <ImageUpload value={photoUrls} onChange={setPhotoUrls} max={1} label={siteT("เพิ่มรูปศาล")} />
         </div>
       </form>
     </AppShell>

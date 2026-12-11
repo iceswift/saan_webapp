@@ -4,6 +4,7 @@ import Image from "next/image";
 import { useRef, useState } from "react";
 import { FieldHint } from "@/components/field-hint";
 import { Button } from "@/components/ui/button";
+import { useSiteTranslation } from "#site-translation";
 
 /** Single public photo, with upload state shared with the enclosing save action. */
 export function ShopPhotoField({ value, onChange, onBusyChange, saving }: {
@@ -12,6 +13,7 @@ export function ShopPhotoField({ value, onChange, onBusyChange, saving }: {
   onBusyChange: (busy: boolean) => void;
   saving: boolean;
 }) {
+  const siteT = useSiteTranslation();
   const input = useRef<HTMLInputElement>(null);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string>();
@@ -44,13 +46,13 @@ export function ShopPhotoField({ value, onChange, onBusyChange, saving }: {
     }
   }
   return <div className="flex flex-col gap-3" aria-busy={busy}>
-    {value ? <div className="relative aspect-[3/2] w-full max-w-md overflow-hidden rounded-lg border border-border bg-muted"><Image src={value} alt="ตัวอย่างรูปที่จะแสดงบนหน้าร้าน" fill sizes="(min-width: 768px) 448px, 90vw" className="object-cover" /></div> : null}
-    <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" aria-label="ไฟล์รูปหน้าร้าน" onChange={event => void upload(event.target.files?.[0])} />
+    {value ? <div className="relative aspect-[3/2] w-full max-w-md overflow-hidden rounded-lg border border-border bg-muted"><Image src={value} alt={siteT("ตัวอย่างรูปที่จะแสดงบนหน้าร้าน")} fill sizes="(min-width: 768px) 448px, 90vw" className="object-cover" /></div> : null}
+    <input ref={input} type="file" accept="image/jpeg,image/png,image/webp" className="hidden" aria-label={siteT("ไฟล์รูปหน้าร้าน")} onChange={event => void upload(event.target.files?.[0])} />
     <div className="flex flex-wrap gap-3">
-      <Button type="button" variant="outline" size="xl" loading={busy} disabled={saving} aria-describedby="shop-photo-hint" onClick={() => input.current?.click()}>{busy ? "กำลังอัปโหลดรูป" : value ? "เปลี่ยนรูปหน้าร้าน" : "เพิ่มรูปหน้าร้าน"}</Button>
-      {value ? <Button type="button" variant="ghost" size="xl" disabled={busy || saving} onClick={() => { onChange(null); setError(undefined); }}>นำรูปออกจากหน้าร้าน</Button> : null}
+      <Button type="button" variant="outline" size="xl" loading={busy} disabled={saving} aria-describedby="shop-photo-hint" onClick={() => input.current?.click()}>{busy ? siteT("กำลังอัปโหลดรูป") : value ? siteT("เปลี่ยนรูปหน้าร้าน") : siteT("เพิ่มรูปหน้าร้าน")}</Button>
+      {value ? <Button type="button" variant="ghost" size="xl" disabled={busy || saving} onClick={() => { onChange(null); setError(undefined); }}>{siteT("นำรูปออกจากหน้าร้าน")}</Button> : null}
     </div>
-    <FieldHint id="shop-photo-hint" error={error}>JPG, PNG หรือ WebP ไม่เกิน 5 MB รูปจะเปลี่ยนบนหน้าร้านเมื่อกดบันทึก</FieldHint>
-    <p role="status" className="text-sm text-muted-foreground">{busy ? "กำลังอัปโหลด โปรดรอก่อนบันทึกข้อมูลร้าน" : ""}</p>
+    <FieldHint id="shop-photo-hint" error={error}>{siteT("JPG, PNG หรือ WebP ไม่เกิน 5 MB รูปจะเปลี่ยนบนหน้าร้านเมื่อกดบันทึก")}</FieldHint>
+    <p role="status" className="text-sm text-muted-foreground">{busy ? siteT("กำลังอัปโหลด โปรดรอก่อนบันทึกข้อมูลร้าน") : ""}</p>
   </div>;
 }

@@ -1,10 +1,17 @@
 import type { Metadata } from "next";
 import Link from "next/link";
 import { LegalDoc, type LegalSection } from "../legal-doc";
+import { useSiteTranslation } from "#site-translation";
+import { getSiteTranslation } from "@/server/site-translation";
 
-export const metadata: Metadata = { title: "นโยบายความเป็นส่วนตัว" };
 
-const SECTIONS: LegalSection[] = [
+export async function generateMetadata(): Promise<Metadata> {
+  const siteT = await getSiteTranslation();
+  return { title: siteT("นโยบายความเป็นส่วนตัว") };
+}
+
+function privacySections(siteT: ReturnType<typeof useSiteTranslation>): LegalSection[] {
+  return [
   {
     heading: "ข้อมูลที่เราเก็บ",
     items: [
@@ -34,16 +41,16 @@ const SECTIONS: LegalSection[] = [
     heading: "สิทธิของคุณ",
     paragraphs: [
       <>
-        คุณดาวน์โหลดข้อมูล แก้ไข และลบบัญชีได้ที่ ตั้งค่า &gt;{" "}
+        {siteT("คุณดาวน์โหลดข้อมูล แก้ไข และลบบัญชีได้ที่ ตั้งค่า >")}{" "}
         <Link href="/settings/privacy" className="font-medium text-gold-ink underline underline-offset-4">
-          ความเป็นส่วนตัวและข้อมูลของฉัน
+          {siteT("ความเป็นส่วนตัวและข้อมูลของฉัน")}
         </Link>
       </>,
     ],
   },
   {
     heading: "คุกกี้",
-    paragraphs: ["ใช้คุกกี้ที่จำเป็นสำหรับการเข้าสู่ระบบและขนาดตัวอักษรเท่านั้น"],
+    paragraphs: ["ใช้คุกกี้สำหรับการเข้าสู่ระบบ ภาษา และการตั้งค่าการแสดงผล"],
   },
   {
     heading: "การเก็บรักษาข้อมูล",
@@ -53,12 +60,14 @@ const SECTIONS: LegalSection[] = [
     ],
   },
 ];
+}
 
 export default function PrivacyPolicyPage() {
+  const siteT = useSiteTranslation();
   return (
     <LegalDoc
-      title="นโยบายความเป็นส่วนตัว"
-      sections={SECTIONS}
+      title={siteT("นโยบายความเป็นส่วนตัว")}
+      sections={privacySections(siteT)}
       other={{ href: "/legal/terms", title: "ข้อกำหนดการใช้งาน" }}
     />
   );

@@ -4,13 +4,6 @@ import { formatDistance } from "./geo";
 
 export type CustomerLocale = "th" | "en";
 export const CUSTOMER_LOCALE_COOKIE = "saan_customer_locale";
-export const CUSTOMER_LOCALE_PATH = "x-saan-customer-path";
-
-export function isCustomerLocalePath(path: string | null): boolean {
-  return path === "/browse" || path === "/login" || path === "/request/new"
-    || /^\/(?:products|requests)\/[^/]+\/?$/.test(path ?? "");
-}
-
 export function customerLocale(value?: string): CustomerLocale {
   return value === "en" ? "en" : "th";
 }
@@ -20,7 +13,7 @@ export function customerText<T, U>(locale: CustomerLocale, thai: T, english: U):
 }
 
 export function customerMoney(locale: CustomerLocale, amountMajor: number): string {
-  return locale === "th" ? formatBaht(amountMajor) : `THB ${amountMajor.toLocaleString("en-GB")}`;
+  return formatBaht(amountMajor, locale);
 }
 
 export function customerDistance(locale: CustomerLocale, km: number): string {

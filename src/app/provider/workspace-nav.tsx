@@ -3,6 +3,7 @@
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useSiteTranslation } from "#site-translation";
 
 export type WorkspaceNavItem = {
   key: string;
@@ -29,9 +30,10 @@ export function WorkspaceNav({
   items: WorkspaceNavItem[];
   current: string;
 }) {
+  const siteT = useSiteTranslation();
   return (
-    <nav aria-label={label}>
-      <p className="mb-1.5 px-3.5 text-sm font-medium text-muted-foreground">{title}</p>
+    <nav aria-label={siteT.text(label)}>
+      <p className="mb-1.5 px-3.5 text-sm font-medium text-muted-foreground">{siteT(title)}</p>
       <ul className="flex flex-col gap-0.5">
         {items.map(({ key, href, label: text, icon: Icon, badge }) => {
           const active = key === current;
@@ -48,10 +50,10 @@ export function WorkspaceNav({
                 )}
               >
                 <Icon className="size-5 shrink-0" strokeWidth={active ? 2 : 1.6} aria-hidden="true" />
-                <span className="min-w-0 flex-1">{text}</span>
+                <span className="min-w-0 flex-1">{siteT(text)}</span>
                 {badge !== undefined && badge > 0 ? (
                   <span
-                    aria-label={`${badge} รายการรอ`}
+                    aria-label={siteT("{0} รายการรอ", badge)}
                     className="numeric flex h-6 min-w-6 items-center justify-center rounded-full bg-primary px-1.5 text-sm font-medium text-primary-foreground"
                   >
                     {badge}

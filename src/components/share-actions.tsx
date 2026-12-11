@@ -1,5 +1,6 @@
 "use client";
 
+import { useSiteTranslation } from "#site-translation";
 import { useSyncExternalStore } from "react";
 import { MessageCircle, Share2 } from "lucide-react";
 import { toast } from "sonner";
@@ -23,7 +24,7 @@ export function ShareActions({
   leading,
   compact = false,
   children,
-  locale = "th",
+  locale: localeOverride,
 }: {
   title: string;
   className?: string;
@@ -35,6 +36,8 @@ export function ShareActions({
   children?: React.ReactNode;
   locale?: CustomerLocale;
 }) {
+  const siteT = useSiteTranslation();
+  const locale = localeOverride ?? siteT.locale;
   // ฝั่งเซิร์ฟเวอร์ยังไม่รู้โดเมน จึงเป็นข้อความว่างก่อนแล้วเติมหลังโหลดหน้า
   const url = useSyncExternalStore(noop, pageUrl, () => "");
 

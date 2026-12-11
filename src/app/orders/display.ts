@@ -1,6 +1,8 @@
 import { Landmark, Truck, Wrench, type LucideIcon } from "lucide-react";
 import type { Tint } from "@/components/visuals";
-import type { OrderStatus, OrderType } from "@/lib/constants";
+import { REQUEST_TYPES, type OrderStatus, type OrderType } from "@/lib/constants";
+import type { CustomerLocale } from "@/lib/customer-locale";
+import { createSiteTranslation } from "@/lib/site-translation";
 import type { ServiceArtName } from "@/components/shrine-art";
 
 /** ไอคอนและสีของงานแต่ละประเภท ใช้ได้ทั้งคำสั่งซื้อและคำขอใบเสนอราคา */
@@ -18,6 +20,12 @@ export const SERVICE_ART_NAME: Record<OrderType, ServiceArtName> = {
 };
 
 /** ขั้นตอนของคำสั่งซื้อจากมุมมองลูกค้า ใช้กับตัวบอกขั้นตอนในหน้ารายการและหน้ารายละเอียด */
+export function orderTitle(order: { type: OrderType; title: string }, siteT: ReturnType<typeof createSiteTranslation>): string {
+  if (order.type === "INSTALL") return order.title;
+  const expected = REQUEST_TYPES[order.type];
+  return order.title === expected ? siteT(expected) : order.title;
+}
+
 export const ORDER_FLOW_STEPS = [
   { label: "จ่ายมัดจำ", description: "จ่ายส่วนแรกเพื่อให้ร้านรับงาน" },
   { label: "ร้านยืนยัน", description: "ร้านรับคำสั่งและนัดวันเข้างาน" },
@@ -57,7 +65,12 @@ const shortDateTimeFmt = new Intl.DateTimeFormat("th-TH", {
 });
 
 /** วันที่และเวลาแบบสั้น เช่น "6 ต.ค. 69 22:51 น." ใช้ในแชตและเส้นเวลาที่พื้นที่แคบ */
-export function formatShortDateTime(value: string): string {
+const shortDateTimeEn = new Intl.DateTimeFormat("en-GB", {
+  day: "numeric", month: "short", year: "numeric", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok",
+});
+
+export function formatShortDateTime(value: string, locale: CustomerLocale = "th"): string {
+  if (locale === "en") return shortDateTimeEn.format(new Date(value));
   return `${shortDateTimeFmt.format(new Date(value)).replace(" เวลา ", " ")} น.`;
 }
 
@@ -81,7 +94,12 @@ const whenFmt = new Intl.DateTimeFormat("th-TH", {
 });
 
 /** "อา. 18 ต.ค. 06:41 น." ใช้กับเวลานัดเข้างาน */
-export function formatWhen(iso: string): string {
+const whenEn = new Intl.DateTimeFormat("en-GB", {
+  weekday: "short", day: "numeric", month: "short", hour: "2-digit", minute: "2-digit", timeZone: "Asia/Bangkok",
+});
+
+export function formatWhen(iso: string, locale: CustomerLocale = "th"): string {
+  if (locale === "en") return whenEn.format(new Date(iso));
   const parts = whenFmt.formatToParts(new Date(iso));
   const pick = (type: string) => parts.find((p) => p.type === type)?.value ?? "";
   return `${pick("weekday")} ${pick("day")} ${pick("month")} ${pick("hour")}:${pick("minute")} น.`;
@@ -97,16 +115,18 @@ export type TrackPending = { title: string; note?: string };
 export function customerPending(
   status: OrderStatus,
   info: { scheduledAt: string | null; deposit: string },
+  locale: CustomerLocale = "th",
 ): TrackPending[] {
+  const siteT = createSiteTranslation(locale);
   const confirm: TrackPending = { title: "ร้านยืนยันรับงาน", note: "ร้านจะนัดวันเข้างาน" };
   const work: TrackPending = {
     title: "ร้านเข้าทำงาน",
-    note: info.scheduledAt ? `นัด ${formatWhen(info.scheduledAt)}` : "ร้านจะแจ้งวันและเวลา",
+    note: info.scheduledAt ? siteT("นัด {0}", formatWhen(info.scheduledAt, locale)) : "ร้านจะแจ้งวันและเวลา",
   };
   const check: TrackPending = { title: "ตรวจรับงาน", note: "ดูงานแล้วจ่ายส่วนที่เหลือ" };
   switch (status) {
     case "AWAITING_DEPOSIT":
-      return [{ title: "จ่ายมัดจำ", note: `ยอด ${info.deposit}` }, confirm, { ...work, note: undefined }, check];
+      return [{ title: "จ่ายมัดจำ", note: siteT("ยอด {0}", info.deposit) }, confirm, { ...work, note: undefined }, check];
     case "AWAITING_PROVIDER":
       return [confirm, { ...work, note: undefined }, check];
     case "CONFIRMED":
@@ -119,9 +139,10 @@ export function customerPending(
 }
 
 /** เหมือนกันแต่จากมุมมองร้าน (หน้า /provider/orders/[id]) */
-export function shopPending(status: OrderStatus, scheduledAt: string | null): TrackPending[] {
+export function shopPending(status: OrderStatus, scheduledAt: string | null, locale: CustomerLocale = "th"): TrackPending[] {
+  const siteT = createSiteTranslation(locale);
   const confirm: TrackPending = { title: "ยืนยันรับงานและนัดวัน" };
-  const work: TrackPending = { title: "เข้าทำงานตามนัด", note: scheduledAt ? `นัด ${formatWhen(scheduledAt)}` : undefined };
+  const work: TrackPending = { title: "เข้าทำงานตามนัด", note: scheduledAt ? siteT("นัด {0}", formatWhen(scheduledAt, locale)) : undefined };
   const send: TrackPending = { title: "ส่งงาน" };
   const check: TrackPending = { title: "ลูกค้าตรวจรับและจ่ายส่วนที่เหลือ" };
   switch (status) {

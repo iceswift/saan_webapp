@@ -23,6 +23,7 @@ import type { AddressDTO, ShrineDTO } from "@/lib/types";
 import { createRequest } from "@/server/actions/customer";
 import { OptionCard } from "../option-card";
 import { customerRequestType } from "../request-copy";
+import { useSiteTranslation } from "#site-translation";
 
 const TYPE_ART: Record<RequestType, "repair" | "move"> = { REPAIR: "repair", REMOVE: "move" };
 const TYPES: RequestType[] = ["REPAIR", "REMOVE"];
@@ -38,6 +39,7 @@ export function RequestForm({
   shrines: ShrineDTO[];
   addresses: AddressDTO[];
 }) {
+  const siteT = useSiteTranslation();
   const router = useRouter();
   const locale = useCustomerLocale();
   const t = (th: string, en: string) => customerText(locale, th, en);
@@ -290,7 +292,7 @@ export function RequestForm({
                 [t("รูปประกอบ", "Photos"), photoUrls.length ? t(`${photoUrls.length} รูป`, `${photoUrls.length} ${photoUrls.length === 1 ? "photo" : "photos"}`) : t("ไม่ได้แนบรูป", "No photos attached")],
                 [t("พิกัด", "Location pin"), geo ? t("ปักหมุดแล้ว", "Pin set") : t("ไม่ได้ปักหมุด", "No pin set")],
               ].map(([label, value]) => <div key={label} className="py-4">
-                <dt className="text-sm text-muted-foreground">{label}</dt>
+                <dt className="text-sm text-muted-foreground">{siteT.text(label)}</dt>
                 <dd className="mt-1 whitespace-pre-wrap break-words text-base">{value}</dd>
               </div>)}
             </dl>

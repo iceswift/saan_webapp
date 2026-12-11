@@ -1,5 +1,6 @@
 "use client";
 
+import { useSiteTranslation } from "#site-translation";
 import { useCallback, useRef, useState, ViewTransition } from "react";
 import { ChevronLeft, ChevronRight } from "lucide-react";
 import { PhotoViewer } from "@/components/lightbox";
@@ -23,7 +24,7 @@ export function ImageRail({
   fallback,
   transitionName,
   className,
-  locale = "th",
+  locale: localeOverride,
 }: {
   images: string[];
   alt: string;
@@ -32,6 +33,8 @@ export function ImageRail({
   className?: string;
   locale?: CustomerLocale;
 }) {
+  const siteT = useSiteTranslation();
+  const locale = localeOverride ?? siteT.locale;
   const scroller = useRef<HTMLDivElement>(null);
   const raf = useRef<number | null>(null);
   const [index, setIndex] = useState(0);

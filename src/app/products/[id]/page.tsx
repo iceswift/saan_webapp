@@ -29,6 +29,8 @@ import { getProduct, getPublicProvider } from "@/server/queries";
 import { AreaRow, OrderCta, checkoutHref, type OrderParams } from "./order-panel";
 import { PriceBar } from "./price-bar";
 import { ProductActions } from "./product-actions";
+import { getSiteTranslation } from "@/server/site-translation";
+
 
 const ENGLISH_ORDER_FLOW_STEPS = [
   { label: "Pay a deposit", description: "Pay the first instalment so the shop can accept the order." },
@@ -60,6 +62,7 @@ export async function generateMetadata({ params }: PageProps<"/products/[id]">):
 }
 
 export default async function ProductPage({ params, searchParams }: PageProps<"/products/[id]">) {
+  const siteT = await getSiteTranslation();
   const { id } = await params;
   const [sp, locale, product] = await Promise.all([searchParams, getCustomerLocale(), getProduct(id)]);
   if (!product) notFound();
@@ -199,7 +202,7 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
             ...(product.packages.length ? [["product-extras", text("บริการเสริม", "Optional services")]] : []),
             ["product-shop", text("ร้านผู้ให้บริการ", "Shop")],
             ...(reviews.length ? [["product-reviews", text("รีวิวร้าน", "Shop reviews")]] : []),
-          ].map(([id, label]) => <a key={id} href={`#${id}`} className="inline-flex min-h-11 items-center rounded-full border border-border px-4 text-sm font-medium transition-colors hover:bg-muted">{label}</a>)}
+          ].map(([id, label]) => <a key={id} href={`#${id}`} className="inline-flex min-h-11 items-center rounded-full border border-border px-4 text-sm font-medium transition-colors hover:bg-muted">{siteT.text(label)}</a>)}
         </nav>
 
         <section id="product-cost" className="mt-6 scroll-mt-[calc(var(--site-header-h)+1rem)]">
@@ -238,7 +241,7 @@ export default async function ProductPage({ params, searchParams }: PageProps<"/
                 key={fact.label}
                 className="grid grid-cols-[6.5rem_minmax(0,1fr)] items-baseline gap-x-5 py-3.5 sm:grid-cols-[9rem_minmax(0,1fr)]"
               >
-                <dt className="text-base text-muted-foreground">{fact.label}</dt>
+                <dt className="text-base text-muted-foreground">{siteT.text(fact.label)}</dt>
                 <dd className="text-base leading-relaxed font-medium">{fact.value}</dd>
               </div>
             ))}

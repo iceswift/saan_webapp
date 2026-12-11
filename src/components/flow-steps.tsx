@@ -2,6 +2,7 @@
 
 import { useEffect, useRef } from "react";
 import { cn } from "@/lib/utils";
+import { useSiteTranslation } from "#site-translation";
 
 /**
  * ขั้นตอนแบบเส้นต่อกัน (หน้าแรก "จากเลือกศาลถึงตรวจรับงาน"): เส้นบนของแต่ละขั้นลากต่อจากขั้นก่อน
@@ -16,6 +17,7 @@ export function FlowSteps({
   steps: { title: string; text: string }[];
   className?: string;
 }) {
+  const siteT = useSiteTranslation();
   const ref = useRef<HTMLOListElement>(null);
 
   useEffect(() => {
@@ -52,8 +54,8 @@ export function FlowSteps({
           <span className="flow-num numeric block font-display text-4xl leading-none font-normal">
             {String(index + 1).padStart(2, "0")}
           </span>
-          <p className="flow-text mt-4 font-display text-xl leading-snug font-medium">{step.title}</p>
-          <p className="flow-text mt-1.5 text-base text-muted-foreground">{step.text}</p>
+          <p className="flow-text mt-4 font-display text-xl leading-snug font-medium">{siteT.text(step.title)}</p>
+          <p className="flow-text mt-1.5 text-base text-muted-foreground">{siteT.text(step.text)}</p>
         </li>
       ))}
     </ol>

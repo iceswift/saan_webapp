@@ -3,8 +3,13 @@ import { notFound } from "next/navigation";
 import { requireUser } from "@/server/auth";
 import { listAddresses } from "@/server/queries";
 import { AddressForm } from "../address-form";
+import { getSiteTranslation } from "@/server/site-translation";
 
-export const metadata: Metadata = { title: "แก้ไขที่อยู่" };
+
+export async function generateMetadata(): Promise<Metadata> {
+  const siteT = await getSiteTranslation();
+  return { title: siteT("แก้ไขที่อยู่") };
+}
 
 export default async function EditAddressPage({
   params,

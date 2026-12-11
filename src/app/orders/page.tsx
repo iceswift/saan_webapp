@@ -17,9 +17,16 @@ import type { OrderSummary } from "@/lib/types";
 import { requireUser } from "@/server/auth";
 import { listMyOrders, listMyRequests } from "@/server/queries";
 import { firstValue, pickCode } from "@/app/new/options";
-import { SERVICE_ART_NAME, truncateText } from "./display";
+import { orderTitle, SERVICE_ART_NAME, truncateText } from "./display";
+import { getSiteTranslation } from "@/server/site-translation";
 
-export const metadata: Metadata = { title: "งานของฉัน" };
+
+export async function generateMetadata(): Promise<Metadata> {
+  const siteT = await getSiteTranslation();
+  return { title: siteT("งานของฉัน") };
+}
+
+import { useSiteTranslation } from "#site-translation";
 
 const SHOW_CODES = ["active", "done"] as const;
 
@@ -28,10 +35,15 @@ function isActive(order: OrderSummary): boolean {
 }
 
 /** บรรทัดรองเดียวของคำสั่ง: วันนัดหรือวันที่สร้าง (สั้นพอไม่ตัดบรรทัดบนมือถือ) */
-function metaText(order: OrderSummary): string {
+function OrderTitle({ order }: { order: OrderSummary }) {
+  return orderTitle(order, useSiteTranslation());
+}
+
+function OrderMeta({ order }: { order: OrderSummary }) {
+  const siteT = useSiteTranslation();
   return order.scheduledAt
-    ? `นัด ${formatShortDate(order.scheduledAt)}`
-    : `สร้าง ${formatShortDate(order.createdAt)}`;
+    ? siteT("นัด {0}", formatShortDate(order.scheduledAt, siteT.locale))
+    : siteT("สร้าง {0}", formatShortDate(order.createdAt, siteT.locale));
 }
 
 /** คอลัมน์ของตารางคำสั่งซื้อบนเดสก์ท็อป (มือถือใช้ ListGroup) */
@@ -43,8 +55,8 @@ const ORDER_COLUMNS: DataColumn<OrderSummary>[] = [
       <span className="flex items-center gap-3">
         <ThumbArt service={SERVICE_ART_NAME[order.type]} size="sm" />
         <span className="min-w-0">
-          <span className="line-clamp-2 block text-base leading-snug font-medium">{order.title}</span>
-          <span className="numeric block text-sm font-normal text-muted-foreground">{order.code} · {metaText(order)}</span>
+          <span className="line-clamp-2 block text-base leading-snug font-medium"><OrderTitle order={order} /></span>
+          <span className="numeric block text-sm font-normal text-muted-foreground">{order.code} · <OrderMeta order={order} /></span>
         </span>
       </span>
     ),
@@ -65,6 +77,7 @@ const ORDER_COLUMNS: DataColumn<OrderSummary>[] = [
 ];
 
 export default async function OrdersPage({ searchParams }: PageProps<"/orders">) {
+  const siteT = await getSiteTranslation();
   const user = await requireUser("/orders");
   const sp = await searchParams;
   const show = pickCode(firstValue(sp.show), SHOW_CODES);
@@ -77,12 +90,12 @@ export default async function OrdersPage({ searchParams }: PageProps<"/orders">)
   if (orders.length === 0 && requests.length === 0) {
     return (
       <AppShell nav>
-        <PageHeader title="งานของฉัน" action={<NotificationBell userId={user.id} />} />
+        <PageHeader title={siteT("งานของฉัน")} action={<NotificationBell userId={user.id} />} />
         <EmptyState
           art="garland"
-          title="ยังไม่มีงานของคุณ"
-          description="เริ่มตั้งศาลใหม่ หรือขอใบเสนอราคาสำหรับงานซ่อมและถอนศาล"
-          action={<LinkButton href="/new">ตั้งศาลใหม่</LinkButton>}
+          title={siteT("ยังไม่มีงานของคุณ")}
+          description={siteT("เริ่มตั้งศาลใหม่ หรือขอใบเสนอราคาสำหรับงานซ่อมและถอนศาล")}
+          action={<LinkButton href="/new">{siteT("ตั้งศาลใหม่")}</LinkButton>}
         />
       </AppShell>
     );
@@ -95,26 +108,22 @@ export default async function OrdersPage({ searchParams }: PageProps<"/orders">)
 
   return (
     <AppShell nav width="full">
-      <PageHeader title="งานของฉัน" action={<NotificationBell userId={user.id} />} />
+      <PageHeader title={siteT("งานของฉัน")} action={<NotificationBell userId={user.id} />} />
 
       <TwoColumn
         className="gap-0 lg:mt-2"
         aside={
-          <section aria-label="คำขอใบเสนอราคา" className="mt-10 lg:mt-0">
+          <section aria-label={siteT("คำขอใบเสนอราคา")} className="mt-10 lg:mt-0">
             <SectionTitle
               className="lg:mt-0"
               action={
-                <LinkButton href="/request/new?type=REPAIR" variant="outline">
-                  ขอใหม่
-                </LinkButton>
+                <LinkButton href="/request/new?type=REPAIR" variant="outline">{siteT("ขอใหม่")}</LinkButton>
               }
-            >
-              ขอใบเสนอราคา
-            </SectionTitle>
+            >{siteT("ขอใบเสนอราคา")}</SectionTitle>
             {requests.length === 0 ? (
-              <p className="text-base text-muted-foreground">ยังไม่มีคำขอ ขอราคาจากหลายร้านเพื่อเปรียบเทียบก่อนตัดสินใจ</p>
+              <p className="text-base text-muted-foreground">{siteT("ยังไม่มีคำขอ ขอราคาจากหลายร้านเพื่อเปรียบเทียบก่อนตัดสินใจ")}</p>
             ) : (
-              <ListGroup label="คำขอใบเสนอราคา">
+              <ListGroup label={siteT("คำขอใบเสนอราคา")}>
                 {requests.map((request) => {
                   const ready = request.status === "OPEN" && request.quoteCount > 0;
                   return (
@@ -122,12 +131,10 @@ export default async function OrdersPage({ searchParams }: PageProps<"/orders">)
                       key={request.id}
                       href={`/requests/${request.id}`}
                       thumb={<ThumbArt service={request.type === "REMOVE" ? "move" : "repair"} size="sm" />}
-                      title={REQUEST_TYPES[request.type]}
+                      title={siteT.text(REQUEST_TYPES[request.type])}
                       meta={
                         ready ? (
-                          <span className="font-medium text-foreground">
-                            มี <span className="numeric">{request.quoteCount}</span> ใบเสนอราคา รอคุณเลือก
-                          </span>
+                          <span className="font-medium text-foreground">{siteT("มี") + " "}<span className="numeric">{request.quoteCount}</span>{" " + siteT("ใบเสนอราคา รอคุณเลือก")}</span>
                         ) : (
                           truncateText(request.description, 40)
                         )
@@ -142,15 +149,12 @@ export default async function OrdersPage({ searchParams }: PageProps<"/orders">)
         }
       >
         <Rise>
-          <ChipRow label="กรองคำสั่งซื้อ" className="mb-4 lg:mb-5">
-            <Chip href="/orders" active={show === undefined}>
-              ทั้งหมด <span className="numeric">{orders.length}</span>
+          <ChipRow label={siteT("กรองคำสั่งซื้อ")} className="mb-4 lg:mb-5">
+            <Chip href="/orders" active={show === undefined}>{siteT("ทั้งหมด") + " "}<span className="numeric">{orders.length}</span>
             </Chip>
-            <Chip href="/orders?show=active" active={show === "active"}>
-              กำลังดำเนินการ <span className="numeric">{activeCount}</span>
+            <Chip href="/orders?show=active" active={show === "active"}>{siteT("กำลังดำเนินการ") + " "}<span className="numeric">{activeCount}</span>
             </Chip>
-            <Chip href="/orders?show=done" active={show === "done"}>
-              เสร็จสิ้น <span className="numeric">{doneCount}</span>
+            <Chip href="/orders?show=done" active={show === "done"}>{siteT("เสร็จสิ้น") + " "}<span className="numeric">{doneCount}</span>
             </Chip>
           </ChipRow>
         </Rise>
@@ -158,28 +162,26 @@ export default async function OrdersPage({ searchParams }: PageProps<"/orders">)
         {visible.length === 0 ? (
           <EmptyState
             art="garland"
-            title={orders.length === 0 ? "ยังไม่มีคำสั่งซื้อ" : "ไม่มีรายการในหมวดนี้"}
+            title={orders.length === 0 ? siteT("ยังไม่มีคำสั่งซื้อ") : siteT("ไม่มีรายการในหมวดนี้")}
             action={
               orders.length === 0 ? (
-                <LinkButton href="/new">ตั้งศาลใหม่</LinkButton>
+                <LinkButton href="/new">{siteT("ตั้งศาลใหม่")}</LinkButton>
               ) : (
-                <LinkButton href="/orders" variant="outline">
-                  ดูทั้งหมด
-                </LinkButton>
+                <LinkButton href="/orders" variant="outline">{siteT("ดูทั้งหมด")}</LinkButton>
               )
             }
           />
         ) : (
           <>
             <div className="xl:hidden">
-              <ListGroup label="คำสั่งซื้อ">
+              <ListGroup label={siteT("คำสั่งซื้อ")}>
                 {visible.map((order) => (
                   <ListRow
                     key={order.id}
                     href={`/orders/${order.id}`}
                     thumb={<ThumbArt service={SERVICE_ART_NAME[order.type]} size="sm" />}
-                    title={<span className="line-clamp-2">{order.title}</span>}
-                    meta={<span className="numeric">{metaText(order)}</span>}
+                    title={<span className="line-clamp-2">{orderTitle(order, siteT)}</span>}
+                    meta={<span className="numeric"><OrderMeta order={order} /></span>}
                     trailing={<OrderStatusBadge status={order.status} />}
                   />
                 ))}
@@ -187,7 +189,7 @@ export default async function OrdersPage({ searchParams }: PageProps<"/orders">)
             </div>
             <DataTable
               from="xl"
-              caption="คำสั่งซื้อของฉัน"
+              caption={siteT("คำสั่งซื้อของฉัน")}
               columns={ORDER_COLUMNS}
               rows={visible}
               rowKey={(order) => order.id}

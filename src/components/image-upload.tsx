@@ -1,5 +1,6 @@
 "use client";
 
+import { useSiteTranslation } from "#site-translation";
 import { useRef, useState } from "react";
 import { ImagePlus, Loader2, X } from "lucide-react";
 import { toast } from "sonner";
@@ -22,8 +23,8 @@ export function ImageUpload({
   value,
   onChange,
   max = 6,
-  locale = "th",
-  label = customerText(locale, "เพิ่มรูป", "Add photos"),
+  locale: localeOverride,
+  label: labelOverride,
 }: {
   value: string[];
   onChange: (urls: string[]) => void;
@@ -31,6 +32,9 @@ export function ImageUpload({
   label?: string;
   locale?: CustomerLocale;
 }) {
+  const siteT = useSiteTranslation();
+  const locale = localeOverride ?? siteT.locale;
+  const label = labelOverride ?? customerText(locale, "เพิ่มรูป", "Add photos");
   const t = (th: string, en: string) => customerText(locale, th, en);
   const inputRef = useRef<HTMLInputElement>(null);
   const [uploading, setUploading] = useState(false);
