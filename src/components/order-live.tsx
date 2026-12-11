@@ -5,6 +5,7 @@ import { PriceTicker } from "@/components/price-ticker";
 import { StatusLine } from "@/components/status-line";
 import { SuccessMark } from "@/components/success-mark";
 import { Button } from "@/components/ui/button";
+import { useSiteTranslation } from "#site-translation";
 
 type StatusProps = {
   title: string;
@@ -74,11 +75,12 @@ export function LiveStatusLine({
   children?: React.ReactNode;
   className?: string;
 }) {
+  const siteT = useSiteTranslation();
   const { optimisticKey } = useOrderLive();
   const shown = (optimisticKey && after?.[optimisticKey]) || actual;
   return (
     <StatusLine
-      title={shown.title}
+      title={siteT.text(shown.title)}
       detail={shown.detail}
       steps={shown.steps}
       step={shown.step}
@@ -95,6 +97,7 @@ export function LiveStatusLine({
  * ไม่บล็อกผู้ใช้ที่ปิดการเคลื่อนไหว (ทุกอย่างอยู่ที่ตำแหน่งสุดท้ายทันที) ปิดได้ด้วยปุ่มหรือ Esc
  */
 function PaymentMoment({ moment, onClose }: { moment: OrderMoment; onClose: () => void }) {
+  const siteT = useSiteTranslation();
   const [shownAmount, setShownAmount] = useState(0);
   const buttonRef = useRef<HTMLButtonElement>(null);
 
@@ -141,7 +144,7 @@ function PaymentMoment({ moment, onClose }: { moment: OrderMoment; onClose: () =
           style={{ "--i": 1 } as React.CSSProperties}
           className="mt-6 font-display text-[1.75rem] leading-[1.3] font-normal text-balance"
         >
-          {moment.title}
+          {siteT.text(moment.title)}
         </h2>
         {moment.amount ? (
           <div style={{ "--i": 2 } as React.CSSProperties} className="mt-3">
@@ -153,17 +156,13 @@ function PaymentMoment({ moment, onClose }: { moment: OrderMoment; onClose: () =
           style={{ "--i": 3 } as React.CSSProperties}
           className="mt-3 text-base leading-relaxed text-balance text-muted-foreground"
         >
-          {moment.text}
+          {siteT.text(moment.text)}
         </p>
         {moment.amount && moment.mock ? (
-          <p style={{ "--i": 4 } as React.CSSProperties} className="mt-2 text-sm text-muted-foreground">
-            โหมดทดสอบ ยังไม่มีการตัดเงินจริง
-          </p>
+          <p style={{ "--i": 4 } as React.CSSProperties} className="mt-2 text-sm text-muted-foreground">{siteT("โหมดทดสอบ ยังไม่มีการตัดเงินจริง")}</p>
         ) : null}
         <div style={{ "--i": 5 } as React.CSSProperties} className="mt-8 w-full">
-          <Button ref={buttonRef} type="button" size="xl" className="w-full" onClick={onClose}>
-            ไปต่อ
-          </Button>
+          <Button ref={buttonRef} type="button" size="xl" className="w-full" onClick={onClose}>{siteT("ไปต่อ")}</Button>
         </div>
       </div>
     </div>

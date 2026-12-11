@@ -8,6 +8,7 @@ import { Price } from "@/components/price";
 import { ShrineImage } from "@/components/visuals";
 import { customerText, type CustomerLocale } from "@/lib/customer-locale";
 import { cn } from "@/lib/utils";
+import { useSiteTranslation } from "#site-translation";
 
 // ศาลที่บันทึกไว้เก็บในเครื่องนี้ (localStorage) ยังไม่ผูกกับบัญชี
 const KEY = "saan_saved_products";
@@ -168,6 +169,7 @@ export function ShareButton({
   overlay?: boolean;
   className?: string;
 }) {
+  const siteT = useSiteTranslation();
   async function share() {
     const url = window.location.href;
     if (typeof navigator.share === "function") {
@@ -180,16 +182,16 @@ export function ShareButton({
     }
     try {
       await navigator.clipboard.writeText(url);
-      toast.success("คัดลอกลิงก์แล้ว");
+      toast.success(siteT("คัดลอกลิงก์แล้ว"));
     } catch {
-      toast.error("คัดลอกลิงก์ไม่ได้ ลองคัดลอกจากแถบที่อยู่");
+      toast.error(siteT("คัดลอกลิงก์ไม่ได้ ลองคัดลอกจากแถบที่อยู่"));
     }
   }
 
   return (
     <button
       type="button"
-      aria-label="แชร์ศาลนี้"
+      aria-label={siteT("แชร์ศาลนี้")}
       onClick={share}
       className={cn(
         "flex size-11 items-center justify-center rounded-full transition-[transform,background-color] active:scale-90",

@@ -9,54 +9,60 @@ import { formatPhone } from "@/lib/format";
 import { requireUser } from "@/server/auth";
 import { TEXT_SIZE_COOKIE } from "@/lib/prefs";
 import { AccountNav } from "./account-nav";
+import { getSiteTranslation } from "@/server/site-translation";
 
-export const metadata: Metadata = { title: "ตั้งค่า" };
+
+export async function generateMetadata(): Promise<Metadata> {
+  const siteT = await getSiteTranslation();
+  return { title: siteT("ตั้งค่า") };
+}
 
 export default async function SettingsPage() {
+  const siteT = await getSiteTranslation();
   const user = await requireUser("/settings");
   const largeText = (await cookies()).get(TEXT_SIZE_COOKIE)?.value === "large";
 
   return (
     <AppShell side={<AccountNav />}>
-      <PageHeader title="ตั้งค่า" backHref="/account" />
+      <PageHeader title={siteT("ตั้งค่า")} backHref="/account" />
 
       <Rise>
-        <ListGroup label="โปรไฟล์และธีม">
+        <ListGroup label={siteT("โปรไฟล์และธีม")}>
           <ListRow
             href="/settings/profile"
             thumb={<Monogram name={user.name} size="sm" />}
             title={user.name || "ยังไม่ได้ตั้งชื่อ"}
             meta={<span className="numeric">{formatPhone(user.phone)}</span>}
           />
-          <ListRow title="ธีมสี" trailing={<ThemeToggle variant="icons" />} />
+          <ListRow title={siteT("ธีมสี")} trailing={<ThemeToggle variant="icons" />} />
         </ListGroup>
       </Rise>
 
-      <SectionTitle>บัญชี</SectionTitle>
-      <ListGroup label="บัญชี">
-        <ListRow href="/settings/addresses" title="ที่อยู่ของฉัน" />
-        <ListRow href="/settings/notifications" title="การแจ้งเตือน" />
+      <SectionTitle>{siteT("บัญชี")}</SectionTitle>
+      <ListGroup label={siteT("บัญชี")}>
+        <ListRow href="/settings/addresses" title={siteT("ที่อยู่ของฉัน")} />
+        <ListRow href="/settings/notifications" title={siteT("การแจ้งเตือน")} />
         <ListRow
           href="/settings/display"
-          title="การแสดงผล"
-          meta={largeText ? "ตัวอักษรขนาดใหญ่" : "ตัวอักษรขนาดปกติ"}
+          title={siteT("การแสดงผล")}
+          meta={largeText ? siteT("ตัวอักษรขนาดใหญ่") : siteT("ตัวอักษรขนาดปกติ")}
         />
       </ListGroup>
 
-      <SectionTitle>ความปลอดภัยและข้อมูล</SectionTitle>
-      <ListGroup label="ความปลอดภัยและข้อมูล">
-        <ListRow href="/settings/security" title="ความปลอดภัย" />
-        <ListRow href="/settings/privacy" title="ความเป็นส่วนตัวและข้อมูลของฉัน" />
+      <SectionTitle>{siteT("ความปลอดภัยและข้อมูล")}</SectionTitle>
+      <ListGroup label={siteT("ความปลอดภัยและข้อมูล")}>
+        <ListRow href="/settings/security" title={siteT("ความปลอดภัย")} />
+        <ListRow href="/settings/privacy" title={siteT("ความเป็นส่วนตัวและข้อมูลของฉัน")} />
       </ListGroup>
 
-      <SectionTitle>เกี่ยวกับ</SectionTitle>
-      <ListGroup label="เกี่ยวกับ">
-        <ListRow href="/help" title="ช่วยเหลือ" />
-        <ListRow href="/legal/terms" title="ข้อกำหนดการใช้งาน" />
-        <ListRow href="/legal/privacy" title="นโยบายความเป็นส่วนตัว" />
+      <SectionTitle>{siteT("เกี่ยวกับ")}</SectionTitle>
+      <ListGroup label={siteT("เกี่ยวกับ")}>
+        <ListRow href="/help" title={siteT("ช่วยเหลือ")} />
+        <ListRow href="/legal/terms" title={siteT("ข้อกำหนดการใช้งาน")} />
+        <ListRow href="/legal/privacy" title={siteT("นโยบายความเป็นส่วนตัว")} />
       </ListGroup>
 
-      <p className="mt-12 text-center text-sm text-muted-foreground">Saan เวอร์ชันทดสอบ</p>
+      <p className="mt-12 text-center text-sm text-muted-foreground">{siteT("Saan เวอร์ชันทดสอบ")}</p>
     </AppShell>
   );
 }

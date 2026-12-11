@@ -5,6 +5,7 @@ import { toast } from "sonner";
 import type { PackageDTO, ProductDTO } from "@/lib/types";
 import { savePackage, saveProduct } from "@/server/actions/provider";
 import { StatusSwitch } from "./status-switch";
+import { useSiteTranslation } from "#site-translation";
 
 type Target =
   | { kind: "product"; product: ProductDTO }
@@ -12,6 +13,7 @@ type Target =
 
 /** สวิตช์เปิด/ปิดขายในรายการสินค้า บันทึกทันทีด้วย action เดิม (ส่งข้อมูลเดิมครบ เปลี่ยนเฉพาะสถานะ) */
 export function CatalogToggle(props: Target) {
+  const siteT = useSiteTranslation();
   const initial = props.kind === "product" ? props.product.active : props.pkg.active;
   const name = props.kind === "product" ? props.product.name : props.pkg.name;
   const [active, setActive] = useState(initial);
@@ -41,21 +43,21 @@ export function CatalogToggle(props: Target) {
             });
       if (!res.ok) {
         setActive(!next);
-        toast.error(res.error);
+        toast.error(siteT(res.error));
         return;
       }
-      toast.success(next ? "เปิดขายแล้ว" : "ปิดขายแล้ว");
+      toast.success(siteT(next ? "เปิดขายแล้ว" : "ปิดขายแล้ว"));
     });
   }
 
   return (
     <span className="flex shrink-0 items-center gap-2">
-      <span className="hidden text-sm text-muted-foreground sm:inline">{active ? "เปิดขาย" : "ปิดขาย"}</span>
+      <span className="hidden text-sm text-muted-foreground sm:inline">{active ? siteT("เปิดขาย") : siteT("ปิดขาย")}</span>
       <StatusSwitch
         checked={active}
         onChange={change}
         disabled={pending}
-        label={`เปิดขาย ${name}`}
+        label={siteT("เปิดขาย {0}", name)}
       />
     </span>
   );

@@ -1,9 +1,11 @@
 import { AppShell } from "@/components/app-shell";
 import { HeaderSkeleton, RowSkeleton } from "@/components/skeletons";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useSiteTranslation } from "#site-translation";
 
 /** โครงรอโหลดของพื้นที่ร้าน: เมนูข้าง หัวเรื่อง ชิป และแถวรายการ (รูปทรงเดียวกับแท็บงาน) */
 export default function ProviderLoading() {
+  const siteT = useSiteTranslation();
   return (
     <AppShell
       width="full"
@@ -15,7 +17,7 @@ export default function ProviderLoading() {
         </div>
       }
     >
-      <div aria-busy="true" aria-label="กำลังโหลด">
+      <div aria-busy="true" aria-label={siteT("กำลังโหลด")}>
         <HeaderSkeleton />
         <div className="mb-5 flex gap-2" aria-hidden="true">
           <Skeleton className="h-11 w-24 rounded-full" />

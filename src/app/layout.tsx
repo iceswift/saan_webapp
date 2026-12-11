@@ -9,8 +9,10 @@ import { Toaster } from "@/components/ui/sonner";
 import { TEXT_SIZE_COOKIE, THEME_COLOR_DARK, THEME_COLOR_LIGHT } from "@/lib/prefs";
 import "./globals.css";
 import { isStagingTestMode } from "@/server/runtime-policy";
-import { getCustomerLocale, getCustomerLocalePreference } from "@/server/customer-locale";
+import { getCustomerLocale } from "@/server/customer-locale";
 import { SkipToContent } from "./skip-to-content";
+import { getSiteTranslation } from "@/server/site-translation";
+
 
 // ตัวอักษรละติน/ตัวเลข (DM Sans) วางหน้าสุด ตัวอักษรไทยจะตกไปใช้ Anuphan (เนื้อหา) หรือ Prompt (หัวเรื่อง)
 const dmSans = DM_Sans({
@@ -34,12 +36,15 @@ const prompt = Prompt({
 // ที่อยู่เว็บจริงใช้ทำลิงก์เต็มของรูปและหน้าที่แชร์ (Open Graph) ตั้งค่าได้ด้วย NEXT_PUBLIC_SITE_URL ดู .env.example
 const SITE_URL = process.env.SITE_URL || process.env.NEXT_PUBLIC_SITE_URL || "http://localhost:3000";
 
-export const metadata: Metadata = {
+export async function generateMetadata(): Promise<Metadata> {
+  const siteT = await getSiteTranslation();
+  return {
   metadataBase: new URL(SITE_URL),
-  title: { default: "Saan ดูแลเรื่องศาลครบในที่เดียว", template: "%s | Saan" },
-  description: "ตั้งศาลใหม่ ถอนย้าย ซ่อม และสมุดบน กับร้านที่ตรวจสอบแล้ว ราคาชัดเจน",
+  title: { default: siteT("Saan ดูแลเรื่องศาลครบในที่เดียว"), template: "%s | Saan" },
+  description: siteT("ตั้งศาลใหม่ ถอนย้าย ซ่อม และสมุดบน กับร้านที่ตรวจสอบแล้ว ราคาชัดเจน"),
   applicationName: "Saan",
 };
+}
 
 export const viewport: Viewport = {
   width: "device-width",
@@ -52,9 +57,7 @@ export const viewport: Viewport = {
 };
 
 export default async function RootLayout({ children }: LayoutProps<"/">) {
-  const [cookieStore, locale, preference] = await Promise.all([
-    cookies(), getCustomerLocale(), getCustomerLocalePreference(),
-  ]);
+  const [cookieStore, locale] = await Promise.all([cookies(), getCustomerLocale()]);
   const largeText = cookieStore.get(TEXT_SIZE_COOKIE)?.value === "large";
   return (
     <html
@@ -64,7 +67,7 @@ export default async function RootLayout({ children }: LayoutProps<"/">) {
     >
       <body className="flex min-h-dvh flex-col">
         <ThemeProvider>
-          <CustomerLocaleProvider preference={preference}>
+          <CustomerLocaleProvider preference={locale}>
             <SkipToContent />
             <div data-site-chrome className="contents">
               {isStagingTestMode() ? (

@@ -1,5 +1,6 @@
 "use client";
 
+import { useSiteTranslation } from "#site-translation";
 import { CircleAlert } from "lucide-react";
 import { cn } from "@/lib/utils";
 
@@ -27,6 +28,7 @@ export function FieldHint({
   children?: React.ReactNode;
   className?: string;
 }) {
+  const siteT = useSiteTranslation();
   if (!error && !children) return null;
   return (
     <p
@@ -39,7 +41,7 @@ export function FieldHint({
       )}
     >
       {error ? <CircleAlert className="mt-0.5 size-4 shrink-0" aria-hidden="true" /> : null}
-      <span>{error ?? children}</span>
+      <span>{siteT.text(error ?? children)}</span>
     </p>
   );
 }

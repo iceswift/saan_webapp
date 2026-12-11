@@ -4,14 +4,20 @@ import { requireUser } from "@/server/auth";
 import { loadProviderNavBadges } from "../../nav-data";
 import { getMyProvider } from "@/server/queries";
 import { PackageForm } from "../package-form";
+import { getSiteTranslation } from "@/server/site-translation";
 
-export const metadata: Metadata = { title: "เพิ่มบริการเสริม" };
+
+export async function generateMetadata(): Promise<Metadata> {
+  const siteT = await getSiteTranslation();
+  return { title: siteT("เพิ่มบริการเสริม") };
+}
 
 export default async function NewPackagePage() {
+  const siteT = await getSiteTranslation();
   const user = await requireUser("/provider/packages/new");
   const provider = await getMyProvider(user.id);
   if (!provider) redirect("/provider");
 
   const navBadges = await loadProviderNavBadges(provider);
-  return <PackageForm pkg={null} title="เพิ่มบริการเสริม" navBadges={navBadges} />;
+  return <PackageForm pkg={null} title={siteT("เพิ่มบริการเสริม")} navBadges={navBadges} />;
 }

@@ -23,10 +23,17 @@ import type { ProductDTO } from "@/lib/types";
 import { listProducts } from "@/server/queries";
 import { SaveButton } from "@/app/products/saved-products";
 import { firstValue, parseBudget, pickCode } from "../options";
+import { useSiteTranslation } from "#site-translation";
+import { getSiteTranslation } from "@/server/site-translation";
 
-export const metadata: Metadata = { title: "ศาลที่ตรงกับคำตอบของคุณ" };
+
+export async function generateMetadata(): Promise<Metadata> {
+  const siteT = await getSiteTranslation();
+  return { title: siteT("ศาลที่ตรงกับคำตอบของคุณ") };
+}
 
 export default async function ProductsPage({ searchParams }: PageProps<"/new/products">) {
+  const siteT = await getSiteTranslation();
   const sp = await searchParams;
   const place = pickCode(firstValue(sp.place), PLACE_TYPE_CODES);
   const area = pickCode(firstValue(sp.area), AREA_CODES);
@@ -40,7 +47,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/new/pro
     PLACE_TYPES[place],
     AREAS[area],
     kind ? SHRINE_KINDS[kind] : "ทุกประเภทศาล",
-    maxPrice ? `ไม่เกิน ${formatBaht(maxPrice)}` : "ไม่จำกัดงบ",
+    maxPrice ? `ไม่เกิน ${formatBaht(maxPrice, siteT.locale)}` : "ไม่จำกัดงบ",
   ];
 
   // ส่งคำตอบต่อไปหน้าศาล เพื่อให้หน้าศาลและหน้ายืนยันไม่ต้องถามซ้ำ
@@ -51,20 +58,20 @@ export default async function ProductsPage({ searchParams }: PageProps<"/new/pro
   return (
     <AppShell width="full">
       <PageHeader
-        title="ศาลที่ตรงกับคำตอบของคุณ"
-        subtitle={products.length > 0 ? `พบ ${products.length} ชุดที่ร้านตรวจสอบแล้ว` : undefined}
+        title={siteT("ศาลที่ตรงกับคำตอบของคุณ")}
+        subtitle={products.length > 0 ? siteT("พบ {0} ชุดที่ร้านตรวจสอบแล้ว", products.length) : undefined}
         backHref="/new"
-        backLabel="ปรับคำตอบ"
+        backLabel={siteT("ปรับคำตอบ")}
       />
 
       <Rise>
-        <ChipRow label="คำตอบของคุณ" className="-mt-2 mb-6 lg:mt-0 lg:mb-8">
+        <ChipRow label={siteT("คำตอบของคุณ")} className="-mt-2 mb-6 lg:mt-0 lg:mb-8">
           {answerPills.map((label) => (
             <span
               key={label}
               className="inline-flex min-h-10 shrink-0 items-center rounded-full bg-muted px-4 text-sm font-medium whitespace-nowrap lg:text-base"
             >
-              {label}
+              {siteT.text(label)}
             </span>
           ))}
         </ChipRow>
@@ -73,12 +80,10 @@ export default async function ProductsPage({ searchParams }: PageProps<"/new/pro
       {products.length === 0 ? (
         <EmptyState
           art="search"
-          title="ยังไม่มีศาลที่ตรงกับเงื่อนไข"
-          description="ลองเพิ่มงบ หรือเลือกประเภทศาลอื่น"
+          title={siteT("ยังไม่มีศาลที่ตรงกับเงื่อนไข")}
+          description={siteT("ลองเพิ่มงบ หรือเลือกประเภทศาลอื่น")}
           action={
-            <LinkButton href="/new" variant="outline">
-              ปรับคำตอบ
-            </LinkButton>
+            <LinkButton href="/new" variant="outline">{siteT("ปรับคำตอบ")}</LinkButton>
           }
         />
       ) : (
@@ -99,6 +104,7 @@ export default async function ProductsPage({ searchParams }: PageProps<"/new/pro
  * (ProductCard ส่วนกลางยังไม่มี prop href จึงต้องมีตัวนี้ในเส้นทางนี้ ถ้ามี href แล้วให้เปลี่ยนไปใช้ตัวกลาง)
  */
 function ResultCard({ product, query }: { product: ProductDTO; query: string }) {
+  const siteT = useSiteTranslation();
   const { provider } = product;
   const verified = provider.status === "VERIFIED";
   const rated = provider.rating !== null && provider.reviewCount > 0;
@@ -126,9 +132,9 @@ function ResultCard({ product, query }: { product: ProductDTO; query: string }) 
           />
         </ViewTransition>
         <span className="flex min-w-0 flex-1 flex-col gap-0.5 p-3.5 lg:p-4">
-          <span className="text-sm text-muted-foreground">{SHRINE_KINDS[product.kind]}</span>
+          <span className="text-sm text-muted-foreground">{siteT.text(SHRINE_KINDS[product.kind])}</span>
           <span className="line-clamp-2 text-base leading-snug font-medium">{product.name}</span>
-          <span className="sr-only">ร้าน {provider.name}</span>
+          <span className="sr-only">{siteT("ร้าน") + " "}{provider.name}</span>
           {area || rated ? (
             <span className="mt-0.5 flex flex-wrap items-center gap-x-2 gap-y-0.5 text-sm text-muted-foreground">
               {area ? (
@@ -137,7 +143,7 @@ function ResultCard({ product, query }: { product: ProductDTO; query: string }) 
                     <ShieldCheck
                       className="size-4 shrink-0 text-foreground"
                       strokeWidth={1.8}
-                      aria-label="ร้านผ่านการตรวจสอบ"
+                      aria-label={siteT("ร้านผ่านการตรวจสอบ")}
                     />
                   ) : null}
                   {area}
@@ -147,7 +153,7 @@ function ResultCard({ product, query }: { product: ProductDTO; query: string }) 
                 <span className="numeric inline-flex items-center gap-1">
                   <Star className="size-3.5 shrink-0 fill-marigold text-marigold" aria-hidden="true" />
                   {provider.rating?.toFixed(1)}
-                  <span className="sr-only">จาก 5 ดาว</span>
+                  <span className="sr-only">{siteT("จาก 5 ดาว")}</span>
                   <span aria-hidden="true">({provider.reviewCount})</span>
                 </span>
               ) : null}

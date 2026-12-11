@@ -11,8 +11,13 @@ import { requireUser } from "@/server/auth";
 import { getProduct, listAddresses, listBlockedDates } from "@/server/queries";
 import { firstValue, parseBudget, pickCode } from "../options";
 import { CheckoutForm } from "./checkout-form";
+import { getSiteTranslation } from "@/server/site-translation";
 
-export const metadata: Metadata = { title: "ยืนยันคำสั่งซื้อ" };
+
+export async function generateMetadata(): Promise<Metadata> {
+  const siteT = await getSiteTranslation();
+  return { title: siteT("ยืนยันคำสั่งซื้อ") };
+}
 
 const PASSTHROUGH_KEYS = ["productId", "area", "place", "kind", "max"] as const;
 

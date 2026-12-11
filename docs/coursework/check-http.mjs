@@ -1122,7 +1122,23 @@ try {
     const order = await assertConversion(id, winner, accepted.result, notices);
     const enSelected = await readPage(detailsRoute, enBuyer);
     assert.ok(enSelected.includes('You chose a shop') && enSelected.includes('View order'));
-    assert.match(await readPage('/orders/' + order.id, enBuyer), /<html[^>]*\blang="th"/);
+    const enOrder = await readPage('/orders/' + order.id, enBuyer);
+    assert.match(enOrder, /<html[^>]*\blang="en"/);
+    assert.ok(enOrder.includes('Track your job') && enOrder.includes(order.code));
+    for (const [path, cookie, expected] of [
+      ['/shops', '', 'Explore shrine shops'],
+      ['/vows', buyerCookie, 'Vow journal'],
+      ['/provider?tab=profile', providerCookie, 'Shop profile'],
+      ['/admin', adminCookie, 'Admin dashboard'],
+      ['/legal/privacy', '', 'Privacy'],
+    ]) {
+      const html = await readPage(path, [cookie, enCookie].filter(Boolean).join('; '));
+      assert.match(html, /<html[^>]*\blang="en"/, path);
+      assert.ok(html.includes(expected), path + ' is missing ' + expected);
+    }
+    const thOrder = await readPage('/orders/' + order.id, thBuyer);
+    assert.match(thOrder, /<html[^>]*\blang="th"/);
+    assert.ok(thOrder.includes('ติดตามงาน') && thOrder.includes(order.code));
     console.log(JSON.stringify({ test: 'F61-AC-02', status: order.status, quotePrices: [winner.price, alternative.price], deposit: order.deposit }));
   });
 

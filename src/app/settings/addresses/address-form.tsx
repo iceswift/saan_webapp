@@ -21,12 +21,14 @@ import { saveAddress } from "@/server/actions/settings";
 import { AccountNav } from "../account-nav";
 import { ToggleRow } from "../toggle-row";
 import { DeleteAddressButton } from "./address-actions";
+import { useSiteTranslation } from "#site-translation";
 
 const QUICK_LABELS = ["บ้าน", "ร้าน", "ที่ทำงาน"];
 const FORM_ID = "address-form";
 
 /** ฟอร์มเพิ่มและแก้ไขที่อยู่ ใช้ร่วมกันทั้งสองหน้า ช่องวางบนหน้าตรง ๆ */
 export function AddressForm({ initial }: { initial?: AddressDTO }) {
+  const siteT = useSiteTranslation();
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const [pending, startTransition] = useTransition();
@@ -51,7 +53,7 @@ export function AddressForm({ initial }: { initial?: AddressDTO }) {
     startTransition(async () => {
       const res = await saveAddress({ id: initial?.id, label, area: area as AreaCode, address, isDefault, geo });
       if (!res.ok) {
-        toast.error(res.error);
+        toast.error(siteT(res.error));
         return;
       }
       router.push("/settings/addresses");
@@ -62,22 +64,18 @@ export function AddressForm({ initial }: { initial?: AddressDTO }) {
     <AppShell
       side={<AccountNav />}
       footer={
-        <Button type="submit" form={FORM_ID} size="xl" className="w-full" loading={pending}>
-          บันทึก
-        </Button>
+        <Button type="submit" form={FORM_ID} size="xl" className="w-full" loading={pending}>{siteT("บันทึก")}</Button>
       }
     >
-      <PageHeader title={initial ? "แก้ไขที่อยู่" : "เพิ่มที่อยู่"} backHref="/settings/addresses" />
+      <PageHeader title={initial ? siteT("แก้ไขที่อยู่") : siteT("เพิ่มที่อยู่")} backHref="/settings/addresses" />
 
       <form id={FORM_ID} ref={formRef} onSubmit={submit} noValidate className="flex max-w-xl flex-col gap-7">
         <div>
-          <Label htmlFor="label" className="mb-2 text-base">
-            ชื่อที่อยู่
-          </Label>
+          <Label htmlFor="label" className="mb-2 text-base">{siteT("ชื่อที่อยู่")}</Label>
           <Input
             id="label"
             maxLength={40}
-            placeholder="เช่น บ้าน ร้าน บ้านแม่"
+            placeholder={siteT("เช่น บ้าน ร้าน บ้านแม่")}
             value={label}
             onChange={(e) => {
               setLabel(e.target.value);
@@ -87,24 +85,24 @@ export function AddressForm({ initial }: { initial?: AddressDTO }) {
             aria-describedby="label-hint"
           />
           <FieldHint id="label-hint" error={errors.label} />
-          <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="เลือกเร็ว">
+          <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={siteT("เลือกเร็ว")}>
             {QUICK_LABELS.map((quick) => (
               <Chip
-                key={quick}
+                key={siteT(quick)}
                 active={label === quick}
                 onClick={() => {
-                  setLabel(quick);
+                  setLabel(siteT(quick));
                   setErrors((p) => ({ ...p, label: undefined }));
                 }}
               >
-                {quick}
+                {siteT(quick)}
               </Chip>
             ))}
           </div>
         </div>
 
         <fieldset aria-describedby="area-hint">
-          <legend className="mb-3 text-base font-medium">พื้นที่</legend>
+          <legend className="mb-3 text-base font-medium">{siteT("พื้นที่")}</legend>
           <div
             id="area"
             tabIndex={-1}
@@ -125,7 +123,7 @@ export function AddressForm({ initial }: { initial?: AddressDTO }) {
                   area === code ? "border-primary" : "hover:bg-muted",
                 )}
               >
-                {AREAS[code]}
+                {siteT.text(AREAS[code])}
               </button>
             ))}
           </div>
@@ -133,13 +131,11 @@ export function AddressForm({ initial }: { initial?: AddressDTO }) {
         </fieldset>
 
         <div>
-          <Label htmlFor="address" className="mb-2 text-base">
-            ที่อยู่
-          </Label>
+          <Label htmlFor="address" className="mb-2 text-base">{siteT("ที่อยู่")}</Label>
           <Textarea
             id="address"
             maxLength={500}
-            placeholder="บ้านเลขที่ ซอย ถนน ตำบลหรือแขวง อำเภอหรือเขต"
+            placeholder={siteT("บ้านเลขที่ ซอย ถนน ตำบลหรือแขวง อำเภอหรือเขต")}
             value={address}
             onChange={(e) => {
               setAddress(e.target.value);
@@ -158,8 +154,8 @@ export function AddressForm({ initial }: { initial?: AddressDTO }) {
 
         <ListGroup>
           <ToggleRow
-            title="ตั้งเป็นที่อยู่หลัก"
-            description="ใช้เป็นค่าเริ่มต้นเมื่อสั่งซื้อในพื้นที่เดียวกัน"
+            title={siteT("ตั้งเป็นที่อยู่หลัก")}
+            description={siteT("ใช้เป็นค่าเริ่มต้นเมื่อสั่งซื้อในพื้นที่เดียวกัน")}
             checked={isDefault}
             disabled={initial?.isDefault === true}
             onToggle={() => setIsDefault((v) => !v)}

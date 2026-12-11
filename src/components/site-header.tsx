@@ -10,9 +10,13 @@ import { LinkButton } from "./link-button";
 import { BellLink } from "./notification-bell";
 import { HeaderAccountMenu, HeaderNav, HeaderPill } from "./site-header-parts";
 import { ThemeToggle } from "./theme-toggle";
+import { useSiteTranslation } from "#site-translation";
+import { getSiteTranslation } from "@/server/site-translation";
+
 
 /** ส่วนขวาของส่วนหัว ที่ต้องอ่านผู้ใช้และฐานข้อมูล (สตรีมแยก ไม่ขวางส่วนอื่นของหน้า) */
 async function HeaderActions() {
+  const siteT = await getSiteTranslation();
   const user = await getCurrentUser();
   if (!user) {
     return (
@@ -30,19 +34,19 @@ async function HeaderActions() {
       {provider ? (
         <HeaderPill
           href="/provider"
-          label="ร้านของฉัน"
+          label={siteT("ร้านของฉัน")}
           icon="store"
           bases={["/provider"]}
-          backLabel="กลับไปหน้าลูกค้า"
+          backLabel={siteT("กลับไปหน้าลูกค้า")}
         />
       ) : null}
       {user.role === "ADMIN" ? (
         <HeaderPill
           href="/admin"
-          label="ผู้ดูแลระบบ"
+          label={siteT("ผู้ดูแลระบบ")}
           icon="shield"
           bases={["/admin"]}
-          backLabel="กลับไปหน้าลูกค้า"
+          backLabel={siteT("กลับไปหน้าลูกค้า")}
         />
       ) : null}
       <BellLink
@@ -68,6 +72,7 @@ async function HeaderActions() {
  * มือถือซ่อนทั้งแถบ ใช้ BottomNav แทน (เส้นความคืบหน้าเปลี่ยนหน้าที่ขอบบนใช้ทุกขนาดจอ)
  */
 export function SiteHeader() {
+  const siteT = useSiteTranslation();
   return (
     <>
       <NavProgress />
@@ -79,7 +84,7 @@ export function SiteHeader() {
           <ArchMark className="size-7" />
           <span className="font-display text-2xl leading-none font-normal">
             <span className="sr-only"><CustomerCopy thai="Saan หน้าแรก" english="Saan home" /></span>
-            <span aria-hidden="true" lang="th">ศาล</span>
+            <span aria-hidden="true" lang="th">{siteT("ศาล")}</span>
           </span>
           <span
             aria-hidden="true"

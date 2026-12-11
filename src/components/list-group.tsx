@@ -1,6 +1,7 @@
 import Link from "next/link";
 import { ChevronRight } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useSiteTranslation } from "#site-translation";
 
 /**
  * รายการแบบกลุ่ม (v6): กล่องเดียวมีเส้นขอบ 1px แถวคั่นด้วยเส้นบาง ไม่ใช่กล่องแยกใบต่อแถว
@@ -20,9 +21,10 @@ export function ListGroup({
   label?: string;
   className?: string;
 }) {
+  const siteT = useSiteTranslation();
   return (
     <ul
-      aria-label={label}
+      aria-label={siteT.text(label)}
       className={cn(
         "flex flex-col divide-y divide-border overflow-hidden",
         bare ? "border-y border-border" : "surface",

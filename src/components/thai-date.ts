@@ -1,3 +1,5 @@
+import type { CustomerLocale } from "@/lib/customer-locale";
+
 /*
  * ตัวช่วยวันที่ไทย (พ.ศ.) ที่ไม่พึ่ง Intl เพื่อให้ผลเหมือนกันทั้งเซิร์ฟเวอร์และเบราว์เซอร์
  * ค่าวันที่ในระบบคือข้อความ "yyyy-mm-dd" (ปี ค.ศ.) เสมอ เหมือนที่ <input type="date"> ส่งให้ server action
@@ -110,4 +112,34 @@ export function formatThaiLong(value: YMD): string {
 
 export function todayYMD(): YMD {
   return fromDate(new Date());
+}
+
+const calendarLabels = {
+  weekday: new Intl.DateTimeFormat("en-GB", { weekday: "long", timeZone: "UTC" }),
+  month: new Intl.DateTimeFormat("en-GB", { month: "long", year: "numeric", timeZone: "UTC" }),
+  long: new Intl.DateTimeFormat("en-GB", { weekday: "long", day: "numeric", month: "long", year: "numeric", timeZone: "UTC" }),
+  short: new Intl.DateTimeFormat("en-GB", { day: "numeric", month: "short", year: "numeric", timeZone: "UTC" }),
+};
+const englishWeekdays = ["Sun", "Mon", "Tue", "Wed", "Thu", "Fri", "Sat"] as const;
+
+function atUtcMidnight({ y, m, d }: YMD) {
+  return Date.UTC(y, m, d);
+}
+
+export function calendarMonthLabel(value: YMD, locale: CustomerLocale): string {
+  return locale === "en" ? calendarLabels.month.format(atUtcMidnight(value))
+    : `${THAI_MONTHS[value.m]} ${value.y + 543}`;
+}
+
+export function calendarWeekday(value: YMD, locale: CustomerLocale): string {
+  return locale === "en" ? calendarLabels.weekday.format(atUtcMidnight(value)) : THAI_WEEKDAYS[weekdayOf(value)];
+}
+
+export function calendarWeekdays(locale: CustomerLocale) {
+  return locale === "en" ? englishWeekdays : THAI_WEEKDAYS_SHORT;
+}
+
+export function formatCalendarDate(value: YMD, locale: CustomerLocale, size: "short" | "long"): string {
+  if (locale === "en") return calendarLabels[size].format(atUtcMidnight(value));
+  return size === "short" ? formatThaiShort(value) : formatThaiLong(value);
 }

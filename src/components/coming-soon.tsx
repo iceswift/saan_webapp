@@ -3,18 +3,18 @@
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
+import { useSiteTranslation } from "#site-translation";
 
 /** ป้ายเล็ก "เร็ว ๆ นี้" วางข้างชื่อฟีเจอร์ที่ยังไม่เปิดใช้ */
 export function SoonBadge({ className }: { className?: string }) {
+  const siteT = useSiteTranslation();
   return (
     <span
       className={cn(
         "inline-flex h-6 w-fit shrink-0 items-center rounded-full bg-muted px-2.5 text-sm leading-none font-medium whitespace-nowrap text-muted-foreground",
         className,
       )}
-    >
-      เร็ว ๆ นี้
-    </span>
+    >{siteT("เร็ว ๆ นี้")}</span>
   );
 }
 
@@ -33,6 +33,7 @@ export function SoonButton({
   variant?: "outline" | "secondary" | "ghost";
   className?: string;
 }) {
+  const siteT = useSiteTranslation();
   return (
     <Button
       type="button"
@@ -40,7 +41,7 @@ export function SoonButton({
       variant={variant}
       aria-disabled="true"
       className={cn("opacity-90", className)}
-      onClick={() => toast.info(message)}
+      onClick={() => toast.info(siteT(message))}
     >
       {children}
       <SoonBadge className="ml-1" />

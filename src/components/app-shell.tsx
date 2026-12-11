@@ -1,3 +1,4 @@
+import { useSiteTranslation } from "#site-translation";
 import Link from "next/link";
 import { ChevronLeft } from "lucide-react";
 import { cn } from "@/lib/utils";
@@ -122,6 +123,7 @@ export function PageHeader({
   /** ป้ายเล็กสีชาดเหนือชื่อหน้า: มีได้อย่างเดียวต่อหน้า และเฉพาะเมื่อให้ข้อมูลเพิ่ม เช่น เลขที่คำสั่งซื้อ (ห้ามใช้เป็นหมวดซ้ำชื่อหน้า) */
   eyebrow?: string;
 }) {
+  const siteT = useSiteTranslation();
   return (
     <header className="rise mb-6 lg:mb-8">
       {backHref ? (
@@ -130,14 +132,14 @@ export function PageHeader({
           className="mb-2 -ml-2 hidden min-h-9 items-center gap-0.5 rounded-full pr-3 pl-1.5 text-sm font-medium text-muted-foreground transition-colors hover:bg-muted hover:text-foreground group-data-[side]/shell:lg:hidden lg:inline-flex"
         >
           <ChevronLeft className="size-5" aria-hidden="true" />
-          {backLabel ?? "ย้อนกลับ"}
+          {siteT(backLabel ?? "ย้อนกลับ")}
         </Link>
       ) : null}
       <div className="flex flex-wrap items-start gap-x-3 gap-y-2">
         {backHref ? (
           <Link
             href={backHref}
-            aria-label={backAriaLabel}
+            aria-label={siteT(backAriaLabel)}
             className="flex size-11 shrink-0 items-center justify-center rounded-full border border-foreground/20 bg-background text-foreground transition-[transform,background-color] hover:bg-muted active:scale-95 lg:hidden"
           >
             <ChevronLeft className="size-6" />

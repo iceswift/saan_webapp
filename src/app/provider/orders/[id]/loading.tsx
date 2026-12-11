@@ -1,11 +1,13 @@
 import { AppShell } from "@/components/app-shell";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useSiteTranslation } from "#site-translation";
 
 /** โครงรอโหลดหน้างานของร้าน: หัวเรื่อง บรรทัดสถานะ แล้วสองคอลัมน์ */
 export default function ProviderOrderLoading() {
+  const siteT = useSiteTranslation();
   return (
     <AppShell width="full">
-      <div aria-busy="true" aria-label="กำลังโหลด">
+      <div aria-busy="true" aria-label={siteT("กำลังโหลด")}>
         <Skeleton className="h-4 w-28 rounded-full" />
         <Skeleton className="mt-2.5 mb-6 h-9 w-2/3 rounded-xl lg:h-11 lg:w-96" />
         <div className="surface p-4 lg:p-5">

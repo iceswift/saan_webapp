@@ -3,6 +3,7 @@
 import { Check } from "lucide-react";
 import { chipClass } from "@/components/chip";
 import { cn } from "@/lib/utils";
+import { useSiteTranslation } from "#site-translation";
 
 export type OptionItem<T extends string> = {
   value: T;
@@ -45,6 +46,7 @@ export function OptionCards<T extends string>({
   /** ปรับจำนวนคอลัมน์ เช่น "xl:grid-cols-1" */
   className?: string;
 }) {
+  const siteT = useSiteTranslation();
   return (
     <div className={cn("grid gap-3 sm:grid-cols-2", className)}>
       {options.map((option, i) => {
@@ -65,9 +67,9 @@ export function OptionCards<T extends string>({
           >
             {option.thumb}
             <span className="min-w-0 flex-1 px-1">
-              <span className="block text-base font-medium">{option.label}</span>
+              <span className="block text-base font-medium">{siteT.text(option.label)}</span>
               {option.hint ? (
-                <span className="block text-sm text-muted-foreground">{option.hint}</span>
+                <span className="block text-sm text-muted-foreground">{siteT.text(option.hint)}</span>
               ) : null}
             </span>
           </button>
@@ -91,6 +93,7 @@ export function ToggleChips<T extends string>({
   invalid?: boolean;
   describedBy?: string;
 }) {
+  const siteT = useSiteTranslation();
   function toggle(item: T) {
     onChange(value.includes(item) ? value.filter((v) => v !== item) : [...value, item]);
   }
@@ -110,7 +113,7 @@ export function ToggleChips<T extends string>({
             className={chipClass(selected)}
           >
             {selected ? <Check className="size-4" strokeWidth={2.5} aria-hidden="true" /> : null}
-            {option.label}
+            {siteT.text(option.label)}
           </button>
         );
       })}

@@ -1,3 +1,4 @@
+import { useSiteTranslation } from "#site-translation";
 import { Star } from "lucide-react";
 import { customerText, type CustomerLocale } from "@/lib/customer-locale";
 import { cn } from "@/lib/utils";
@@ -14,7 +15,7 @@ export function Rating({
   size = "md",
   sample = false,
   className,
-  locale = "th",
+  locale: localeOverride,
 }: {
   value: number | null;
   count?: number;
@@ -23,6 +24,8 @@ export function Rating({
   className?: string;
   locale?: CustomerLocale;
 }) {
+  const siteT = useSiteTranslation();
+  const locale = localeOverride ?? siteT.locale;
   if (value === null) {
     return <span className={cn("text-sm text-muted-foreground", className)}>{customerText(locale, "ยังไม่มีรีวิว", "No reviews yet")}</span>;
   }

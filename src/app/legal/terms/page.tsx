@@ -1,7 +1,13 @@
 import type { Metadata } from "next";
 import { LegalDoc, type LegalSection } from "../legal-doc";
+import { useSiteTranslation } from "#site-translation";
+import { getSiteTranslation } from "@/server/site-translation";
 
-export const metadata: Metadata = { title: "ข้อกำหนดการใช้งาน" };
+
+export async function generateMetadata(): Promise<Metadata> {
+  const siteT = await getSiteTranslation();
+  return { title: siteT("ข้อกำหนดการใช้งาน") };
+}
 
 const SECTIONS: LegalSection[] = [
   {
@@ -45,9 +51,10 @@ const SECTIONS: LegalSection[] = [
 ];
 
 export default function TermsPage() {
+  const siteT = useSiteTranslation();
   return (
     <LegalDoc
-      title="ข้อกำหนดการใช้งาน"
+      title={siteT("ข้อกำหนดการใช้งาน")}
       sections={SECTIONS}
       other={{ href: "/legal/privacy", title: "นโยบายความเป็นส่วนตัว" }}
     />

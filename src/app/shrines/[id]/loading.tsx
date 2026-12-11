@@ -1,11 +1,13 @@
 import { AppShell } from "@/components/app-shell";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useSiteTranslation } from "#site-translation";
 
 /** โครงรอโหลดของหน้าศาล: ภาพซุ้มโค้ง ข้อมูลหลัก แล้วเส้นเวลา */
 export default function Loading() {
+  const siteT = useSiteTranslation();
   return (
     <AppShell width="full">
-      <div aria-busy="true" aria-label="กำลังโหลด">
+      <div aria-busy="true" aria-label={siteT("กำลังโหลด")}>
         <Skeleton className="mb-6 h-9 w-2/3 rounded-xl lg:mb-8 lg:h-11 lg:w-80" />
         <div className="lg:grid lg:grid-cols-[17rem_minmax(0,1fr)_22rem] lg:gap-10">
           <Skeleton className="arch-top mx-auto aspect-[4/5] w-full max-w-72 [--arch-r:9rem] lg:mx-0" />

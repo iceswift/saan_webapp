@@ -1,5 +1,6 @@
 "use client";
 
+import { useSiteTranslation } from "#site-translation";
 import { useState } from "react";
 import { ChevronLeft, ChevronRight, X } from "lucide-react";
 import { Dialog, DialogContent, DialogClose, DialogTitle } from "@/components/ui/dialog";
@@ -16,7 +17,7 @@ export function PhotoViewer({
   index,
   onIndexChange,
   alt,
-  locale = "th",
+  locale: localeOverride,
 }: {
   urls: string[];
   index: number | null;
@@ -24,6 +25,8 @@ export function PhotoViewer({
   alt: string;
   locale?: CustomerLocale;
 }) {
+  const siteT = useSiteTranslation();
+  const locale = localeOverride ?? siteT.locale;
   const open = index !== null && urls[index] !== undefined;
   const many = urls.length > 1;
   const go = (delta: number) => {
@@ -95,7 +98,7 @@ export function PhotoThumbs({
   alt = "รูปงานจริงจากลูกค้า",
   variant = "thumb",
   className,
-  locale = "th",
+  locale: localeOverride,
 }: {
   urls: string[];
   alt?: string;
@@ -103,6 +106,8 @@ export function PhotoThumbs({
   className?: string;
   locale?: CustomerLocale;
 }) {
+  const siteT = useSiteTranslation();
+  const locale = localeOverride ?? siteT.locale;
   const [index, setIndex] = useState<number | null>(null);
   if (urls.length === 0) return null;
   return (

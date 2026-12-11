@@ -2,6 +2,7 @@ import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
 import type { ShrineKind } from "@/lib/constants";
 import { Art, type ArtName } from "./illustrations";
+import { useSiteTranslation } from "#site-translation";
 import { ShrineScene } from "./shrine-art";
 
 export { ShrineArt, GarlandArt, LotusArt, BellArt, SearchArt } from "./illustrations";
@@ -143,6 +144,7 @@ export function ShrineImage({
   showCaption?: boolean;
   caption?: string;
 }) {
+  const siteT = useSiteTranslation();
   return (
     <div
       className={cn(
@@ -162,7 +164,7 @@ export function ShrineImage({
       </div>
       {!src && showCaption ? (
         <span className="absolute bottom-3 left-3 rounded-full border border-border bg-background px-3 py-1 text-sm text-muted-foreground">
-          {caption}
+          {siteT(caption)}
         </span>
       ) : null}
       <span

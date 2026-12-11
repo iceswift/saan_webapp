@@ -1,8 +1,13 @@
 import type { Metadata } from "next";
 import { requireUser } from "@/server/auth";
 import { VowForm } from "./vow-form";
+import { getSiteTranslation } from "@/server/site-translation";
 
-export const metadata: Metadata = { title: "บันทึกการบนใหม่" };
+
+export async function generateMetadata(): Promise<Metadata> {
+  const siteT = await getSiteTranslation();
+  return { title: siteT("บันทึกการบนใหม่") };
+}
 
 export default async function NewVowPage() {
   await requireUser("/vows/new");

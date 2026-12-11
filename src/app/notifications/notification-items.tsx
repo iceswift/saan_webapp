@@ -5,9 +5,11 @@ import { useRouter } from "next/navigation";
 import { CheckCheck } from "lucide-react";
 import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
+import { formatStoredSystemText } from "@/lib/stored-system-text";
 import type { NotificationDTO } from "@/lib/types";
 import { cn } from "@/lib/utils";
 import { markAllNotificationsRead, markNotificationRead } from "@/server/actions/settings";
+import { useSiteTranslation } from "#site-translation";
 
 const timeFmt = new Intl.DateTimeFormat("th-TH", {
   hour: "2-digit",
@@ -17,11 +19,7 @@ const timeFmt = new Intl.DateTimeFormat("th-TH", {
 });
 
 /** เวลาแบบอ่านง่าย: วันนี้แสดงเวลา เมื่อวาน และ N วันก่อน (daysAgo คำนวณบนเซิร์ฟเวอร์) */
-function relativeLabel(createdAt: string, daysAgo: number) {
-  if (daysAgo <= 0) return `${timeFmt.format(new Date(createdAt))} น.`;
-  if (daysAgo === 1) return "เมื่อวาน";
-  return `${daysAgo} วันก่อน`;
-}
+
 
 /**
  * แถวการแจ้งเตือนใน <ListGroup>: จุดสีชาดบอกว่ายังไม่ได้อ่าน ไม่มีไอคอนในวงกลม
@@ -34,15 +32,20 @@ export function NotificationRow({
   notification: NotificationDTO;
   daysAgo: number;
 }) {
+  const siteT = useSiteTranslation();
   const router = useRouter();
   const [pending, startTransition] = useTransition();
   const unread = !notification.read;
+  const time = timeFmt.format(new Date(notification.createdAt));
+  const relativeLabel = daysAgo <= 0 ? siteT("{0} น.", time)
+    : daysAgo === 1 ? siteT("เมื่อวาน") : siteT("{0} วันก่อน", daysAgo);
+  const isMessagePreview = notification.title.startsWith("ข้อความใหม่");
 
   function open() {
     startTransition(async () => {
       if (unread) {
         const res = await markNotificationRead({ notificationId: notification.id });
-        if (!res.ok) toast.error(res.error);
+        if (!res.ok) toast.error(siteT(res.error));
       }
       if (notification.href) router.push(notification.href);
     });
@@ -60,14 +63,14 @@ export function NotificationRow({
           <span className={cn("size-2.5 rounded-full", unread ? "bg-gold" : "bg-transparent")} />
         </span>
         <span className="min-w-0 flex-1">
-          {unread ? <span className="sr-only">ยังไม่ได้อ่าน: </span> : null}
-          <span className="block text-base leading-snug font-medium break-words">{notification.title}</span>
+          {unread ? <span className="sr-only">{siteT("ยังไม่ได้อ่าน:") + " "}</span> : null}
+          <span className="block text-base leading-snug font-medium break-words">{formatStoredSystemText(notification.title, siteT.locale)}</span>
           {notification.body ? (
-            <span className="mt-0.5 block text-base break-words text-muted-foreground">{notification.body}</span>
+            <span className="mt-0.5 block text-base break-words text-muted-foreground">{isMessagePreview || notification.kind === "VOW" ? notification.body : formatStoredSystemText(notification.body, siteT.locale)}</span>
           ) : null}
         </span>
         <span className="numeric shrink-0 pt-0.5 text-sm text-muted-foreground">
-          {relativeLabel(notification.createdAt, daysAgo)}
+          {relativeLabel}
         </span>
       </button>
     </li>
@@ -76,12 +79,13 @@ export function NotificationRow({
 
 /** ทำเครื่องหมายทุกรายการว่าอ่านแล้ว แสดงเฉพาะเมื่อมีรายการที่ยังไม่อ่าน */
 export function MarkAllReadButton() {
+  const siteT = useSiteTranslation();
   const [pending, startTransition] = useTransition();
 
   function markAll() {
     startTransition(async () => {
       const res = await markAllNotificationsRead();
-      if (!res.ok) toast.error(res.error);
+      if (!res.ok) toast.error(siteT(res.error));
     });
   }
 
@@ -94,8 +98,6 @@ export function MarkAllReadButton() {
       loading={pending}
       onClick={markAll}
     >
-      {pending ? null : <CheckCheck className="size-5" aria-hidden="true" />}
-      อ่านทั้งหมด
-    </Button>
+      {pending ? null : <CheckCheck className="size-5" aria-hidden="true" />}{siteT("อ่านทั้งหมด")}</Button>
   );
 }

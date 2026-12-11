@@ -23,6 +23,7 @@ import { Split } from "../split";
 import { PACKAGE_TYPE_ART } from "../icon-map";
 import { buildOptions, OptionCards } from "../pickers";
 import { StatusSwitch } from "../status-switch";
+import { useSiteTranslation } from "#site-translation";
 
 const TYPE_OPTIONS = buildOptions(PACKAGE_TYPES, {
   thumb: (type) => <ThumbArt service={PACKAGE_TYPE_ART[type]} size="md" />,
@@ -41,6 +42,7 @@ export function PackageForm({
   /** ตัวเลขบนเมนูด้านข้างของร้าน (เดสก์ท็อป) */
   navBadges?: { orders: number; requests: number };
 }) {
+  const siteT = useSiteTranslation();
   const router = useRouter();
   const formRef = useRef<HTMLFormElement>(null);
   const [type, setType] = useState<PackageType | null>(pkg?.type ?? null);
@@ -74,7 +76,7 @@ export function PackageForm({
         active: open,
       });
       if (!res.ok) {
-        toast.error(res.error);
+        toast.error(siteT(res.error));
         return;
       }
       router.push("/provider?tab=catalog");
@@ -90,12 +92,10 @@ export function PackageForm({
       side={<ProviderNav current="catalog" badges={navBadges} />}
       desktopFooter="hide"
       footer={
-        <Button type="submit" form="package-form" size="xl" variant="gold" loading={pending} className="w-full">
-          บันทึก
-        </Button>
+        <Button type="submit" form="package-form" size="xl" variant="gold" loading={pending} className="w-full">{siteT("บันทึก")}</Button>
       }
     >
-      <PageHeader title={title} backHref="/provider?tab=catalog" backLabel="สินค้า" />
+      <PageHeader title={title} backHref="/provider?tab=catalog" backLabel={siteT("สินค้า")} />
 
       <form
         id="package-form"
@@ -109,15 +109,15 @@ export function PackageForm({
         <Split
           className="xl:grid-cols-[minmax(0,42rem)_20rem]"
           aside={
-            <section aria-label="ตัวอย่างที่ลูกค้าเห็น" className="md:max-w-sm xl:max-w-none">
-              <p className="mb-2 text-sm text-muted-foreground">ตัวอย่างที่ลูกค้าเห็น</p>
+            <section aria-label={siteT("ตัวอย่างที่ลูกค้าเห็น")} className="md:max-w-sm xl:max-w-none">
+              <p className="mb-2 text-sm text-muted-foreground">{siteT("ตัวอย่างที่ลูกค้าเห็น")}</p>
               <div className="flex flex-col gap-4 surface p-4">
                 <div className="flex items-start gap-4">
                   <ThumbArt service={type ? PACKAGE_TYPE_ART[type] : "offering"} size="md" />
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm text-muted-foreground">{type ? PACKAGE_TYPES[type] : "ยังไม่เลือกประเภท"}</p>
+                    <p className="text-sm text-muted-foreground">{type ? PACKAGE_TYPES[type] : siteT("ยังไม่เลือกประเภท")}</p>
                     <p className="line-clamp-2 text-base leading-snug font-medium">
-                      {name.trim() || "ชื่อบริการของคุณ"}
+                      {name.trim() || siteT("ชื่อบริการของคุณ")}
                     </p>
                   </div>
                 </div>
@@ -128,9 +128,9 @@ export function PackageForm({
                   {previewValid ? (
                     <Price amount={previewPrice} />
                   ) : (
-                    <span className="text-sm text-muted-foreground">ยังไม่ใส่ราคา</span>
+                    <span className="text-sm text-muted-foreground">{siteT("ยังไม่ใส่ราคา")}</span>
                   )}
-                  <TonePill tone={open ? "good" : "neutral"}>{open ? "เปิดขาย" : "ปิดขาย"}</TonePill>
+                  <TonePill tone={open ? "good" : "neutral"}>{open ? siteT("เปิดขาย") : siteT("ปิดขาย")}</TonePill>
                 </div>
               </div>
               <Button
@@ -140,17 +140,15 @@ export function PackageForm({
                 variant="gold"
                 loading={pending}
                 className="mt-4 hidden w-full lg:inline-flex"
-              >
-                บันทึก
-              </Button>
+              >{siteT("บันทึก")}</Button>
             </section>
           }
         >
           <div className="flex max-w-2xl flex-col gap-8">
             <Rise>
-              <FormSection title="ประเภทบริการ">
+              <FormSection title={siteT("ประเภทบริการ")}>
                 <fieldset>
-                  <legend className="sr-only">ประเภทบริการ</legend>
+                  <legend className="sr-only">{siteT("ประเภทบริการ")}</legend>
                   <OptionCards
                     options={TYPE_OPTIONS}
                     value={type}
@@ -167,11 +165,11 @@ export function PackageForm({
             </Rise>
 
             <Rise i={1}>
-              <FormSection title="ข้อมูลบริการ">
-                <Field id="package-name" label="ชื่อบริการ" error={errors.name}>
+              <FormSection title={siteT("ข้อมูลบริการ")}>
+                <Field id="package-name" label={siteT("ชื่อบริการ")} error={errors.name}>
                   <Input
                     id="package-name"
-                    placeholder="เช่น พิธีตั้งศาลพร้อมพราหมณ์"
+                    placeholder={siteT("เช่น พิธีตั้งศาลพร้อมพราหมณ์")}
                     maxLength={120}
                     value={name}
                     onChange={(e) => {
@@ -184,8 +182,8 @@ export function PackageForm({
                 </Field>
                 <Field
                   id="package-description"
-                  label="รายละเอียดที่รวมในราคา"
-                  hint="เช่น ค่าแรง เครื่องสังเวย และการเดินทาง (ไม่บังคับ)"
+                  label={siteT("รายละเอียดที่รวมในราคา")}
+                  hint={siteT("เช่น ค่าแรง เครื่องสังเวย และการเดินทาง (ไม่บังคับ)")}
                 >
                   <Textarea
                     id="package-description"
@@ -198,7 +196,7 @@ export function PackageForm({
             </Rise>
 
             <Rise i={2}>
-              <FormSection title="ราคาและการขาย">
+              <FormSection title={siteT("ราคาและการขาย")}>
                 <PriceField
                   id="package-price"
                   value={price}
@@ -206,17 +204,17 @@ export function PackageForm({
                     setPrice(v);
                     setErrors((s) => ({ ...s, price: undefined }));
                   }}
-                  placeholder="เช่น 2500"
+                  placeholder={siteT("เช่น 2500")}
                   error={errors.price}
                 />
                 <div className="flex items-center justify-between gap-4">
                   <div>
-                    <p className="text-base font-medium">เปิดขาย</p>
+                    <p className="text-base font-medium">{siteT("เปิดขาย")}</p>
                     <p className="text-sm text-muted-foreground">
-                      {open ? "ลูกค้าเห็นและสั่งได้" : "ลูกค้าจะไม่เห็นรายการนี้"}
+                      {open ? siteT("ลูกค้าเห็นและสั่งได้") : siteT("ลูกค้าจะไม่เห็นรายการนี้")}
                     </p>
                   </div>
-                  <StatusSwitch checked={open} onChange={setOpen} label="เปิดขายบริการนี้" />
+                  <StatusSwitch checked={open} onChange={setOpen} label={siteT("เปิดขายบริการนี้")} />
                 </div>
               </FormSection>
             </Rise>

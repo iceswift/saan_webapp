@@ -36,6 +36,7 @@ import type { LatLng } from "@/lib/geo";
 import type { AddressDTO, ProductDetail } from "@/lib/types";
 import { createInstallOrder } from "@/server/actions/orders";
 import { saveAddress } from "@/server/actions/settings";
+import { useSiteTranslation } from "#site-translation";
 
 const FORM_ID = "checkout-form";
 
@@ -67,6 +68,7 @@ function SectionHeading({
   recap?: string;
   children: React.ReactNode;
 }) {
+  const siteT = useSiteTranslation();
   return (
     <h2 className="mt-10 mb-4 flex items-baseline gap-3 font-display text-xl font-medium text-balance lg:mt-12">
       <span aria-hidden="true" className="numeric text-base text-muted-foreground">
@@ -78,7 +80,7 @@ function SectionHeading({
           {recap ? <span className="numeric max-w-[10rem] truncate max-sm:hidden">{recap}</span> : null}
           <span className="animate-pop flex size-5 items-center justify-center rounded-full bg-foreground text-background">
             <Check className="size-3" strokeWidth={3.5} aria-hidden="true" />
-            <span className="sr-only">กรอกครบแล้ว</span>
+            <span className="sr-only">{siteT("กรอกครบแล้ว")}</span>
           </span>
         </span>
       ) : null}
@@ -111,6 +113,7 @@ export function CheckoutForm({
   blockedDates: string[];
   testMode: boolean;
 }) {
+  const siteT = useSiteTranslation();
   const router = useRouter();
   const [bookingDateCorrection, setBookingDateCorrection] = useState<string>();
   const minDate = bookingDateCorrection ?? initialMinDate;
@@ -215,7 +218,7 @@ export function CheckoutForm({
           setGeoError(res.error);
           requestAnimationFrame(() => focusFirstInvalid(formRef.current));
         } else {
-          toast.error(res.error);
+          toast.error(siteT(res.error));
         }
         return;
       }
@@ -235,7 +238,7 @@ export function CheckoutForm({
   }
 
   const busy = pending || navigating;
-  const confirmLabel = `ยืนยันคำสั่งซื้อ · ${formatBaht(total)}`;
+  const confirmLabel = siteT("ยืนยันคำสั่งซื้อ · {0}", formatBaht(total, siteT.locale));
   const sectionOffset = product.packages.length > 0 ? 1 : 0;
 
   return (
@@ -244,23 +247,19 @@ export function CheckoutForm({
       desktopFooter="hide"
       footer={
         <Button type="submit" form={FORM_ID} variant="gold" size="xl" loading={busy} className="w-full">
-          {busy ? "กำลังยืนยัน" : confirmLabel}
+          {busy ? siteT("กำลังยืนยัน") : confirmLabel}
         </Button>
       }
     >
-      <PageHeader title="ยืนยันคำสั่งซื้อ" backHref={backHref} backLabel={backLabel} />
-      <p className="mb-6 max-w-xl text-base text-muted-foreground">
-        สร้างคำสั่งซื้อก่อน แล้วจ่ายมัดจำในขั้นตอนถัดไป
-      </p>
+      <PageHeader title={siteT("ยืนยันคำสั่งซื้อ")} backHref={backHref} backLabel={backLabel} />
+      <p className="mb-6 max-w-xl text-base text-muted-foreground">{siteT("สร้างคำสั่งซื้อก่อน แล้วจ่ายมัดจำในขั้นตอนถัดไป")}</p>
 
       <TwoColumn
         className="lg:mt-6"
         aside={
           <div>
             <section aria-labelledby="summary-title" className="surface p-5 lg:p-6">
-              <h2 id="summary-title" className="font-display text-xl font-medium">
-                สรุปคำสั่งซื้อ
-              </h2>
+              <h2 id="summary-title" className="font-display text-xl font-medium">{siteT("สรุปคำสั่งซื้อ")}</h2>
 
               <div className="mt-4 flex items-center gap-3 border-b border-border pb-4">
                 <ThumbArt kind={product.kind} src={product.imageUrl} size="md" />
@@ -271,14 +270,14 @@ export function CheckoutForm({
               </div>
 
               <dl className="mt-4 flex flex-col gap-3 text-base">
-                <SummaryLine label="ค่าศาล" value={formatBaht(product.price)} />
+                <SummaryLine label={siteT("ค่าศาล")} value={formatBaht(product.price, siteT.locale)} />
                 {chosen.map((pkg) => (
-                  <SummaryLine key={pkg.id} label={pkg.name} value={formatBaht(pkg.price)} flashOnMount />
+                  <SummaryLine key={pkg.id} label={pkg.name} value={formatBaht(pkg.price, siteT.locale)} flashOnMount />
                 ))}
               </dl>
 
               <div className="mt-4 flex items-baseline justify-between gap-4 border-t border-border pt-4">
-                <span className="text-base font-medium">ยอดรวม</span>
+                <span className="text-base font-medium">{siteT("ยอดรวม")}</span>
                 <FlashOnChange value={total} className="-mx-2 px-2 py-0.5">
                   <PriceTicker amount={total} size="lg" />
                 </FlashOnChange>
@@ -286,8 +285,7 @@ export function CheckoutForm({
 
               <dl className="mt-4 flex flex-col gap-3 border-t border-border pt-4">
                 <div className="flex items-baseline justify-between gap-4">
-                  <dt className="text-base font-medium">
-                    จ่ายมัดจำ {Math.round(DEPOSIT_RATE * 100)}%
+                  <dt className="text-base font-medium">{siteT("จ่ายมัดจำ") + " "}{Math.round(DEPOSIT_RATE * 100)}%
                   </dt>
                   <dd>
                     <FlashOnChange value={deposit} className="-mx-2 px-2 py-0.5">
@@ -295,7 +293,7 @@ export function CheckoutForm({
                     </FlashOnChange>
                   </dd>
                 </div>
-                <SummaryLine label="ส่วนที่เหลือ จ่ายเมื่อตรวจรับงาน" value={formatBaht(remaining)} />
+                <SummaryLine label={siteT("ส่วนที่เหลือ จ่ายเมื่อตรวจรับงาน")} value={formatBaht(remaining, siteT.locale)} />
               </dl>
 
               <Button
@@ -306,7 +304,7 @@ export function CheckoutForm({
                 loading={busy}
                 className="mt-5 hidden w-full lg:inline-flex"
               >
-                {busy ? "กำลังยืนยัน" : confirmLabel}
+                {busy ? siteT("กำลังยืนยัน") : confirmLabel}
               </Button>
             </section>
 
@@ -328,9 +326,7 @@ export function CheckoutForm({
 
             {product.packages.length > 0 ? (
               <section>
-                <SectionHeading n={1} done={selected.length > 0} recap={`เลือก ${selected.length} รายการ`}>
-                  เพิ่มพิธีและบริการ (ไม่บังคับ)
-                </SectionHeading>
+                <SectionHeading n={1} done={selected.length > 0} recap={`เลือก ${selected.length} รายการ`}>{siteT("เพิ่มพิธีและบริการ (ไม่บังคับ)")}</SectionHeading>
                 <div className="flex flex-col gap-3 xl:grid xl:grid-cols-2">
                   {product.packages.map((pkg) => (
                     <ChoiceCard
@@ -340,27 +336,23 @@ export function CheckoutForm({
                       onSelect={() => togglePackage(pkg.id)}
                       leading={<ThumbArt service={PACKAGE_ART[pkg.type]} size="sm" />}
                       title={pkg.name}
-                      description={`${pkg.description ? `${pkg.description} · ` : ""}เพิ่ม ${formatBaht(pkg.price)}`}
+                      description={siteT("{0}เพิ่ม {1}", pkg.description ? `${pkg.description} · ` : "", formatBaht(pkg.price, siteT.locale))}
                       className="min-h-20"
                     />
                   ))}
                 </div>
                 <div className="mt-4 flex items-baseline justify-between gap-4 lg:hidden">
-                  <span className="text-base text-muted-foreground">ยอดรวมตอนนี้</span>
+                  <span className="text-base text-muted-foreground">{siteT("ยอดรวมตอนนี้")}</span>
                   <PriceTicker amount={total} size="lg" />
                 </div>
               </section>
             ) : null}
 
             <section>
-              <SectionHeading n={1 + sectionOffset} done={dateDone} recap={dateDone ? formatDateOnly(date) : undefined}>
-                วันที่สะดวก
-              </SectionHeading>
+              <SectionHeading n={1 + sectionOffset} done={dateDone} recap={dateDone ? formatDateOnly(date, siteT.locale) : undefined}>{siteT("วันที่สะดวก")}</SectionHeading>
               <div className="flex flex-col gap-5 xl:grid xl:grid-cols-2 xl:gap-4">
                 <div>
-                  <Label htmlFor="date" className="mb-2 text-base">
-                    วันที่ต้องการ
-                  </Label>
+                  <Label htmlFor="date" className="mb-2 text-base">{siteT("วันที่ต้องการ")}</Label>
                   <ThaiDateField
                     id="date"
                     name="date"
@@ -374,14 +366,10 @@ export function CheckoutForm({
                     aria-invalid={Boolean(errors.date)}
                     aria-describedby="date-hint"
                   />
-                  <FieldHint id="date-hint" error={errors.date}>
-                    ร้านจะยืนยันวันและเวลาฤกษ์จากวันที่คุณเลือก
-                  </FieldHint>
+                  <FieldHint id="date-hint" error={errors.date}>{siteT("ร้านจะยืนยันวันและเวลาฤกษ์จากวันที่คุณเลือก")}</FieldHint>
                 </div>
                 <div>
-                  <Label htmlFor="backup-date" className="mb-2 text-base">
-                    วันสำรอง (ไม่บังคับ)
-                  </Label>
+                  <Label htmlFor="backup-date" className="mb-2 text-base">{siteT("วันสำรอง (ไม่บังคับ)")}</Label>
                   <ThaiDateField
                     id="backup-date"
                     name="backupDate"
@@ -392,7 +380,7 @@ export function CheckoutForm({
                       setBackupDate(value);
                       clearError("backupDate");
                     }}
-                    placeholder="เลือกวันสำรอง"
+                    placeholder={siteT("เลือกวันสำรอง")}
                     aria-invalid={Boolean(errors.backupDate)}
                     aria-describedby="backup-date-hint"
                   />
@@ -400,16 +388,12 @@ export function CheckoutForm({
                 </div>
               </div>
               {blockedDates.length > 0 ? (
-                <p className="mt-3 px-1 text-sm text-muted-foreground">
-                  ร้านนี้ปิดรับงานบางวัน (แสดงในปฏิทินแล้ว)
-                </p>
+                <p className="mt-3 px-1 text-sm text-muted-foreground">{siteT("ร้านนี้ปิดรับงานบางวัน (แสดงในปฏิทินแล้ว)")}</p>
               ) : null}
             </section>
 
             <section>
-              <SectionHeading n={2 + sectionOffset} done={locationDone} recap={locationDone && area ? AREAS[area] : undefined}>
-                ที่ตั้งศาล
-              </SectionHeading>
+              <SectionHeading n={2 + sectionOffset} done={locationDone} recap={locationDone && area ? AREAS[area] : undefined}>{siteT("ที่ตั้งศาล")}</SectionHeading>
 
               {savedAddresses.length > 0 ? (
                 <div className="mb-6 flex flex-col gap-3">
@@ -419,27 +403,23 @@ export function CheckoutForm({
                       selected={address.trim() === saved.address.trim()}
                       onSelect={() => pickSaved(saved)}
                       title={saved.label}
-                      description={`${AREAS[saved.area]} · ${firstLine(saved.address)}`}
+                      description={`${siteT(AREAS[saved.area])} · ${firstLine(saved.address)}`}
                     />
                   ))}
                 </div>
               ) : null}
 
               <div className="flex items-center justify-between gap-3">
-                <Label htmlFor="address" className="text-base">
-                  ที่อยู่โดยละเอียด
-                </Label>
+                <Label htmlFor="address" className="text-base">{siteT("ที่อยู่โดยละเอียด")}</Label>
                 <Link
                   href="/settings/addresses"
                   className="inline-flex min-h-11 items-center text-base font-medium underline underline-offset-4"
-                >
-                  จัดการที่อยู่
-                </Link>
+                >{siteT("จัดการที่อยู่")}</Link>
               </div>
               <Textarea
                 id="address"
                 maxLength={500}
-                placeholder="บ้านเลขที่ ซอย ถนน ตำบลหรือแขวง อำเภอหรือเขต"
+                placeholder={siteT("บ้านเลขที่ ซอย ถนน ตำบลหรือแขวง อำเภอหรือเขต")}
                 value={address}
                 onChange={(e) => {
                   const nextAddress = e.target.value;
@@ -486,9 +466,7 @@ export function CheckoutForm({
                     onChange={(e) => setSaveForLater(e.target.checked)}
                     className="size-5 shrink-0 accent-primary"
                   />
-                  <Label htmlFor="save-address" className="text-base font-normal">
-                    บันทึกที่อยู่นี้ไว้ใช้ครั้งหน้า
-                  </Label>
+                  <Label htmlFor="save-address" className="text-base font-normal">{siteT("บันทึกที่อยู่นี้ไว้ใช้ครั้งหน้า")}</Label>
                 </div>
               ) : null}
 
@@ -496,8 +474,8 @@ export function CheckoutForm({
               <div className="mt-6">
                 {areaFixed && area ? (
                   <p className="text-base">
-                    <span className="text-muted-foreground">พื้นที่ </span>
-                    <span className="font-medium">{AREAS[area]}</span>
+                    <span className="text-muted-foreground">{siteT("พื้นที่") + " "}</span>
+                    <span className="font-medium">{siteT.text(AREAS[area])}</span>
                   </p>
                 ) : (
                   <div
@@ -506,7 +484,7 @@ export function CheckoutForm({
                     aria-describedby="area-hint"
                     className="outline-none"
                   >
-                    <p className="mb-2 text-base font-medium">พื้นที่</p>
+                    <p className="mb-2 text-base font-medium">{siteT("พื้นที่")}</p>
                     <div className="flex flex-wrap gap-2">
                       {providerAreas.map((code) => (
                         <Chip
@@ -517,13 +495,11 @@ export function CheckoutForm({
                             clearError("area");
                           }}
                         >
-                          {AREAS[code]}
+                          {siteT.text(AREAS[code])}
                         </Chip>
                       ))}
                     </div>
-                    <FieldHint id="area-hint" error={errors.area}>
-                      เลือกพื้นที่ที่ร้านให้บริการ
-                    </FieldHint>
+                    <FieldHint id="area-hint" error={errors.area}>{siteT("เลือกพื้นที่ที่ร้านให้บริการ")}</FieldHint>
                   </div>
                 )}
               </div>
@@ -534,7 +510,7 @@ export function CheckoutForm({
                 aria-describedby="place-hint"
                 className="mt-6 outline-none"
               >
-                <p className="mb-2 text-base font-medium">ประเภทสถานที่</p>
+                <p className="mb-2 text-base font-medium">{siteT("ประเภทสถานที่")}</p>
                 <div className="grid grid-cols-2 gap-3">
                   {PLACE_TYPE_CODES.map((code) => (
                     <ChoiceCard
@@ -544,7 +520,7 @@ export function CheckoutForm({
                         setPlace(code);
                         clearError("place");
                       }}
-                      title={PLACE_TYPES[code]}
+                      title={siteT.text(PLACE_TYPES[code])}
                       className="min-h-14 px-3"
                     />
                   ))}
@@ -553,13 +529,11 @@ export function CheckoutForm({
               </div>
 
               <div className="mt-6 flex flex-col gap-2">
-                <Label htmlFor="note" className="text-base">
-                  หมายเหตุถึงร้าน (ไม่บังคับ)
-                </Label>
+                <Label htmlFor="note" className="text-base">{siteT("หมายเหตุถึงร้าน (ไม่บังคับ)")}</Label>
                 <Textarea
                   id="note"
                   maxLength={1000}
-                  placeholder="เช่น จุดสังเกตหน้าบ้าน หรือเวลาที่สะดวกเป็นพิเศษ"
+                  placeholder={siteT("เช่น จุดสังเกตหน้าบ้าน หรือเวลาที่สะดวกเป็นพิเศษ")}
                   value={note}
                   onChange={(e) => setNote(e.target.value)}
                 />
@@ -581,9 +555,10 @@ function SummaryLine({
   value: string;
   flashOnMount?: boolean;
 }) {
+  const siteT = useSiteTranslation();
   return (
     <FlashOnChange onMount={flashOnMount} className="-mx-2 flex items-start justify-between gap-4 px-2 py-0.5">
-      <dt className="min-w-0 text-muted-foreground">{label}</dt>
+      <dt className="min-w-0 text-muted-foreground">{siteT.text(label)}</dt>
       <dd className="numeric shrink-0 font-medium">{value}</dd>
     </FlashOnChange>
   );

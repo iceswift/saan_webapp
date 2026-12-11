@@ -3,6 +3,7 @@
 import { useEffect, useRef, useState } from "react";
 import { Check, X } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useSiteTranslation } from "#site-translation";
 
 export type TrackEvent = {
   id: string;
@@ -37,6 +38,7 @@ export function TrackTimeline({
   closed?: "cancelled" | null;
   label?: string;
 }) {
+  const siteT = useSiteTranslation();
   // เหตุการณ์ที่เรนเดอร์ครั้งแรก = ไม่ต้องลอยเข้า; ที่โผล่มาทีหลัง = ลอยเข้า
   const [known] = useState(() => new Set(events.map((e) => e.id)));
   const listRef = useRef<HTMLOListElement>(null);
@@ -64,7 +66,7 @@ export function TrackTimeline({
   ];
 
   return (
-    <ol ref={listRef} aria-label={label} data-paused="false">
+    <ol ref={listRef} aria-label={siteT.text(label)} data-paused="false">
       {nodes.map((node, index) => {
         const last = index === nodes.length - 1;
         const nextNode = nodes[index + 1];
@@ -93,7 +95,7 @@ export function TrackTimeline({
             <div className="min-w-0 flex-1">
               {"event" in node ? (
                 <>
-                  <p className="text-base leading-snug font-medium">{node.event.title}</p>
+                  <p className="text-base leading-snug font-medium">{siteT.text(node.event.title)}</p>
                   {node.event.note ? (
                     <p className="mt-0.5 text-base leading-relaxed whitespace-pre-line text-muted-foreground">
                       {node.event.note}
@@ -107,7 +109,7 @@ export function TrackTimeline({
                       {/* eslint-disable-next-line @next/next/no-img-element */}
                       <img
                         src={node.event.photoUrl}
-                        alt={node.event.title}
+                        alt={siteT.text(node.event.title)}
                         loading="lazy"
                         className="mt-3 max-h-64 w-full rounded-lg object-cover ring-1 ring-foreground/6 ring-inset sm:max-w-sm"
                       />
@@ -122,11 +124,11 @@ export function TrackTimeline({
                       node.kind === "now" ? "font-medium" : "text-muted-foreground",
                     )}
                   >
-                    {node.kind === "now" ? <span className="sr-only">ขั้นตอนตอนนี้: </span> : null}
-                    {node.step.title}
+                    {node.kind === "now" ? <span className="sr-only">{siteT("ขั้นตอนตอนนี้:") + " "}</span> : null}
+                    {siteT.text(node.step.title)}
                   </p>
                   {node.step.note ? (
-                    <p className="numeric mt-0.5 text-sm text-muted-foreground">{node.step.note}</p>
+                    <p className="numeric mt-0.5 text-sm text-muted-foreground">{siteT(node.step.note)}</p>
                   ) : null}
                 </>
               )}

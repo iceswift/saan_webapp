@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { cn } from "@/lib/utils";
 import type { ProviderStatus } from "@/lib/constants";
 import { setProviderStatus } from "@/server/actions/admin";
+import { useSiteTranslation } from "#site-translation";
 
 type Action = {
   next: ProviderStatus;
@@ -33,16 +34,17 @@ export function ProviderStatusActions({
   /** true = ปุ่มเล็กเรียงแถวเดียว สำหรับแถวของตารางบนเดสก์ท็อป */
   compact?: boolean;
 }) {
+  const siteT = useSiteTranslation();
   const [pending, startTransition] = useTransition();
 
   function change(next: ProviderStatus) {
     startTransition(async () => {
       const res = await setProviderStatus({ providerId, status: next });
       if (!res.ok) {
-        toast.error(res.error);
+        toast.error(siteT(res.error));
         return;
       }
-      toast.success("เปลี่ยนสถานะแล้ว");
+      toast.success(siteT("เปลี่ยนสถานะแล้ว"));
     });
   }
 
@@ -64,7 +66,7 @@ export function ProviderStatusActions({
           onClick={() => change(action.next)}
           className={compact ? "px-4 text-sm whitespace-nowrap lg:min-h-9" : "px-4"}
         >
-          {action.label}
+          {siteT.text(action.label)}
         </Button>
       ))}
     </div>

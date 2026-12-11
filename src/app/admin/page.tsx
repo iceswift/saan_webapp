@@ -15,6 +15,9 @@ import { StatTile } from "@/components/stat-tile";
 import { OrderStatusBadge, ProviderStatusBadge } from "@/components/status-badge";
 import { EmptyState, Monogram, ThumbArt } from "@/components/visuals";
 import { ORDER_TYPE_ART } from "@/app/provider/icon-map";
+import type { CustomerLocale } from "@/lib/customer-locale";
+import { orderTitle } from "@/app/orders/display";
+import type { createSiteTranslation } from "@/lib/site-translation";
 import { currentTime, monthKey, monthLabel } from "@/app/provider/day-utils";
 import {
   AREAS,
@@ -36,8 +39,14 @@ import { MonthBars, StackedBar, type Bar, type Segment } from "./charts";
 import { ProviderStatusActions } from "./provider-status-actions";
 import { parseAdminView, type AdminView } from "./views";
 import { RefundConfirm } from "./refund-confirm";
+import { useSiteTranslation } from "#site-translation";
+import { getSiteTranslation } from "@/server/site-translation";
 
-export const metadata: Metadata = { title: "ผู้ดูแลระบบ" };
+
+export async function generateMetadata(): Promise<Metadata> {
+  const siteT = await getSiteTranslation();
+  return { title: siteT("ผู้ดูแลระบบ") };
+}
 
 const PROVIDER_STATUS_RANK: Record<ProviderStatus, number> = {
   PENDING: 0,
@@ -61,6 +70,7 @@ const PROVIDER_DOT: Record<ProviderStatus, string> = {
 };
 
 export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
+  const siteT = await getSiteTranslation();
   await requireRole("ADMIN", "/admin");
   const view = parseAdminView((await searchParams).view);
   const [stats, providers, orders, refunds] = await Promise.all([
@@ -80,17 +90,17 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
   // กราฟทั้งหมดคำนวณจากรายการจริงที่หน้าได้รับ
   const orderSegments: Segment[] = (Object.keys(ORDER_STATUS) as OrderStatus[]).map((status) => ({
     key: status,
-    label: ORDER_STATUS[status],
+    label: siteT(ORDER_STATUS[status]),
     value: orders.filter((o) => o.status === status).length,
     dot: ORDER_DOT[status],
   }));
   const providerSegments: Segment[] = (Object.keys(PROVIDER_STATUS) as ProviderStatus[]).map((status) => ({
     key: status,
-    label: PROVIDER_STATUS[status],
+    label: siteT(PROVIDER_STATUS[status]),
     value: providers.filter((p) => p.status === status).length,
     dot: PROVIDER_DOT[status],
   }));
-  const bars = monthBars(orders);
+  const bars = monthBars(orders, siteT.locale);
 
   // เฉพาะตัวเลขที่ต้องใช้ตัดสินใจ: สองช่องแรกพาไปคิวงาน ส่วนจำนวนผู้ให้บริการและงานเสร็จดูได้จากกราฟด้านล่าง
   const tiles = [
@@ -107,19 +117,18 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
 
   return (
     <AppShell width="full" side={<AdminNav current={view} queueCount={queueCount} />}>
-      <PageHeader title="ผู้ดูแลระบบ" backHref="/account" backLabel="บัญชี"
-        action={<Link href="/admin/finance" className="inline-flex min-h-11 items-center text-base font-medium underline underline-offset-4">การเงินและรายการค้าง</Link>} />
+      <PageHeader title={siteT("ผู้ดูแลระบบ")} backHref="/account" backLabel={siteT("บัญชี")}
+        action={<Link href="/admin/finance" className="inline-flex min-h-11 items-center text-base font-medium underline underline-offset-4">{siteT("การเงินและรายการค้าง")}</Link>} />
 
       <Rise className="lg:hidden">
-        <nav aria-label="ทางลัดในหน้า">
+        <nav aria-label={siteT("ทางลัดในหน้า")}>
           <ChipRow>
-            <Chip href="#queue">
-              ต้องดำเนินการ {queueCount > 0 ? <span className="numeric opacity-70">{queueCount}</span> : null}
+            <Chip href="#queue">{siteT("ต้องดำเนินการ") + " "}{queueCount > 0 ? <span className="numeric opacity-70">{queueCount}</span> : null}
             </Chip>
-            <Chip href="#overview">ภาพรวม</Chip>
-            <Chip href="#providers">ผู้ให้บริการ</Chip>
-            <Chip href="#orders">คำสั่งล่าสุด</Chip>
-            <Chip href="#system">ระบบ</Chip>
+            <Chip href="#overview">{siteT("ภาพรวม")}</Chip>
+            <Chip href="#providers">{siteT("ผู้ให้บริการ")}</Chip>
+            <Chip href="#orders">{siteT("คำสั่งล่าสุด")}</Chip>
+            <Chip href="#system">{siteT("ระบบ")}</Chip>
           </ChipRow>
         </nav>
       </Rise>
@@ -135,30 +144,24 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
       </Rise>
 
       <section id="queue" className={cn("scroll-mt-6 lg:scroll-mt-28", show("queue"))}>
-        <SectionTitle className="lg:mt-0">ต้องดำเนินการ</SectionTitle>
+        <SectionTitle className="lg:mt-0">{siteT("ต้องดำเนินการ")}</SectionTitle>
         {queueCount === 0 ? (
-          <p className="text-base text-muted-foreground">
-            ไม่มีเรื่องค้าง ผู้สมัครใหม่และการคืนมัดจำจะแสดงที่นี่
-          </p>
+          <p className="text-base text-muted-foreground">{siteT("ไม่มีเรื่องค้าง ผู้สมัครใหม่และการคืนมัดจำจะแสดงที่นี่")}</p>
         ) : (
           <div className="flex flex-col gap-8">
             {pendingProviders.length > 0 ? (
               <div id="pending" className="scroll-mt-28">
-                <h3 className="mb-3 text-base font-medium">
-                  ผู้สมัครรอตรวจสอบ <span className="numeric text-muted-foreground">{pendingProviders.length}</span>
+                <h3 className="mb-3 text-base font-medium">{siteT("ผู้สมัครรอตรวจสอบ") + " "}<span className="numeric text-muted-foreground">{pendingProviders.length}</span>
                 </h3>
                 <ProviderList providers={pendingProviders} />
-                <ProviderTable providers={pendingProviders} caption="ผู้สมัครรอตรวจสอบ" />
+                <ProviderTable providers={pendingProviders} caption={siteT("ผู้สมัครรอตรวจสอบ")} />
               </div>
             ) : null}
             {refunds.length > 0 ? (
               <div id="refunds" className="scroll-mt-28">
-                <h3 className="mb-1 text-base font-medium">
-                  รอคืนมัดจำ <span className="numeric text-muted-foreground">{refunds.length}</span>
+                <h3 className="mb-1 text-base font-medium">{siteT("รอคืนมัดจำ") + " "}<span className="numeric text-muted-foreground">{refunds.length}</span>
                 </h3>
-                <p className="mb-3 text-sm text-muted-foreground">
-                  ตรวจสอบและดำเนินการคืนเงินผ่านหน้าการเงิน ระบบปัจจุบันเป็นโหมดทดสอบ
-                </p>
+                <p className="mb-3 text-sm text-muted-foreground">{siteT("ตรวจสอบและดำเนินการคืนเงินผ่านหน้าการเงิน ระบบปัจจุบันเป็นโหมดทดสอบ")}</p>
                 <RefundList refunds={refunds} />
                 <RefundTable refunds={refunds} />
               </div>
@@ -168,20 +171,20 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
       </section>
 
       <section id="overview" className={cn("scroll-mt-6 lg:scroll-mt-28", show("overview"))}>
-        <SectionTitle>ภาพรวมของระบบ</SectionTitle>
+        <SectionTitle>{siteT("ภาพรวมของระบบ")}</SectionTitle>
         <div className="grid gap-8 xl:grid-cols-2 xl:gap-12">
           <div>
-            <h3 className="mb-4 text-base font-medium">คำสั่งตามสถานะ</h3>
+            <h3 className="mb-4 text-base font-medium">{siteT("คำสั่งตามสถานะ")}</h3>
             <StackedBar segments={orderSegments} emptyLabel="ยังไม่มีคำสั่ง" />
           </div>
           <div>
-            <h3 className="mb-4 text-base font-medium">ผู้ให้บริการตามสถานะ</h3>
+            <h3 className="mb-4 text-base font-medium">{siteT("ผู้ให้บริการตามสถานะ")}</h3>
             <StackedBar segments={providerSegments} emptyLabel="ยังไม่มีผู้ให้บริการ" />
           </div>
           <div className="border-t border-border pt-6 xl:col-span-2">
             <div className="mb-4 flex flex-wrap items-baseline justify-between gap-x-3">
-              <h3 className="text-base font-medium">มูลค่าคำสั่งรายเดือน</h3>
-              <p className="text-sm text-muted-foreground">หน่วยพันบาท ไม่รวมงานที่ยกเลิก</p>
+              <h3 className="text-base font-medium">{siteT("มูลค่าคำสั่งรายเดือน")}</h3>
+              <p className="text-sm text-muted-foreground">{siteT("หน่วยพันบาท ไม่รวมงานที่ยกเลิก")}</p>
             </div>
             <MonthBars bars={bars} emptyLabel="ยังไม่มีมูลค่าคำสั่งใน 6 เดือนล่าสุด" />
           </div>
@@ -189,12 +192,12 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
       </section>
 
       <section id="providers" className={cn("scroll-mt-6 lg:scroll-mt-28", show("providers"))}>
-        <SectionTitle className="lg:mt-0">ผู้ให้บริการ</SectionTitle>
+        <SectionTitle className="lg:mt-0">{siteT("ผู้ให้บริการ")}</SectionTitle>
         {sortedProviders.length === 0 ? (
           <EmptyState
             art="garland"
-            title="ยังไม่มีผู้ให้บริการ"
-            description="เมื่อมีผู้สมัครเป็นผู้ให้บริการ รายการจะแสดงที่นี่"
+            title={siteT("ยังไม่มีผู้ให้บริการ")}
+            description={siteT("เมื่อมีผู้สมัครเป็นผู้ให้บริการ รายการจะแสดงที่นี่")}
           />
         ) : (
           <>
@@ -205,25 +208,25 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
             <div className="hidden lg:block xl:hidden">
               <ProviderList providers={sortedProviders} />
             </div>
-            <ProviderTable providers={sortedProviders} caption="ผู้ให้บริการทั้งหมด" />
+            <ProviderTable providers={sortedProviders} caption={siteT("ผู้ให้บริการทั้งหมด")} />
           </>
         )}
       </section>
 
       <section id="orders" className={cn("scroll-mt-6 lg:scroll-mt-28", show("orders"))}>
-        <SectionTitle className="lg:mt-0">คำสั่งล่าสุด</SectionTitle>
+        <SectionTitle className="lg:mt-0">{siteT("คำสั่งล่าสุด")}</SectionTitle>
         {orders.length === 0 ? (
-          <EmptyState art="garland" title="ยังไม่มีคำสั่ง" description="คำสั่งจากลูกค้าจะแสดงที่นี่" />
+          <EmptyState art="garland" title={siteT("ยังไม่มีคำสั่ง")} description={siteT("คำสั่งจากลูกค้าจะแสดงที่นี่")} />
         ) : (
           <>
-            <ListGroup label="คำสั่งล่าสุด" className="xl:hidden">
+            <ListGroup label={siteT("คำสั่งล่าสุด")} className="xl:hidden">
               {orders.map((order) => (
                 <ListRow
                   key={order.id}
                   href={`/provider/orders/${order.id}`}
                   thumb={<ThumbArt service={ORDER_TYPE_ART[order.type]} size="md" />}
-                  title={<span className="line-clamp-2">{order.title}</span>}
-                  meta={`${order.customerName} · ร้าน ${order.providerName} · ${formatShortDate(order.createdAt)}`}
+                  title={<span className="line-clamp-2">{orderTitle(order, siteT)}</span>}
+                  meta={siteT("{0} · ร้าน {1} · {2}", order.customerName, order.providerName, formatShortDate(order.createdAt, siteT.locale))}
                   trailing={
                     <span className="flex shrink-0 flex-col items-end gap-1">
                       <Price amount={order.total} size="sm" />
@@ -235,7 +238,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
             </ListGroup>
             <DataTable
               from="xl"
-              caption="คำสั่งล่าสุดทั้งหมด"
+              caption={siteT("คำสั่งล่าสุดทั้งหมด")}
               rows={orders}
               rowKey={(o) => o.id}
               rowHref={(o) => `/provider/orders/${o.id}`}
@@ -248,9 +251,9 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
                     <span className="flex items-center gap-4">
                       <ThumbArt service={ORDER_TYPE_ART[o.type]} size="sm" />
                       <span className="min-w-0">
-                        <span className="line-clamp-1 block">{o.title}</span>
+                        <span className="line-clamp-1 block">{orderTitle(o, siteT)}</span>
                         <span className="numeric block text-sm font-normal text-muted-foreground">
-                          {o.code} · {formatShortDate(o.createdAt)}
+                          {o.code} · {formatShortDate(o.createdAt, siteT.locale)}
                         </span>
                       </span>
                     </span>
@@ -272,7 +275,7 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
                   key: "total",
                   header: "ยอด",
                   align: "right",
-                  cell: (o) => formatBaht(o.total),
+                  cell: (o) => formatBaht(o.total, siteT.locale),
                   className: "whitespace-nowrap",
                 },
               ]}
@@ -283,45 +286,44 @@ export default async function AdminPage({ searchParams }: PageProps<"/admin">) {
 
       <section id="system" className={cn("scroll-mt-6 lg:scroll-mt-28", show("system"))}>
         <div className="max-w-3xl">
-          <SectionTitle className="lg:mt-0">ระบบ</SectionTitle>
-          <ListGroup label="การตั้งค่าระบบ">
+          <SectionTitle className="lg:mt-0">{siteT("ระบบ")}</SectionTitle>
+          <ListGroup label={siteT("การตั้งค่าระบบ")}>
             <ListRow
-              title="อัตรามัดจำ"
-              meta="ค่าสมมติ รอการตัดสินใจทางธุรกิจ"
+              title={siteT("อัตรามัดจำ")}
+              meta={siteT("ค่าสมมติ รอการตัดสินใจทางธุรกิจ")}
               trailing={<span className="numeric font-display text-lg font-normal">{Math.round(DEPOSIT_RATE * 100)}%</span>}
             />
-            <ListRow title="ค่าบริการแพลตฟอร์ม" meta="ส่วนแบ่งต่อคำสั่ง" trailing={<SoonBadge />} />
-            <ListRow title="รอบโอนเงินให้ร้าน" meta="กำหนดวันโอนและบัญชีรับเงิน" trailing={<SoonBadge />} />
+            <ListRow title={siteT("ค่าบริการแพลตฟอร์ม")} meta={siteT("ส่วนแบ่งต่อคำสั่ง")} trailing={<SoonBadge />} />
+            <ListRow title={siteT("รอบโอนเงินให้ร้าน")} meta={siteT("กำหนดวันโอนและบัญชีรับเงิน")} trailing={<SoonBadge />} />
           </ListGroup>
 
-          <SectionTitle action={<SampleBadge />}>กิจกรรมล่าสุดของทีมงาน</SectionTitle>
-          <ListGroup label="กิจกรรมล่าสุดของทีมงาน">
+          <SectionTitle action={<SampleBadge />}>{siteT("กิจกรรมล่าสุดของทีมงาน")}</SectionTitle>
+          <ListGroup label={siteT("กิจกรรมล่าสุดของทีมงาน")}>
             {SAMPLE_AUDIT_LOG.map((entry) => (
               <ListRow
                 key={entry.id}
-                title={entry.summary}
-                meta={`${entry.actor} · ${agoLabel(entry.minutesAgo)}`}
+                title={siteT(entry.summary)}
+                meta={`${siteT(entry.actor)} · ${agoLabel(entry.minutesAgo, siteT.locale)}`}
               />
             ))}
           </ListGroup>
-          <p className="mt-3 text-sm text-muted-foreground">
-            ตัวอย่างหน้าตาเท่านั้น ระบบยังไม่ได้บันทึกประวัติการทำงานของทีมงาน
-          </p>
+          <p className="mt-3 text-sm text-muted-foreground">{siteT("ตัวอย่างหน้าตาเท่านั้น ระบบยังไม่ได้บันทึกประวัติการทำงานของทีมงาน")}</p>
         </div>
       </section>
     </AppShell>
   );
 }
 
-function areaText(p: ProviderSummary) {
-  return p.areas.length > 0 ? p.areas.map((a) => AREAS[a]).join(" · ") : "ยังไม่ระบุพื้นที่";
+function areaText(p: ProviderSummary, siteT: ReturnType<typeof createSiteTranslation>) {
+  return p.areas.length > 0 ? p.areas.map((a) => siteT(AREAS[a])).join(" · ") : siteT("ยังไม่ระบุพื้นที่");
 }
 
 /** รายการผู้ให้บริการแบบแถวหนาแน่น (มือถือ และต่ำกว่า xl บนเดสก์ท็อป) ผู้สมัครรอตรวจสอบมีปุ่มอนุมัติในแถว */
 function ProviderList({ providers }: { providers: ProviderSummary[] }) {
+  const siteT = useSiteTranslation();
   if (providers.length === 0) return null;
   return (
-    <ListGroup label="ผู้ให้บริการ" className="xl:hidden">
+    <ListGroup label={siteT("ผู้ให้บริการ")} className="xl:hidden">
       {providers.map((p) => (
         <li key={p.id} className="px-4 py-4">
           <div className="flex items-start gap-4">
@@ -337,7 +339,7 @@ function ProviderList({ providers }: { providers: ProviderSummary[] }) {
                 )}
               </p>
               <p className="text-sm text-muted-foreground">
-                {PROVIDER_KINDS[p.kind]} · {areaText(p)}
+                {siteT.text(PROVIDER_KINDS[p.kind])} · {areaText(p, siteT)}
               </p>
               <a
                 href={`tel:${p.phone}`}
@@ -362,6 +364,7 @@ function ProviderList({ providers }: { providers: ProviderSummary[] }) {
 
 /** ตารางผู้ให้บริการบนเดสก์ท็อป (xl) พร้อมปุ่มเปลี่ยนสถานะในแถว */
 function ProviderTable({ providers, caption }: { providers: ProviderSummary[]; caption: string }) {
+  const siteT = useSiteTranslation();
   return (
     <DataTable
       from="xl"
@@ -387,7 +390,7 @@ function ProviderTable({ providers, caption }: { providers: ProviderSummary[]; c
                   )}
                 </span>
                 <span className="block text-sm text-muted-foreground">
-                  {PROVIDER_KINDS[p.kind]} ·{" "}
+                  {siteT.text(PROVIDER_KINDS[p.kind])} ·{" "}
                   <a href={`tel:${p.phone}`} className="numeric underline-offset-4 hover:underline">
                     {formatPhone(p.phone)}
                   </a>
@@ -407,7 +410,7 @@ function ProviderTable({ providers, caption }: { providers: ProviderSummary[]; c
           className: "max-w-72 min-w-56",
           cell: (p) => (
             <span className="block">
-              <span className="block text-muted-foreground">{areaText(p)}</span>
+              <span className="block text-muted-foreground">{areaText(p, siteT)}</span>
               <Rating value={p.rating} count={p.rating === null ? undefined : p.reviewCount} size="sm" />
             </span>
           ),
@@ -426,8 +429,9 @@ function ProviderTable({ providers, caption }: { providers: ProviderSummary[]; c
 
 /** รายการรอคืนมัดจำบนมือถือ */
 function RefundList({ refunds }: { refunds: RefundItem[] }) {
+  const siteT = useSiteTranslation();
   return (
-    <ListGroup label="รอคืนมัดจำ" className="xl:hidden">
+    <ListGroup label={siteT("รอคืนมัดจำ")} className="xl:hidden">
       {refunds.map((refund) => (
         <li key={refund.id} className="px-4 py-4">
           <div className="flex items-start justify-between gap-4">
@@ -436,16 +440,14 @@ function RefundList({ refunds }: { refunds: RefundItem[] }) {
                 href={`/provider/orders/${refund.id}`}
                 className="line-clamp-2 text-base leading-snug font-medium underline-offset-4 hover:underline"
               >
-                {refund.title}
+                {siteT.text(refund.title)}
               </Link>
-              <p className="text-sm text-muted-foreground">
-                เลขที่ <span className="numeric">{refund.code}</span> · ร้าน {refund.providerName}
+              <p className="text-sm text-muted-foreground">{siteT("เลขที่") + " "}<span className="numeric">{refund.code}</span>{" " + siteT("· ร้าน") + " "}{refund.providerName}
               </p>
             </div>
             <Price amount={refund.refundAmount} size="lg" />
           </div>
-          <p className="mt-2 text-sm text-muted-foreground">
-            ลูกค้า {refund.customerName} ·{" "}
+          <p className="mt-2 text-sm text-muted-foreground">{siteT("ลูกค้า") + " "}{refund.customerName} ·{" "}
             <a href={`tel:${refund.customerPhone}`} className="numeric underline-offset-4 hover:underline">
               {formatPhone(refund.customerPhone)}
             </a>
@@ -461,10 +463,11 @@ function RefundList({ refunds }: { refunds: RefundItem[] }) {
 
 /** ตารางรอคืนมัดจำบนเดสก์ท็อป: ยืนยันในแถวได้เลย */
 function RefundTable({ refunds }: { refunds: RefundItem[] }) {
+  const siteT = useSiteTranslation();
   return (
     <DataTable
       from="xl"
-      caption="รอคืนมัดจำ"
+      caption={siteT("รอคืนมัดจำ")}
       rows={refunds}
       rowKey={(r) => r.id}
       rowHref={(r) => `/provider/orders/${r.id}`}
@@ -475,9 +478,9 @@ function RefundTable({ refunds }: { refunds: RefundItem[] }) {
           className: "w-full",
           cell: (r) => (
             <span className="block">
-              <span className="line-clamp-1 block">{r.title}</span>
+              <span className="line-clamp-1 block">{siteT.text(r.title)}</span>
               <span className="numeric block text-sm font-normal text-muted-foreground">
-                {r.code} · ร้าน {r.providerName}
+                {r.code}{" " + siteT("· ร้าน") + " "}{r.providerName}
               </span>
             </span>
           ),
@@ -500,7 +503,7 @@ function RefundTable({ refunds }: { refunds: RefundItem[] }) {
           header: "ยอดที่ต้องคืน",
           align: "right",
           className: "whitespace-nowrap",
-          cell: (r) => formatBaht(r.refundAmount),
+          cell: (r) => formatBaht(r.refundAmount, siteT.locale),
         },
         {
           key: "action",
@@ -518,7 +521,7 @@ function RefundTable({ refunds }: { refunds: RefundItem[] }) {
 }
 
 /** มูลค่าคำสั่ง (ไม่รวมที่ยกเลิก) ของ 6 เดือนล่าสุดถึงเดือนปัจจุบัน เดือนที่ไม่มีงานแสดงเป็นศูนย์ */
-function monthBars(orders: OrderSummary[]): Bar[] {
+function monthBars(orders: OrderSummary[], locale: CustomerLocale): Bar[] {
   const totals = new Map<string, number>();
   for (const o of orders) {
     if (o.status === "CANCELLED") continue;
@@ -535,7 +538,7 @@ function monthBars(orders: OrderSummary[]): Bar[] {
     const value = totals.get(key) ?? 0;
     return {
       key,
-      label: monthLabel(`${key}-15T12:00:00+07:00`),
+      label: monthLabel(`${key}-15T12:00:00+07:00`, locale),
       value,
       display: `${Math.round(value / 100) / 10}`,
     };

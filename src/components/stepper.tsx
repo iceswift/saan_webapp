@@ -1,5 +1,6 @@
 import { Check } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useSiteTranslation } from "#site-translation";
 
 type Step = string | { label: string; description?: string };
 
@@ -27,6 +28,7 @@ export function Stepper({
   info?: boolean;
   className?: string;
 }) {
+  const siteT = useSiteTranslation();
   const vertical = orientation === "vertical";
   return (
     <ol className={cn(vertical ? "flex flex-col" : "flex items-start", className)}>
@@ -71,7 +73,7 @@ export function Stepper({
             </div>
             <div className={cn(vertical ? "pb-5" : "mt-2 w-full px-0.5 text-center", vertical && last && "pb-0")}>
               <p className={cn(vertical ? "text-base leading-snug" : "text-sm leading-snug", now || info ? "font-medium" : "font-medium", !done && !now && !info && "text-muted-foreground")}>
-                {label}
+                {siteT.text(label)}
               </p>
               {description ? <p className="mt-0.5 text-sm text-muted-foreground">{description}</p> : null}
             </div>

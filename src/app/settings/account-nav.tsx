@@ -11,6 +11,7 @@ import {
   UserRound,
 } from "lucide-react";
 import { SideNav, type SideNavGroup } from "@/components/side-nav";
+import { useSiteTranslation } from "#site-translation";
 
 // ต้องเป็น client component เพราะส่งไอคอน (ฟังก์ชัน) ให้ SideNav ข้ามจาก server ไม่ได้
 const GROUPS: SideNavGroup[] = [
@@ -36,5 +37,6 @@ const GROUPS: SideNavGroup[] = [
 
 /** เมนูด้านข้างของพื้นที่บัญชีและตั้งค่า ใช้เป็น <AppShell side={<AccountNav />}> ในทุกหน้าของพื้นที่นี้ */
 export function AccountNav() {
-  return <SideNav groups={GROUPS} label="เมนูบัญชีและตั้งค่า" />;
+  const siteT = useSiteTranslation();
+  return <SideNav groups={GROUPS} label={siteT("เมนูบัญชีและตั้งค่า")} />;
 }

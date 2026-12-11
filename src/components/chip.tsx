@@ -1,6 +1,7 @@
 import Link from "next/link";
 import type { LucideIcon } from "lucide-react";
 import { cn } from "@/lib/utils";
+import { useSiteTranslation } from "#site-translation";
 
 /** คลาสของชิป ใช้เองได้ถ้าต้องการ <button> หรือ <label> ที่หน้าตาเหมือนชิป */
 export function chipClass(active: boolean) {
@@ -26,10 +27,11 @@ export function ChipRow({
   /** ชื่อกลุ่มสำหรับโปรแกรมอ่านหน้าจอ เช่น "ประเภทศาล" */
   label?: string;
 }) {
+  const siteT = useSiteTranslation();
   return (
     <div
       role={label ? "group" : undefined}
-      aria-label={label}
+      aria-label={siteT.text(label)}
       className={cn(
         "-mx-5 flex gap-2 overflow-x-auto px-5 pt-0.5 pb-2 sm:-mx-8 sm:px-8 lg:mx-0 lg:flex-wrap lg:overflow-visible lg:px-0 lg:pt-0 lg:pb-0",
         className,

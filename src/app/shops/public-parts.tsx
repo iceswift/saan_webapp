@@ -8,6 +8,7 @@ import { customerDate, customerText, type CustomerLocale } from "@/lib/customer-
 import { formatShortDate } from "@/lib/format";
 import type { PackageDTO, PublicReview } from "@/lib/types";
 import { cn } from "@/lib/utils";
+import { useSiteTranslation } from "#site-translation";
 
 /**
  * ชื่อสำหรับวงอักษรย่อ: ข้ามคำนำ "ร้าน" และสระนำหน้า (เ แ โ ใ ไ) เพื่อให้ได้พยัญชนะตัวแรกของชื่อร้านจริง
@@ -19,7 +20,9 @@ export function monogramName(name: string): string {
 }
 
 /** ดาวห้าดวง ดวงที่เต็มตามคะแนน พร้อมข้อความสำหรับโปรแกรมอ่านหน้าจอ */
-export function ReviewStars({ rating, locale = "th" }: { rating: number; locale?: CustomerLocale }) {
+export function ReviewStars({ rating, locale: localeOverride }: { rating: number; locale?: CustomerLocale }) {
+  const siteT = useSiteTranslation();
+  const locale = localeOverride ?? siteT.locale;
   const filled = Math.round(rating);
   return (
     <span className="flex items-center gap-0.5">
@@ -36,7 +39,9 @@ export function ReviewStars({ rating, locale = "th" }: { rating: number; locale?
 }
 
 /** ป้าย "ตรวจสอบแล้ว" ของร้าน ใช้ได้กับร้านที่ผ่านการตรวจสอบเท่านั้น */
-export function VerifiedPill({ className, locale = "th" }: { className?: string; locale?: CustomerLocale }) {
+export function VerifiedPill({ className, locale: localeOverride }: { className?: string; locale?: CustomerLocale }) {
+  const siteT = useSiteTranslation();
+  const locale = localeOverride ?? siteT.locale;
   return (
     <span
       className={cn(
@@ -51,7 +56,9 @@ export function VerifiedPill({ className, locale = "th" }: { className?: string;
 }
 
 /** รีวิวหนึ่งรายการ แสดงชื่อลูกค้าแบบย่อ */
-export function ReviewItem({ review, locale = "th" }: { review: PublicReview; locale?: CustomerLocale }) {
+export function ReviewItem({ review, locale: localeOverride }: { review: PublicReview; locale?: CustomerLocale }) {
+  const siteT = useSiteTranslation();
+  const locale = localeOverride ?? siteT.locale;
   const label = review.customerName.replace(/^คุณ/, "");
   return (
     <li className="flex gap-4 py-5">
@@ -59,7 +66,7 @@ export function ReviewItem({ review, locale = "th" }: { review: PublicReview; lo
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
           <p className="text-base font-medium">{review.customerName}</p>
-          <span className="text-sm text-muted-foreground">{locale === "th" ? formatShortDate(review.createdAt) : customerDate(locale, review.createdAt, { day: "numeric", month: "short", year: "numeric" })}</span>
+          <span className="text-sm text-muted-foreground">{locale === "th" ? formatShortDate(review.createdAt, siteT.locale) : customerDate(locale, review.createdAt, { day: "numeric", month: "short", year: "numeric" })}</span>
         </div>
         <div className="mt-1">
           <ReviewStars rating={review.rating} locale={locale} />
@@ -81,13 +88,15 @@ export function RatingBreakdown({
   reviews,
   average,
   total,
-  locale = "th",
+  locale: localeOverride,
 }: {
   reviews: PublicReview[];
   average: number | null;
   total: number;
   locale?: CustomerLocale;
 }) {
+  const siteT = useSiteTranslation();
+  const locale = localeOverride ?? siteT.locale;
   if (reviews.length === 0 || average === null) return null;
   const counts = [5, 4, 3, 2, 1].map((star) => ({
     star,
@@ -127,7 +136,9 @@ export const PACKAGE_ART: Record<PackageType, ServiceArtName> = {
 };
 
 /** บริการเสริมแบบข้อมูลอย่างเดียว ไม่มีปุ่มสั่ง วางใน <ListGroup> */
-export function PackageRow({ pkg, locale = "th" }: { pkg: PackageDTO; locale?: CustomerLocale }) {
+export function PackageRow({ pkg, locale: localeOverride }: { pkg: PackageDTO; locale?: CustomerLocale }) {
+  const siteT = useSiteTranslation();
+  const locale = localeOverride ?? siteT.locale;
   return (
     <ListRow
       thumb={<ThumbArt service={PACKAGE_ART[pkg.type]} size="sm" />}

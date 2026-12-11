@@ -8,6 +8,7 @@ import { ThaiDateField } from "@/components/thai-date-field";
 import { Button } from "@/components/ui/button";
 import { Label } from "@/components/ui/label";
 import { setVowReminder } from "@/server/actions/extras";
+import { useSiteTranslation } from "#site-translation";
 
 /**
  * ตั้งวันเตือนของรายการในสมุดบน (ช่องอยู่บนหน้าตรง ๆ ไม่อยู่ในการ์ด)
@@ -27,6 +28,7 @@ export function VowReminder({
   minRemindAt: string;
   daysLeft: number | null;
 }) {
+  const siteT = useSiteTranslation();
   const rootRef = useRef<HTMLDivElement>(null);
   const [date, setDate] = useState(remindDate);
   const [error, setError] = useState<string | undefined>();
@@ -47,10 +49,10 @@ export function VowReminder({
     startTransition(async () => {
       const res = await setVowReminder({ vowId, remindAt: date });
       if (!res.ok) {
-        toast.error(res.error);
+        toast.error(siteT(res.error));
         return;
       }
-      toast.success("ตั้งวันเตือนแล้ว");
+      toast.success(siteT("ตั้งวันเตือนแล้ว"));
     });
   }
 
@@ -58,17 +60,17 @@ export function VowReminder({
     startTransition(async () => {
       const res = await setVowReminder({ vowId, remindAt: null });
       if (!res.ok) {
-        toast.error(res.error);
+        toast.error(siteT(res.error));
         return;
       }
       setDate("");
-      toast.success("ยกเลิกการเตือนแล้ว");
+      toast.success(siteT("ยกเลิกการเตือนแล้ว"));
     });
   }
 
   return (
     <section ref={rootRef}>
-      <h2 className="font-display text-xl font-medium">เตือนความจำ</h2>
+      <h2 className="font-display text-xl font-medium">{siteT("เตือนความจำ")}</h2>
       <p className="mt-1 flex items-center gap-2 text-base text-muted-foreground">
         <Bell className="size-4 shrink-0" aria-hidden="true" />
         {hasReminder ? (
@@ -76,18 +78,18 @@ export function VowReminder({
             {remindText}
             {daysLeft !== null ? (
               <span className="numeric">
-                {daysLeft < 0 ? " · เลยวันเตือนแล้ว" : daysLeft === 0 ? " · วันนี้" : ` · อีก ${daysLeft} วัน`}
+                {daysLeft < 0 ? siteT(" · เลยวันเตือนแล้ว") : daysLeft === 0 ? siteT(" · วันนี้") : siteT(" · อีก {0} วัน", daysLeft)}
               </span>
             ) : null}
           </>
         ) : (
-          "ยังไม่ได้ตั้งวันเตือน"
+          siteT("ยังไม่ได้ตั้งวันเตือน")
         )}
       </p>
 
       <div className="mt-5">
         <Label htmlFor="remind-date" className="mb-2 text-base">
-          {hasReminder ? "เปลี่ยนเป็นวันที่" : "เตือนฉันวันที่"}
+          {hasReminder ? siteT("เปลี่ยนเป็นวันที่") : siteT("เตือนฉันวันที่")}
         </Label>
         <ThaiDateField
           id="remind-date"
@@ -100,14 +102,12 @@ export function VowReminder({
           aria-invalid={Boolean(error)}
           aria-describedby="remind-hint"
         />
-        <FieldHint id="remind-hint" error={error}>
-          เตือนในแอปเมื่อถึงวันนั้น
-        </FieldHint>
+        <FieldHint id="remind-hint" error={error}>{siteT("เตือนในแอปเมื่อถึงวันนั้น")}</FieldHint>
       </div>
 
       <div className="mt-4 flex flex-col gap-2">
         <Button type="button" size="xl" className="w-full" loading={pending} onClick={save}>
-          {hasReminder ? "เปลี่ยนวันเตือน" : "ตั้งวันเตือน"}
+          {hasReminder ? siteT("เปลี่ยนวันเตือน") : siteT("ตั้งวันเตือน")}
         </Button>
         {hasReminder ? (
           <Button
@@ -117,9 +117,7 @@ export function VowReminder({
             className="w-full text-muted-foreground"
             disabled={pending}
             onClick={cancelReminder}
-          >
-            ยกเลิกการเตือน
-          </Button>
+          >{siteT("ยกเลิกการเตือน")}</Button>
         ) : null}
       </div>
     </section>

@@ -1,3 +1,4 @@
+import { useSiteTranslation } from "#site-translation";
 import Link from "next/link";
 import { cn } from "@/lib/utils";
 
@@ -39,10 +40,11 @@ export function DataTable<T>({
   /** ความกว้างจอที่เริ่มแสดงตาราง (ใช้ "xl" เมื่อตารางอยู่ในคอลัมน์ที่แคบ คู่กับการ์ด xl:hidden) */
   from?: "lg" | "xl";
 }) {
+  const siteT = useSiteTranslation();
   return (
     <div className={cn("surface hidden overflow-hidden", from === "xl" ? "xl:block" : "lg:block", className)}>
       <table className="w-full border-collapse text-left text-base">
-        <caption className="sr-only">{caption}</caption>
+        <caption className="sr-only">{siteT(caption)}</caption>
         <thead>
           <tr className="border-b border-border bg-muted">
             {columns.map((col) => (
@@ -55,7 +57,7 @@ export function DataTable<T>({
                   col.className,
                 )}
               >
-                {col.header}
+                {siteT(col.header)}
               </th>
             ))}
           </tr>

@@ -2,6 +2,12 @@
   "name": "saan",
   "version": "0.1.0",
   "private": true,
+  "imports": {
+    "#site-translation": {
+      "react-server": "./src/server/site-translation.ts",
+      "default": "./src/components/site-translation.ts"
+    }
+  },
   "scripts": {
     "payment:omise:spike": "node --conditions=react-server --import tsx scripts/omise-contract-spike.ts",
     "test:payment-provider": "node --conditions=react-server --import tsx --test tests/omise-test-client.test.ts tests/omise-test-gateway.test.ts tests/omise-webhook-signature.test.ts tests/payment-endpoints.test.ts",

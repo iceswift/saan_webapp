@@ -1,11 +1,13 @@
 import { AppShell } from "@/components/app-shell";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useSiteTranslation } from "#site-translation";
 
 /** โครงรอโหลดของหน้ารายละเอียดคำสั่ง: หัวเรื่อง บรรทัดสถานะเดียว แล้วรายการ */
 export default function OrderDetailLoading() {
+  const siteT = useSiteTranslation();
   return (
     <AppShell width="full">
-      <div aria-busy="true" aria-label="กำลังโหลด">
+      <div aria-busy="true" aria-label={siteT("กำลังโหลด")}>
         <Skeleton className="h-4 w-28 rounded-full" />
         <Skeleton className="mt-2.5 mb-6 h-9 w-2/3 rounded-xl lg:h-11 lg:w-96" />
         <div className="flex flex-col gap-10 lg:grid lg:grid-cols-[minmax(0,1fr)_24rem] lg:gap-14">

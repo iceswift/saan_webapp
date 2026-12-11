@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { useSiteTranslation } from "#site-translation";
 
 /**
  * เส้นความคืบหน้าบางสำหรับฟอร์มหลายขั้น (v6) มีป้าย "1/4" ที่มุม แทนตัวบอกขั้นตอนแบบวงกลมในวิซาร์ด
@@ -19,11 +20,12 @@ export function ProgressBar({
   valueText?: string;
   className?: string;
 }) {
+  const siteT = useSiteTranslation();
   const pct = Math.max(0, Math.min(100, (value / max) * 100));
   return (
     <div className={cn("w-full", className)}>
       <div className="mb-2 flex items-baseline justify-between gap-3 text-sm text-muted-foreground">
-        <span className="min-w-0 truncate">{label}</span>
+        <span className="min-w-0 truncate">{siteT.text(label)}</span>
         <span className="numeric shrink-0 font-medium text-foreground">
           {value}/{max}
         </span>

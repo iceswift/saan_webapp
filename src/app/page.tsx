@@ -26,6 +26,8 @@ import { homeAgenda } from "@/lib/home-agenda";
 import { cn } from "@/lib/utils";
 import { getCurrentUser } from "@/server/auth";
 import { listMyOrders, listMyShrines, listMyVows, listProducts } from "@/server/queries";
+import { getSiteTranslation } from "@/server/site-translation";
+
 
 const SERVICES: { title: string; description: string; href: string; art: ServiceArtName }[] = [
   {
@@ -131,6 +133,7 @@ export default function HomePage() {
 }
 
 async function HomeContent() {
+  const siteT = await getSiteTranslation();
   const user = await getCurrentUser();
   const heroSeen = (await cookies()).get(HERO_SEEN_COOKIE)?.value === "1";
   const [orders, shrines, products, vows] = await Promise.all([
@@ -161,9 +164,7 @@ async function HomeContent() {
             {user ? (
               <NotificationBell userId={user.id} />
             ) : (
-              <LinkButton href="/login" variant="outline" size="lg" className="min-h-11 px-5 text-base">
-                เข้าสู่ระบบ
-              </LinkButton>
+              <LinkButton href="/login" variant="outline" size="lg" className="min-h-11 px-5 text-base">{siteT("เข้าสู่ระบบ")}</LinkButton>
             )}
           </div>
         </header>
@@ -173,9 +174,9 @@ async function HomeContent() {
         <Rise i={1}>
           <section className="mt-6 lg:mt-0">
             <Heading
-              title={user?.name ? `งานของคุณ ${user.name}` : "งานของคุณ"}
+              title={user?.name ? siteT("งานของคุณ {0}", user.name) : siteT("งานของคุณ")}
               className="mb-4 lg:mb-5"
-              action={<TextLink href="/orders">ทั้งหมด {agenda.length} งาน</TextLink>}
+              action={<TextLink href="/orders">{siteT("ทั้งหมด") + " "}{agenda.length}{" " + siteT("งาน")}</TextLink>}
             />
             <ListGroup className="stagger-rise">
               {ongoing.map((order) => {
@@ -185,7 +186,7 @@ async function HomeContent() {
                     key={order.id}
                     href={`/orders/${order.id}`}
                     thumb={<ThumbArt service={ORDER_ART[order.type]} size="md" />}
-                    title={<span className={next.todo ? "text-gold-ink" : undefined}>{next.text}</span>}
+                    title={<span className={next.todo ? "text-gold-ink" : undefined}>{siteT.text(next.text)}</span>}
                     meta={`${order.title} · ${order.providerName}`}
                   />
                 );
@@ -197,8 +198,8 @@ async function HomeContent() {
                   <ListRow
                     href="/shrines"
                     thumb={<ThumbArt kind={shrines[0].kind} size="sm" />}
-                    title="ศาลของฉัน"
-                    meta={shrines.length === 1 ? shrines[0].name : `${shrines.length} หลัง`}
+                    title={siteT("ศาลของฉัน")}
+                    meta={shrines.length === 1 ? shrines[0].name : siteT("{0} หลัง", shrines.length)}
                   />
                 </ListGroup>
               </div>
@@ -212,28 +213,25 @@ async function HomeContent() {
         >
           <div className="lg:col-start-1 lg:row-start-1">
             {user?.name ? (
-              <p className="eyebrow hero-fade" style={{ "--h": 0 } as React.CSSProperties}>
-                สวัสดี {user.name}
+              <p className="eyebrow hero-fade" style={{ "--h": 0 } as React.CSSProperties}>{siteT("สวัสดี") + " "}{user.name}
               </p>
             ) : null}
             <h1 className="mt-2 font-display text-[1.75rem] leading-[1.3] font-normal text-balance sm:text-4xl lg:mt-4 lg:text-5xl lg:leading-[1.3]">
               <span className="hero-line" style={{ "--h": 60 } as React.CSSProperties}>
-                <span>ดูแลเรื่องศาล</span>
+                <span>{siteT("ดูแลเรื่องศาล")}</span>
               </span>
               <span className="hero-line text-muted-foreground" style={{ "--h": 150 } as React.CSSProperties}>
-                <span>ครบจบในที่เดียว</span>
+                <span>{siteT("ครบจบในที่เดียว")}</span>
               </span>
             </h1>
             <p
               className="hero-fade mt-4 max-w-md text-base text-muted-foreground lg:mt-6 lg:max-w-lg lg:text-lg"
               style={{ "--h": 270 } as React.CSSProperties}
-            >
-              เลือกศาลและบริการจากร้านที่ผ่านการตรวจสอบ เห็นราคาก่อนตัดสินใจ
-            </p>
+            >{siteT("เลือกศาลและบริการจากร้านที่ผ่านการตรวจสอบ เห็นราคาก่อนตัดสินใจ")}</p>
             <div className="mt-6 flex flex-col gap-3 sm:flex-row lg:mt-9">
               <div className="hero-fade" style={{ "--h": 340 } as React.CSSProperties}>
                 <LinkButton href={primary.href} variant="gold" className="group/cta w-full sm:w-auto">
-                  {primary.title}
+                  {siteT.text(primary.title)}
                   <ArrowRight
                     aria-hidden="true"
                     className="transition-transform duration-(--dur-fast) ease-soft group-hover/cta:translate-x-1 group-focus-visible/cta:translate-x-1 motion-reduce:transform-none motion-reduce:transition-none"
@@ -241,9 +239,7 @@ async function HomeContent() {
                 </LinkButton>
               </div>
               <div className="hero-fade hidden sm:block" style={{ "--h": 400 } as React.CSSProperties}>
-                <LinkButton href="/browse" variant="outline">
-                  เลือกดูศาลทั้งหมด
-                </LinkButton>
+                <LinkButton href="/browse" variant="outline">{siteT("เลือกดูศาลทั้งหมด")}</LinkButton>
               </div>
             </div>
             {showCounts ? (
@@ -251,8 +247,8 @@ async function HomeContent() {
                 className="hero-fade mt-6 flex flex-wrap gap-x-5 gap-y-1 border-t border-border pt-4 text-sm text-muted-foreground lg:mt-8"
                 style={{ "--h": 440 } as React.CSSProperties}
               >
-                <span>ร้านที่ผ่านการตรวจสอบ <span className="numeric text-foreground">{shopCount}</span> ร้าน</span>
-                <span>เลือกดูศาล <span className="numeric text-foreground">{products.length}</span> แบบ</span>
+                <span>{siteT("ร้านที่ผ่านการตรวจสอบ") + " "}<span className="numeric text-foreground">{shopCount}</span>{" " + siteT("ร้าน")}</span>
+                <span>{siteT("เลือกดูศาล") + " "}<span className="numeric text-foreground">{products.length}</span>{" " + siteT("แบบ")}</span>
               </p>
             ) : null}
           </div>
@@ -265,14 +261,14 @@ async function HomeContent() {
 
       <Rise i={2}>
         <div className="mt-4 lg:hidden">
-          <MobileSearch variant="field" placeholder="ค้นหาศาล เช่น ทรงไทย" />
+          <MobileSearch variant="field" placeholder={siteT("ค้นหาศาล เช่น ทรงไทย")} />
         </div>
       </Rise>
 
       {/* บริการ: ซ้ายเป็นหัวข้อติดค้าง ขวาเป็นรายการเลขลำดับ คั่นด้วยเส้นบาง ไม่ใช้การ์ดเท่ากันสี่ใบ */}
       <section className="mt-12 lg:mt-20 lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-14 xl:grid-cols-[19rem_minmax(0,1fr)]">
         <Reveal className="lg:sticky lg:top-[calc(var(--site-header-h)+2rem)] lg:self-start">
-          <Heading index="01" title="ให้เราช่วยเรื่องไหน" />
+          <Heading index="01" title={siteT("ให้เราช่วยเรื่องไหน")} />
         </Reveal>
         <ul className="mt-5 border-b border-border lg:mt-0">
           {SERVICES.map((service, index) => (
@@ -286,9 +282,9 @@ async function HomeContent() {
                 </span>
                 <span className="min-w-0 flex-1">
                   <span className="block font-display text-lg leading-normal font-medium lg:text-xl">
-                    {service.title}
+                    {siteT.text(service.title)}
                   </span>
-                  <span className="mt-1 block text-base text-muted-foreground">{service.description}</span>
+                  <span className="mt-1 block text-base text-muted-foreground">{siteT.text(service.description)}</span>
                 </span>
                 <span className="size-20 shrink-0 overflow-hidden rounded-lg bg-muted lg:size-24">
                   <ServiceArt
@@ -307,9 +303,9 @@ async function HomeContent() {
           <Reveal>
             <Heading
               index="02"
-              title="ศาลมาใหม่"
+              title={siteT("ศาลมาใหม่")}
               className="mb-5 lg:mb-7"
-              action={<TextLink href="/browse" className="max-sm:hidden">ดูทั้งหมด</TextLink>}
+              action={<TextLink href="/browse" className="max-sm:hidden">{siteT("ดูทั้งหมด")}</TextLink>}
             />
           </Reveal>
           <CardGrid cols="products" className="lg:grid-cols-3 grid-reveal-3">
@@ -320,7 +316,7 @@ async function HomeContent() {
             ))}
           </CardGrid>
           <div className="mt-4 sm:hidden">
-            <TextLink href="/browse">ดูศาลทั้งหมด</TextLink>
+            <TextLink href="/browse">{siteT("ดูศาลทั้งหมด")}</TextLink>
           </div>
         </section>
       ) : null}
@@ -328,7 +324,7 @@ async function HomeContent() {
       {/* ขั้นตอน: สี่ช่องคั่นด้วยเส้นบน ตัวเลขดัชนีเล็ก ๆ */}
       <section className="mt-14 lg:mt-24">
         <Reveal>
-          <Heading index="03" title="จากเลือกศาลถึงตรวจรับงาน" className="mb-6 lg:mb-9" />
+          <Heading index="03" title={siteT("จากเลือกศาลถึงตรวจรับงาน")} className="mb-6 lg:mb-9" />
         </Reveal>
         <FlowSteps steps={STEPS} />
       </section>
@@ -342,21 +338,18 @@ async function HomeContent() {
       <Reveal as="section" className="mt-14 border-t border-border pt-10 lg:mt-24 lg:pt-16">
         <div className="lg:grid lg:grid-cols-[minmax(0,7fr)_minmax(0,5fr)] lg:items-center lg:gap-16">
           <div>
-            <Heading title={vowPreview.length ? "สมุดบนของคุณ" : "จดสิ่งที่บนไว้ จะได้ไม่ลืมแก้บน"} />
-            <p className="mt-3 max-w-lg text-base text-muted-foreground">
-              บันทึกสถานที่ สิ่งที่ขอ และสิ่งที่สัญญาไว้ แล้วตั้งเตือนในแอปเมื่อใกล้วันแก้บน
-              สมุดนี้เป็นเพียงที่จดบันทึกของคุณ ไม่ได้รับรองผลของการบน
-            </p>
+            <Heading title={vowPreview.length ? siteT("สมุดบนของคุณ") : siteT("จดสิ่งที่บนไว้ จะได้ไม่ลืมแก้บน")} />
+            <p className="mt-3 max-w-lg text-base text-muted-foreground">{siteT("บันทึกสถานที่ สิ่งที่ขอ และสิ่งที่สัญญาไว้ แล้วตั้งเตือนในแอปเมื่อใกล้วันแก้บน สมุดนี้เป็นเพียงที่จดบันทึกของคุณ ไม่ได้รับรองผลของการบน")}</p>
             <div className="mt-5">
-              <TextLink href="/vows">เปิดสมุดบน</TextLink>
+              <TextLink href="/vows">{siteT("เปิดสมุดบน")}</TextLink>
             </div>
           </div>
           {vowPreview.length ? (
-            <ListGroup bare label="บันทึกที่ยังไม่แก้บน" className="mt-8 lg:mt-0">
+            <ListGroup bare label={siteT("บันทึกที่ยังไม่แก้บน")} className="mt-8 lg:mt-0">
               {vowPreview.map(vow => <ListRow key={vow.id} href={`/vows/${vow.id}`}
                 thumb={<ThumbArt service="vow" size="sm" />}
                 title={vow.place}
-                meta={`${VOW_STATUS[vow.status]}${vow.remindAt ? ` · เตือน ${formatShortDate(vow.remindAt)}` : ""}`} />)}
+                meta={`${VOW_STATUS[vow.status]}${vow.remindAt ? ` · เตือน ${formatShortDate(vow.remindAt, siteT.locale)}` : ""}`} />)}
             </ListGroup>
           ) : <ServiceArt name="vow" className="mt-8 size-44 lg:mt-0 lg:ml-auto lg:size-64" />}
         </div>
@@ -371,14 +364,13 @@ async function HomeContent() {
                 href={link.href}
                 className="inline-flex min-h-11 items-center underline-offset-4 hover:text-foreground hover:underline"
               >
-                {link.label}
+                {siteT.text(link.label)}
               </Link>
             </li>
           ))}
         </ul>
         <p className="mt-3 text-sm text-muted-foreground">
-          © {new Date().getFullYear()} Saan. สงวนลิขสิทธิ์ทั้งหมด
-        </p>
+          © {new Date().getFullYear()}{" " + siteT("Saan. สงวนลิขสิทธิ์ทั้งหมด")}</p>
       </footer>
     </>
   );

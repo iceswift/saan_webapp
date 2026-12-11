@@ -1,3 +1,4 @@
+import { useSiteTranslation } from "#site-translation";
 import { ViewTransition } from "react";
 import Link from "next/link";
 import { ArrowRight, ShieldCheck, Star } from "lucide-react";
@@ -41,7 +42,7 @@ export function ProductCard({
   className,
   near,
   href,
-  locale = "th",
+  locale: localeOverride,
 }: {
   product: ProductDTO;
   /** @deprecated v6: ไม่มีการ์ดใหญ่แล้ว */
@@ -57,6 +58,8 @@ export function ProductCard({
   href?: string;
   locale?: CustomerLocale;
 }) {
+  const siteT = useSiteTranslation();
+  const locale = localeOverride ?? siteT.locale;
   const { provider } = product;
   const area = areaLabel(locale, provider.areas);
   const verified = provider.status === "VERIFIED";

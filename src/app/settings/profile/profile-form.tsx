@@ -13,10 +13,12 @@ import { Label } from "@/components/ui/label";
 import { formatPhone } from "@/lib/format";
 import { updateProfile } from "@/server/actions/auth";
 import { AccountNav } from "../account-nav";
+import { useSiteTranslation } from "#site-translation";
 
 const FORM_ID = "profile-form";
 
 export function ProfileForm({ currentName, phone }: { currentName: string; phone: string }) {
+  const siteT = useSiteTranslation();
   const formRef = useRef<HTMLFormElement>(null);
   const [pending, startTransition] = useTransition();
   const [name, setName] = useState(currentName);
@@ -30,13 +32,13 @@ export function ProfileForm({ currentName, phone }: { currentName: string; phone
       return;
     }
     if (name.trim() === currentName.trim()) {
-      toast.info("ยังไม่มีการเปลี่ยนแปลง");
+      toast.info(siteT("ยังไม่มีการเปลี่ยนแปลง"));
       return;
     }
     startTransition(async () => {
       const res = await updateProfile({ name });
-      if (res.ok) toast.success("บันทึกแล้ว");
-      else toast.error(res.error);
+      if (res.ok) toast.success(siteT("บันทึกแล้ว"));
+      else toast.error(siteT(res.error));
     });
   }
 
@@ -44,12 +46,10 @@ export function ProfileForm({ currentName, phone }: { currentName: string; phone
     <AppShell
       side={<AccountNav />}
       footer={
-        <Button type="submit" form={FORM_ID} size="xl" className="w-full" loading={pending}>
-          บันทึก
-        </Button>
+        <Button type="submit" form={FORM_ID} size="xl" className="w-full" loading={pending}>{siteT("บันทึก")}</Button>
       }
     >
-      <PageHeader title="โปรไฟล์" backHref="/settings" />
+      <PageHeader title={siteT("โปรไฟล์")} backHref="/settings" />
 
       <Rise>
         <div className="flex justify-center py-2 lg:justify-start">
@@ -58,9 +58,7 @@ export function ProfileForm({ currentName, phone }: { currentName: string; phone
       </Rise>
 
       <form id={FORM_ID} ref={formRef} onSubmit={submit} noValidate className="mt-6 max-w-xl">
-        <Label htmlFor="name" className="mb-2 text-base">
-          ชื่อที่ให้ร้านเรียก
-        </Label>
+        <Label htmlFor="name" className="mb-2 text-base">{siteT("ชื่อที่ให้ร้านเรียก")}</Label>
         <Input
           id="name"
           value={name}
@@ -77,12 +75,10 @@ export function ProfileForm({ currentName, phone }: { currentName: string; phone
       </form>
 
       <div className="mt-8 max-w-xl">
-        <ListGroup label="เบอร์โทรศัพท์">
-          <ListRow title="เบอร์โทรศัพท์" trailing={<span className="numeric text-base">{formatPhone(phone)}</span>} />
+        <ListGroup label={siteT("เบอร์โทรศัพท์")}>
+          <ListRow title={siteT("เบอร์โทรศัพท์")} trailing={<span className="numeric text-base">{formatPhone(phone)}</span>} />
         </ListGroup>
-        <p className="mt-3 px-1 text-sm text-muted-foreground">
-          ใช้เข้าสู่ระบบ หากต้องการเปลี่ยนกรุณาติดต่อทีมงาน
-        </p>
+        <p className="mt-3 px-1 text-sm text-muted-foreground">{siteT("ใช้เข้าสู่ระบบ หากต้องการเปลี่ยนกรุณาติดต่อทีมงาน")}</p>
       </div>
     </AppShell>
   );

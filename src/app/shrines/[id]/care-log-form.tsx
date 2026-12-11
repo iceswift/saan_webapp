@@ -11,11 +11,13 @@ import { Input } from "@/components/ui/input";
 import { Label } from "@/components/ui/label";
 import { Textarea } from "@/components/ui/textarea";
 import { addCareLog } from "@/server/actions/extras";
+import { useSiteTranslation } from "#site-translation";
 
 const QUICK_PICKS = ["เปลี่ยนพวงมาลัย", "ทำความสะอาด", "ถวายของไหว้", "เปลี่ยนน้ำ"];
 
 /** ฟอร์มจดการดูแลศาลด้วยตัวเอง วันที่เริ่มต้นเป็นวันนี้ และเลือกย้อนหลังได้ ช่องวางบนหน้าตรง ๆ ไม่อยู่ในการ์ด */
 export function CareLogForm({ shrineId, today }: { shrineId: string; today: string }) {
+  const siteT = useSiteTranslation();
   // หน้าเดสก์ท็อปแสดงฟอร์มนี้สองที่ (ในเนื้อหาสำหรับมือถือ และในแผงด้านข้าง) จึงต้องไม่ใช้ id ซ้ำกัน
   const uid = useId();
   const titleId = `${uid}-title`;
@@ -49,10 +51,10 @@ export function CareLogForm({ shrineId, today }: { shrineId: string; today: stri
         doneAt,
       });
       if (!res.ok) {
-        toast.error(res.error);
+        toast.error(siteT(res.error));
         return;
       }
-      toast.success("บันทึกแล้ว");
+      toast.success(siteT("บันทึกแล้ว"));
       setTitle("");
       setNote("");
       setDoneAt(today);
@@ -63,13 +65,11 @@ export function CareLogForm({ shrineId, today }: { shrineId: string; today: stri
   return (
     <form ref={formRef} onSubmit={save} noValidate className="flex flex-col gap-6">
       <div>
-        <Label htmlFor={titleId} className="mb-2 text-base">
-          สิ่งที่ทำ
-        </Label>
+        <Label htmlFor={titleId} className="mb-2 text-base">{siteT("สิ่งที่ทำ")}</Label>
         <Input
           id={titleId}
           maxLength={120}
-          placeholder="เช่น เปลี่ยนพวงมาลัยสด"
+          placeholder={siteT("เช่น เปลี่ยนพวงมาลัยสด")}
           value={title}
           onChange={(e) => {
             setTitle(e.target.value);
@@ -79,26 +79,24 @@ export function CareLogForm({ shrineId, today }: { shrineId: string; today: stri
           aria-describedby={`${titleId}-hint`}
         />
         <FieldHint id={`${titleId}-hint`} error={errors.title} />
-        <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label="เลือกเร็ว">
+        <div className="mt-3 flex flex-wrap gap-2" role="group" aria-label={siteT("เลือกเร็ว")}>
           {QUICK_PICKS.map((pick) => (
             <Chip
               key={pick}
-              active={title === pick}
+              active={title === siteT(pick)}
               onClick={() => {
-                setTitle(pick);
+                setTitle(siteT(pick));
                 setErrors((p) => ({ ...p, title: undefined }));
               }}
             >
-              {pick}
+              {siteT(pick)}
             </Chip>
           ))}
         </div>
       </div>
 
       <div>
-        <Label htmlFor={dateId} className="mb-2 text-base">
-          วันที่ทำ
-        </Label>
+        <Label htmlFor={dateId} className="mb-2 text-base">{siteT("วันที่ทำ")}</Label>
         <ThaiDateField
           id={dateId}
           max={today}
@@ -110,14 +108,11 @@ export function CareLogForm({ shrineId, today }: { shrineId: string; today: stri
           aria-invalid={Boolean(errors.date)}
           aria-describedby={`${dateId}-hint`}
         />
-        <FieldHint id={`${dateId}-hint`} error={errors.date}>
-          ย้อนหลังได้
-        </FieldHint>
+        <FieldHint id={`${dateId}-hint`} error={errors.date}>{siteT("ย้อนหลังได้")}</FieldHint>
       </div>
 
       <div>
-        <Label htmlFor={noteId} className="mb-2 text-base">
-          หมายเหตุ <span className="font-normal text-muted-foreground">(ไม่บังคับ)</span>
+        <Label htmlFor={noteId} className="mb-2 text-base">{siteT("หมายเหตุ") + " "}<span className="font-normal text-muted-foreground">{siteT("(ไม่บังคับ)")}</span>
         </Label>
         <Textarea
           id={noteId}
@@ -129,15 +124,12 @@ export function CareLogForm({ shrineId, today }: { shrineId: string; today: stri
       </div>
 
       <div>
-        <p className="mb-2 text-base font-medium">
-          รูปประกอบ <span className="font-normal text-muted-foreground">(ไม่บังคับ)</span>
+        <p className="mb-2 text-base font-medium">{siteT("รูปประกอบ") + " "}<span className="font-normal text-muted-foreground">{siteT("(ไม่บังคับ)")}</span>
         </p>
-        <ImageUpload value={photos} onChange={setPhotos} max={1} label="เพิ่มรูป" />
+        <ImageUpload value={photos} onChange={setPhotos} max={1} label={siteT("เพิ่มรูป")} />
       </div>
 
-      <Button type="submit" variant="gold" size="xl" className="w-full" loading={pending}>
-        บันทึก
-      </Button>
+      <Button type="submit" variant="gold" size="xl" className="w-full" loading={pending}>{siteT("บันทึก")}</Button>
     </form>
   );
 }

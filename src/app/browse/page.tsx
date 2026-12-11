@@ -22,6 +22,9 @@ import { SavedRow } from "@/app/products/saved-products";
 import { listProducts } from "@/server/queries";
 import { BudgetForm } from "./budget-form";
 import { NearMe } from "./near-me";
+import { useSiteTranslation } from "#site-translation";
+import { getSiteTranslation } from "@/server/site-translation";
+
 
 export async function generateMetadata(): Promise<Metadata> {
   return { title: customerText(await getCustomerLocale(), "เลือกดูศาล", "Browse shrines") };
@@ -86,10 +89,11 @@ function FilterGroup({
   options: FilterOption[];
   className?: string;
 }) {
+  const siteT = useSiteTranslation();
   return (
     <div className={className}>
-      <p className="mb-2 text-base font-medium">{label}</p>
-      <ul aria-label={label} className="flex flex-col gap-0.5">
+      <p className="mb-2 text-base font-medium">{siteT.text(label)}</p>
+      <ul aria-label={siteT.text(label)} className="flex flex-col gap-0.5">
         {options.map((o) => (
           <li key={o.label}>
             <Link
@@ -102,7 +106,7 @@ function FilterGroup({
                   : "text-muted-foreground hover:bg-muted hover:text-foreground",
               )}
             >
-              <span className="min-w-0 flex-1">{o.label}</span>
+              <span className="min-w-0 flex-1">{siteT.text(o.label)}</span>
               {o.active ? <Check className="size-4 shrink-0" strokeWidth={2.4} aria-hidden="true" /> : null}
             </Link>
           </li>
@@ -122,13 +126,14 @@ function SheetGroup({
   options: FilterOption[];
   index: number;
 }) {
+  const siteT = useSiteTranslation();
   return (
     <div style={{ "--i": index } as React.CSSProperties}>
-      <p className="mb-2 text-base font-medium">{label}</p>
-      <div role="group" aria-label={label} className="flex flex-wrap gap-2">
+      <p className="mb-2 text-base font-medium">{siteT.text(label)}</p>
+      <div role="group" aria-label={siteT.text(label)} className="flex flex-wrap gap-2">
         {options.map((o) => (
           <Chip key={o.label} href={o.href} active={o.active}>
-            {o.label}
+            {siteT.text(o.label)}
           </Chip>
         ))}
       </div>
@@ -137,6 +142,7 @@ function SheetGroup({
 }
 
 export default async function BrowsePage({ searchParams }: PageProps<"/browse">) {
+  const siteT = await getSiteTranslation();
   const [sp, locale] = await Promise.all([searchParams, getCustomerLocale()]);
   const text = (thai: string, english: string) => customerText(locale, thai, english);
   const under = (amount: number) => text(`ไม่เกิน ${customerMoney(locale, amount)}`, `Up to ${customerMoney(locale, amount)}`);
@@ -281,7 +287,7 @@ export default async function BrowsePage({ searchParams }: PageProps<"/browse">)
                 </BottomSheet>
                 {kindOptions.map((o) => (
                   <Chip key={o.label} href={o.href} active={o.active}>
-                    {o.label}
+                    {siteT.text(o.label)}
                   </Chip>
                 ))}
               </ChipRow>
@@ -339,7 +345,7 @@ export default async function BrowsePage({ searchParams }: PageProps<"/browse">)
                     aria-label={text(`เอาตัวกรอง ${f.label} ออก`, `Remove filter: ${f.label}`)}
                     className="inline-flex min-h-11 items-center gap-1.5 rounded-full border border-foreground/20 pr-2.5 pl-4 text-base font-medium transition-colors hover:bg-muted"
                   >
-                    {f.label}
+                    {siteT.text(f.label)}
                     <X className="size-4" aria-hidden="true" />
                   </Link>
                 </li>
@@ -362,7 +368,7 @@ export default async function BrowsePage({ searchParams }: PageProps<"/browse">)
           <ChipRow label={text("เรียงตาม", "Sort by")}>
             {sortOptions.map((o) => (
               <Chip key={o.label} href={o.href} active={o.active}>
-                {o.label}
+                {siteT.text(o.label)}
               </Chip>
             ))}
           </ChipRow>

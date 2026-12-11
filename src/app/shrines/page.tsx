@@ -11,10 +11,16 @@ import { bangkokDay, careSentence } from "@/app/notifications/days";
 import { AREAS, SHRINE_KINDS } from "@/lib/constants";
 import { requireUser } from "@/server/auth";
 import { getMyShrine, listMyShrines } from "@/server/queries";
+import { getSiteTranslation } from "@/server/site-translation";
 
-export const metadata: Metadata = { title: "ศาลของฉัน" };
+
+export async function generateMetadata(): Promise<Metadata> {
+  const siteT = await getSiteTranslation();
+  return { title: siteT("ศาลของฉัน") };
+}
 
 export default async function ShrinesPage() {
+  const siteT = await getSiteTranslation();
   const user = await requireUser("/shrines");
   const shrines = await listMyShrines(user.id);
   // ดึงบันทึกการดูแลของแต่ละศาลมาบอกว่าดูแลล่าสุดเมื่อไร (จำนวนศาลของผู้ใช้หนึ่งคนมีน้อย)
@@ -25,27 +31,23 @@ export default async function ShrinesPage() {
   const today = bangkokDay(new Date());
   const careOf = (id: string) => {
     const log = detailById.get(id)?.careLogs[0];
-    return careSentence(log ? bangkokDay(log.doneAt) : null, today);
+    return careSentence(log ? bangkokDay(log.doneAt) : null, today, siteT.locale);
   };
 
   return (
     <AppShell nav width="full">
       <PageHeader
-        title="ศาลของฉัน"
+        title={siteT("ศาลของฉัน")}
         backHref="/account"
-        backLabel="บัญชี"
+        backLabel={siteT("บัญชี")}
         action={
           <>
             <NotificationBell userId={user.id} />
             {shrines.length > 0 ? (
               <div className="hidden items-center gap-3 lg:flex">
-                <LinkButton href="/new" variant="outline">
-                  ตั้งศาลใหม่
-                </LinkButton>
+                <LinkButton href="/new" variant="outline">{siteT("ตั้งศาลใหม่")}</LinkButton>
                 <LinkButton href="/shrines/new">
-                  <Plus aria-hidden="true" />
-                  เพิ่มศาลที่มีอยู่
-                </LinkButton>
+                  <Plus aria-hidden="true" />{siteT("เพิ่มศาลที่มีอยู่")}</LinkButton>
               </div>
             ) : null}
           </>
@@ -54,16 +56,12 @@ export default async function ShrinesPage() {
 
       {shrines.length === 0 ? (
         <EmptyState
-          title="ยังไม่มีศาลที่ลงทะเบียน"
-          description="เพิ่มศาลที่มีอยู่แล้ว เพื่อจดการดูแลและเรียกใช้บริการได้ง่ายขึ้น"
+          title={siteT("ยังไม่มีศาลที่ลงทะเบียน")}
+          description={siteT("เพิ่มศาลที่มีอยู่แล้ว เพื่อจดการดูแลและเรียกใช้บริการได้ง่ายขึ้น")}
           action={
             <div className="flex w-64 flex-col gap-3">
-              <LinkButton href="/shrines/new" className="w-full">
-                เพิ่มศาลที่มีอยู่
-              </LinkButton>
-              <LinkButton href="/new" variant="outline" className="w-full">
-                ตั้งศาลใหม่
-              </LinkButton>
+              <LinkButton href="/shrines/new" className="w-full">{siteT("เพิ่มศาลที่มีอยู่")}</LinkButton>
+              <LinkButton href="/new" variant="outline" className="w-full">{siteT("ตั้งศาลใหม่")}</LinkButton>
             </div>
           }
         />
@@ -71,7 +69,7 @@ export default async function ShrinesPage() {
         <>
           {/* มือถือ: รายการกลุ่ม มีภาพย่อของศาลแต่ละหลัง */}
           <Rise className="lg:hidden">
-            <ListGroup label="ศาลของฉัน">
+            <ListGroup label={siteT("ศาลของฉัน")}>
               {shrines.map((shrine) => (
                 <ListRow
                   key={shrine.id}
@@ -80,7 +78,7 @@ export default async function ShrinesPage() {
                   title={shrine.name}
                   meta={
                     <>
-                      {SHRINE_KINDS[shrine.kind]} · {AREAS[shrine.area]}
+                      {siteT.text(SHRINE_KINDS[shrine.kind])} · {siteT.text(AREAS[shrine.area])}
                       <span className="mt-0.5 block">{careOf(shrine.id)}</span>
                     </>
                   }
@@ -105,7 +103,7 @@ export default async function ShrinesPage() {
                     {shrine.name}
                   </p>
                   <p className="text-sm text-muted-foreground">
-                    {SHRINE_KINDS[shrine.kind]} · {AREAS[shrine.area]}
+                    {siteT.text(SHRINE_KINDS[shrine.kind])} · {siteT.text(AREAS[shrine.area])}
                   </p>
                   <p className="mt-0.5 text-sm text-muted-foreground">{careOf(shrine.id)}</p>
                 </Link>
@@ -115,12 +113,8 @@ export default async function ShrinesPage() {
 
           <div className="mt-6 flex flex-col gap-3 lg:hidden">
             <LinkButton href="/shrines/new" className="w-full">
-              <Plus aria-hidden="true" />
-              เพิ่มศาลที่มีอยู่
-            </LinkButton>
-            <LinkButton href="/new" variant="outline" className="w-full">
-              ตั้งศาลใหม่
-            </LinkButton>
+              <Plus aria-hidden="true" />{siteT("เพิ่มศาลที่มีอยู่")}</LinkButton>
+            <LinkButton href="/new" variant="outline" className="w-full">{siteT("ตั้งศาลใหม่")}</LinkButton>
           </div>
         </>
       )}

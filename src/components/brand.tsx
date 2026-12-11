@@ -1,4 +1,5 @@
 import { cn } from "@/lib/utils";
+import { useSiteTranslation } from "#site-translation";
 
 /**
  * ซุ้มประตูศาล: เครื่องหมายประจำตัวของ Saan
@@ -70,15 +71,17 @@ export function Wordmark({
   latin?: boolean;
   className?: string;
 }) {
+  const siteT = useSiteTranslation();
+  const english = siteT.locale === "en";
   const s = SIZES[size];
   return (
     <span className={cn("inline-flex items-center text-foreground", s.gap, className)}>
       <ArchMark className={s.mark} variant={size === "sm" ? "solid" : "full"} />
       <span className={cn("font-display leading-none font-normal", s.thai)}>
         <span className="sr-only">Saan </span>
-        <span aria-hidden="true">ศาล</span>
+        <span aria-hidden="true">{english ? "Saan" : "ศาล"}</span>
       </span>
-      {latin ? (
+      {latin && !english ? (
         <span
           aria-hidden="true"
           className={cn("font-sans font-normal text-muted-foreground", s.latin)}

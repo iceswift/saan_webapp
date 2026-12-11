@@ -1,3 +1,4 @@
+import { formatStoredSystemText } from "@/lib/stored-system-text";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { Phone } from "lucide-react";
@@ -29,14 +30,20 @@ import { requireUser } from "@/server/auth";
 import { getMyProvider, getOrder, listBlockedDates } from "@/server/queries";
 import { AdminNav } from "@/app/admin/admin-nav";
 import { loadAdminQueueCount } from "@/app/admin/nav-data";
-import { shopPending, formatShortDateTime } from "@/app/orders/display";
+import type { createSiteTranslation } from "@/lib/site-translation";
+import { shopPending, orderTitle, formatShortDateTime, formatWhen } from "@/app/orders/display";
 import { dayParts, timeLabel } from "../../day-utils";
 import { loadProviderNavBadges } from "../../nav-data";
 import { ProviderNav } from "../../provider-nav";
 import { Split } from "../../split";
 import { ProviderOrderActions } from "./order-actions";
+import { getSiteTranslation } from "@/server/site-translation";
 
-export const metadata: Metadata = { title: "รายละเอียดงาน" };
+
+export async function generateMetadata(): Promise<Metadata> {
+  const siteT = await getSiteTranslation();
+  return { title: siteT("รายละเอียดงาน") };
+}
 
 type EventRole = OrderDetail["events"][number]["byRole"];
 
@@ -65,9 +72,9 @@ const FLOW_CURRENT: Record<OrderStatus, number> = {
 };
 
 /** ประโยคสถานะเดียวของงาน (แทนป้าย + ตัวบอกขั้นตอน + กล่องแจ้งที่เคยซ้ำกัน) */
-function statusSentence(order: OrderDetail, depositPaid: boolean) {
+function statusSentence(order: OrderDetail, depositPaid: boolean, siteT: ReturnType<typeof createSiteTranslation>) {
   const when = order.scheduledAt
-    ? `นัด ${dayParts(order.scheduledAt).weekdayShort} ${dayParts(order.scheduledAt).day} ${dayParts(order.scheduledAt).month} ${timeLabel(order.scheduledAt)}`
+    ? siteT("นัด {0}", formatWhen(order.scheduledAt, siteT.locale))
     : undefined;
   switch (order.status) {
     case "AWAITING_DEPOSIT":
@@ -90,6 +97,7 @@ function statusSentence(order: OrderDetail, depositPaid: boolean) {
 }
 
 export default async function OrderDetailPage({ params }: PageProps<"/provider/orders/[id]">) {
+  const siteT = await getSiteTranslation();
   const { id } = await params;
   const user = await requireUser(`/provider/orders/${id}`);
   const order = await getOrder(id, user);
@@ -111,27 +119,28 @@ export default async function OrderDetailPage({ params }: PageProps<"/provider/o
     nav = <ProviderNav current="orders" badges={provider ? await loadProviderNavBadges(provider) : undefined} />;
   }
 
-  const sentence = statusSentence(order, depositPaid);
-  const upcoming = shopPending(order.status, order.scheduledAt);
+  const sentence = statusSentence(order, depositPaid, siteT);
+  const upcoming = shopPending(order.status, order.scheduledAt, siteT.locale);
   const trackEvents: TrackEvent[] = order.events.map((event) => ({
     id: event.id,
     title: event.title,
-    note: event.note || undefined,
+    note: event.note && ["จ่ายมัดจำแล้ว", "ร้านยืนยันคำสั่ง", "ลูกค้าตรวจรับงานแล้ว", "ลูกค้ายกเลิกคำสั่ง", "ร้านแจ้งว่างานเสร็จ"].includes(event.title)
+      ? formatStoredSystemText(event.note, siteT.locale) : event.note || undefined,
     photoUrl: event.photoUrl,
-    actor: EVENT_ROLE[event.byRole],
-    time: formatShortDateTime(event.createdAt),
+    actor: siteT(EVENT_ROLE[event.byRole]),
+    time: formatShortDateTime(event.createdAt, siteT.locale),
   }));
 
   const siteRows: { label: string; value: React.ReactNode }[] = [];
   if (order.scheduledAt) {
-    const p = dayParts(order.scheduledAt);
-    siteRows.push({ label: "นัดหมาย", value: `${p.weekday} ${p.day} ${p.month} · ${timeLabel(order.scheduledAt)}` });
+    const p = dayParts(order.scheduledAt, siteT.locale);
+    siteRows.push({ label: "นัดหมาย", value: `${p.weekday} ${p.day} ${p.month} · ${timeLabel(order.scheduledAt, siteT.locale)}` });
   } else if (order.preferredDates.length > 0) {
     siteRows.push({
       label: "ลูกค้าสะดวก",
       value: order.preferredDates
         .map((date) => {
-          const p = dayParts(`${date}T12:00:00+07:00`);
+          const p = dayParts(`${date}T12:00:00+07:00`, siteT.locale);
           return `${p.weekdayShort} ${p.day} ${p.month}`;
         })
         .join(" · "),
@@ -141,24 +150,22 @@ export default async function OrderDetailPage({ params }: PageProps<"/provider/o
     label: "สถานที่",
     value: (
       <>
-        {AREAS[order.area]}
+        {siteT.text(AREAS[order.area])}
         <span className="block text-muted-foreground">{order.address}</span>
-        {order.placeType ? <span className="block text-muted-foreground">{PLACE_TYPES[order.placeType]}</span> : null}
+        {order.placeType ? <span className="block text-muted-foreground">{siteT.text(PLACE_TYPES[order.placeType])}</span> : null}
       </>
     ),
   });
-  if (order.shrineKind) siteRows.push({ label: "ประเภทศาล", value: SHRINE_KINDS[order.shrineKind] });
+  if (order.shrineKind) siteRows.push({ label: "ประเภทศาล", value: siteT(SHRINE_KINDS[order.shrineKind]) });
   if (order.note) siteRows.push({ label: "หมายเหตุ", value: <span className="whitespace-pre-line">{order.note}</span> });
 
   const siteDetails = (
     <section aria-labelledby="site-heading">
-      <h2 id="site-heading" className="mb-3 text-base font-medium">
-        หน้างาน
-      </h2>
+      <h2 id="site-heading" className="mb-3 text-base font-medium">{siteT("หน้างาน")}</h2>
       <dl className="divide-y divide-border border-y border-border">
         {siteRows.map((row) => (
           <div key={row.label} className="grid grid-cols-[6.5rem_minmax(0,1fr)] gap-4 py-3 sm:grid-cols-[8rem_minmax(0,1fr)]">
-            <dt className="text-sm text-muted-foreground">{row.label}</dt>
+            <dt className="text-sm text-muted-foreground">{siteT.text(row.label)}</dt>
             <dd className="min-w-0 text-base">{row.value}</dd>
           </div>
         ))}
@@ -169,7 +176,7 @@ export default async function OrderDetailPage({ params }: PageProps<"/provider/o
   );
 
   const customerCard = (
-    <section className="surface p-5" aria-label="ลูกค้า">
+    <section className="surface p-5" aria-label={siteT("ลูกค้า")}>
       <div className="flex items-center gap-4">
         <Monogram name={order.customerName} />
         <div className="min-w-0 flex-1">
@@ -181,41 +188,37 @@ export default async function OrderDetailPage({ params }: PageProps<"/provider/o
         href={`tel:${order.customerPhone}`}
         className={cn(buttonVariants({ variant: "outline", size: "xl" }), "mt-4 w-full")}
       >
-        <Phone />
-        โทรหาลูกค้า
-      </a>
+        <Phone />{siteT("โทรหาลูกค้า")}</a>
     </section>
   );
 
   const summaryCard = (
-    <section className="surface p-5" aria-label="สรุปยอด">
-      <h2 className="text-base font-medium">สรุปยอด</h2>
+    <section className="surface p-5" aria-label={siteT("สรุปยอด")}>
+      <h2 className="text-base font-medium">{siteT("สรุปยอด")}</h2>
       <ul className="mt-3 flex flex-col gap-2">
         {order.items.map((item) => (
           <li key={item.id} className="flex items-start justify-between gap-3 text-base">
             <span className="min-w-0">{item.name}</span>
-            <span className="numeric shrink-0">{formatBaht(item.price)}</span>
+            <span className="numeric shrink-0">{formatBaht(item.price, siteT.locale)}</span>
           </li>
         ))}
       </ul>
       <div className="mt-4 flex flex-col gap-2 border-t border-border pt-4 text-base">
         <div className="flex items-center justify-between gap-3">
-          <span className="text-muted-foreground">ยอดรวม</span>
-          <span className="numeric">{formatBaht(order.total)}</span>
+          <span className="text-muted-foreground">{siteT("ยอดรวม")}</span>
+          <span className="numeric">{formatBaht(order.total, siteT.locale)}</span>
         </div>
         <div className="flex items-center justify-between gap-3">
-          <span className="flex flex-wrap items-center gap-2 text-muted-foreground">
-            มัดจำ
-            {depositPaid ? <TonePill tone="good">จ่ายแล้ว</TonePill> : null}
+          <span className="flex flex-wrap items-center gap-2 text-muted-foreground">{siteT("มัดจำ")}{depositPaid ? <TonePill tone="good">{siteT("จ่ายแล้ว")}</TonePill> : null}
           </span>
-          <span className="numeric">{formatBaht(order.deposit)}</span>
+          <span className="numeric">{formatBaht(order.deposit, siteT.locale)}</span>
         </div>
       </div>
       <div className="mt-4 flex items-baseline justify-between gap-3 border-t border-border pt-4">
-        <span className="font-medium">ส่วนที่เหลือ</span>
+        <span className="font-medium">{siteT("ส่วนที่เหลือ")}</span>
         <Price amount={order.balance} size="lg" />
       </div>
-      <p className="mt-1 text-right text-sm text-muted-foreground">ลูกค้าจ่ายเมื่อตรวจรับงาน</p>
+      <p className="mt-1 text-right text-sm text-muted-foreground">{siteT("ลูกค้าจ่ายเมื่อตรวจรับงาน")}</p>
     </section>
   );
 
@@ -231,39 +234,35 @@ export default async function OrderDetailPage({ params }: PageProps<"/provider/o
       />
 
       {order.review ? (
-        <section aria-label="รีวิวจากลูกค้า">
-          <h2 className="mb-3 text-base font-medium">รีวิวจากลูกค้า</h2>
+        <section aria-label={siteT("รีวิวจากลูกค้า")}>
+          <h2 className="mb-3 text-base font-medium">{siteT("รีวิวจากลูกค้า")}</h2>
           <Rating value={order.review.rating} />
           {order.review.comment ? (
             <p className="mt-3 text-base whitespace-pre-line">{order.review.comment}</p>
           ) : null}
-          <PhotoThumbs urls={order.review.photoUrls} alt="รูปงานจริงจากลูกค้า" className="mt-3" />
-          <p className="mt-2 text-sm text-muted-foreground">{formatShortDate(order.review.createdAt)}</p>
+          <PhotoThumbs urls={order.review.photoUrls} alt={siteT("รูปงานจริงจากลูกค้า")} className="mt-3" />
+          <p className="mt-2 text-sm text-muted-foreground">{formatShortDate(order.review.createdAt, siteT.locale)}</p>
         </section>
       ) : null}
 
       <section aria-labelledby="events-heading">
-        <h2 id="events-heading" className="mb-4 text-base font-medium">
-          ความคืบหน้า
-        </h2>
+        <h2 id="events-heading" className="mb-4 text-base font-medium">{siteT("ความคืบหน้า")}</h2>
         <TrackTimeline events={trackEvents} upcoming={upcoming} closed={cancelled ? "cancelled" : null} />
       </section>
 
       {order.payments.length > 0 ? (
         <section aria-labelledby="payments-heading">
-          <h2 id="payments-heading" className="mb-3 text-base font-medium">
-            การชำระเงิน
-          </h2>
+          <h2 id="payments-heading" className="mb-3 text-base font-medium">{siteT("การชำระเงิน")}</h2>
           <ListGroup>
             {order.payments.map((payment) => (
               <ListRow
                 key={payment.id}
-                title={payment.kind === "DEPOSIT" ? "มัดจำ" : "ส่วนที่เหลือ"}
-                meta={`${PAYMENT_METHODS[payment.method]}${payment.paidAt ? ` · ${formatShortDate(payment.paidAt)}` : ""}`}
+                title={payment.kind === "DEPOSIT" ? siteT("มัดจำ") : siteT("ส่วนที่เหลือ")}
+                meta={`${siteT(PAYMENT_METHODS[payment.method])}${payment.paidAt ? ` · ${formatShortDate(payment.paidAt, siteT.locale)}` : ""}`}
                 trailing={
                   <span className="flex shrink-0 flex-col items-end gap-1">
                     <Price amount={payment.amount} size="sm" />
-                    <TonePill tone={PAYMENT_TONE[payment.status]}>{PAYMENT_STATUS[payment.status]}</TonePill>
+                    <TonePill tone={PAYMENT_TONE[payment.status]}>{siteT.text(PAYMENT_STATUS[payment.status])}</TonePill>
                   </span>
                 }
               />
@@ -279,15 +278,15 @@ export default async function OrderDetailPage({ params }: PageProps<"/provider/o
   return (
     <AppShell width="full" side={nav}>
       <PageHeader
-        eyebrow={`เลขที่ ${order.code}`}
-        title={order.title}
+        eyebrow={siteT("เลขที่ {0}", order.code)}
+        title={orderTitle(order, siteT)}
         backHref={backHref}
-        backLabel={order.viewerIs === "ADMIN" ? "ผู้ดูแลระบบ" : "ร้านของฉัน"}
+        backLabel={order.viewerIs === "ADMIN" ? siteT("ผู้ดูแลระบบ") : siteT("ร้านของฉัน")}
       />
 
       <Rise>
         <StatusLine
-          title={sentence.title}
+          title={siteT.text(sentence.title)}
           detail={sentence.detail}
           tone={sentence.tone}
           steps={cancelled ? undefined : FLOW_STEPS}
@@ -302,7 +301,7 @@ export default async function OrderDetailPage({ params }: PageProps<"/provider/o
           aside={
             <div className="flex flex-col gap-5">
               {showActions ? (
-                <section aria-label="สิ่งที่ต้องทำ">
+                <section aria-label={siteT("สิ่งที่ต้องทำ")}>
                   <ProviderOrderActions
                     orderId={order.id}
                     status={order.status}

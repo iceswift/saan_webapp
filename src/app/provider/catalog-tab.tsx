@@ -11,6 +11,7 @@ import { PACKAGE_TYPES, SHRINE_KINDS } from "@/lib/constants";
 import type { PackageDTO, ProductDTO } from "@/lib/types";
 import { CatalogToggle } from "./catalog-toggle";
 import { PACKAGE_TYPE_ART } from "./icon-map";
+import { useSiteTranslation } from "#site-translation";
 
 function AddButton({ href, children }: { href: string; children: React.ReactNode }) {
   return (
@@ -23,28 +24,25 @@ function AddButton({ href, children }: { href: string; children: React.ReactNode
 
 /** แท็บ "สินค้า": ศาลที่ขายและบริการเสริมของร้าน แถวหนาแน่น มีสวิตช์เปิด/ปิดขายในแถว */
 export function CatalogTab({ products, packages }: { products: ProductDTO[]; packages: PackageDTO[] }) {
+  const siteT = useSiteTranslation();
   return (
     <div className="max-w-5xl">
       <SectionTitle
         className="mt-6 lg:mt-8"
-        action={products.length > 0 ? <AddButton href="/provider/products/new">เพิ่มศาล</AddButton> : null}
-      >
-        ศาลที่ขาย
-      </SectionTitle>
+        action={products.length > 0 ? <AddButton href="/provider/products/new">{siteT("เพิ่มศาล")}</AddButton> : null}
+      >{siteT("ศาลที่ขาย")}</SectionTitle>
       {products.length === 0 ? (
         <EmptyState
-          title="ยังไม่มีศาลที่ขาย"
-          description="เพิ่มศาลที่ร้านขาย ลูกค้าจะเห็นเมื่อเปิดขายและร้านผ่านการตรวจสอบ"
+          title={siteT("ยังไม่มีศาลที่ขาย")}
+          description={siteT("เพิ่มศาลที่ร้านขาย ลูกค้าจะเห็นเมื่อเปิดขายและร้านผ่านการตรวจสอบ")}
           action={
             <LinkButton href="/provider/products/new" variant="gold" size="xl">
-              <Plus />
-              เพิ่มศาล
-            </LinkButton>
+              <Plus />{siteT("เพิ่มศาล")}</LinkButton>
           }
         />
       ) : (
         <>
-          <ListGroup label="ศาลที่ขาย" className="xl:hidden">
+          <ListGroup label={siteT("ศาลที่ขาย")} className="xl:hidden">
             {products.map((p) => (
               <li key={p.id} className="flex items-center pr-2 transition-colors hover:bg-muted">
                 <Link
@@ -55,7 +53,7 @@ export function CatalogTab({ products, packages }: { products: ProductDTO[]; pac
                   <span className="min-w-0 flex-1">
                     <span className="line-clamp-2 block text-base leading-snug font-medium">{p.name}</span>
                     <span className="mt-0.5 flex flex-wrap items-baseline gap-x-2 text-sm text-muted-foreground">
-                      {SHRINE_KINDS[p.kind]}
+                      {siteT.text(SHRINE_KINDS[p.kind])}
                     </span>
                     <Price amount={p.price} size="sm" />
                   </span>
@@ -66,7 +64,7 @@ export function CatalogTab({ products, packages }: { products: ProductDTO[]; pac
           </ListGroup>
           <DataTable
             from="xl"
-            caption="ศาลที่ขาย"
+            caption={siteT("ศาลที่ขาย")}
             rows={products}
             rowKey={(p) => p.id}
             rowHref={(p) => `/provider/products/${p.id}`}
@@ -86,7 +84,7 @@ export function CatalogTab({ products, packages }: { products: ProductDTO[]; pac
                 key: "kind",
                 header: "ประเภท",
                 className: "whitespace-nowrap text-muted-foreground",
-                cell: (p) => SHRINE_KINDS[p.kind],
+                cell: (p) => siteT(SHRINE_KINDS[p.kind]),
               },
               {
                 key: "price",
@@ -112,25 +110,21 @@ export function CatalogTab({ products, packages }: { products: ProductDTO[]; pac
       )}
 
       <SectionTitle
-        action={packages.length > 0 ? <AddButton href="/provider/packages/new">เพิ่มบริการ</AddButton> : null}
-      >
-        บริการเสริม
-      </SectionTitle>
+        action={packages.length > 0 ? <AddButton href="/provider/packages/new">{siteT("เพิ่มบริการ")}</AddButton> : null}
+      >{siteT("บริการเสริม")}</SectionTitle>
       {packages.length === 0 ? (
         <EmptyState
           art="garland"
-          title="ยังไม่มีบริการเสริม"
-          description="เพิ่มบริการ เช่น พิธีตั้งศาล หรือการถอนศาลเก่า"
+          title={siteT("ยังไม่มีบริการเสริม")}
+          description={siteT("เพิ่มบริการ เช่น พิธีตั้งศาล หรือการถอนศาลเก่า")}
           action={
             <LinkButton href="/provider/packages/new" variant="secondary" size="xl">
-              <Plus />
-              เพิ่มบริการ
-            </LinkButton>
+              <Plus />{siteT("เพิ่มบริการ")}</LinkButton>
           }
         />
       ) : (
         <>
-          <ListGroup label="บริการเสริม" className="xl:hidden">
+          <ListGroup label={siteT("บริการเสริม")} className="xl:hidden">
             {packages.map((pkg) => (
               <li key={pkg.id} className="flex items-center pr-2 transition-colors hover:bg-muted">
                 <Link
@@ -140,7 +134,7 @@ export function CatalogTab({ products, packages }: { products: ProductDTO[]; pac
                   <ThumbArt service={PACKAGE_TYPE_ART[pkg.type]} size="md" className={pkg.active ? undefined : "opacity-60"} />
                   <span className="min-w-0 flex-1">
                     <span className="line-clamp-2 block text-base leading-snug font-medium">{pkg.name}</span>
-                    <span className="mt-0.5 block text-sm text-muted-foreground">{PACKAGE_TYPES[pkg.type]}</span>
+                    <span className="mt-0.5 block text-sm text-muted-foreground">{siteT.text(PACKAGE_TYPES[pkg.type])}</span>
                     <Price amount={pkg.price} size="sm" />
                   </span>
                 </Link>
@@ -150,7 +144,7 @@ export function CatalogTab({ products, packages }: { products: ProductDTO[]; pac
           </ListGroup>
           <DataTable
             from="xl"
-            caption="บริการเสริมของร้าน"
+            caption={siteT("บริการเสริมของร้าน")}
             rows={packages}
             rowKey={(p) => p.id}
             rowHref={(p) => `/provider/packages/${p.id}`}
@@ -195,10 +189,10 @@ export function CatalogTab({ products, packages }: { products: ProductDTO[]; pac
         </>
       )}
 
-      <ListGroup className="mt-10" label="เร็ว ๆ นี้">
+      <ListGroup className="mt-10" label={siteT("เร็ว ๆ นี้")}>
         <ListRow
-          title="โปรโมชันของร้าน"
-          meta="ลดราคาศาลหรือบริการในช่วงที่ต้องการ"
+          title={siteT("โปรโมชันของร้าน")}
+          meta={siteT("ลดราคาศาลหรือบริการในช่วงที่ต้องการ")}
           trailing={<SoonBadge />}
         />
       </ListGroup>

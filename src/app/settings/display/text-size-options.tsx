@@ -6,9 +6,11 @@ import { toast } from "sonner";
 import { Button } from "@/components/ui/button";
 import { setTextSize } from "@/server/actions/settings";
 import { cn } from "@/lib/utils";
+import { useSiteTranslation } from "#site-translation";
 
 /** เลือกขนาดตัวอักษร ผลจะเห็นทั้งแอปเมื่อหน้าโหลดใหม่ และตัวอย่างด้านล่างแสดงผลทันที */
 export function TextSizeOptions({ initialLarge }: { initialLarge: boolean }) {
+  const siteT = useSiteTranslation();
   const [large, setLarge] = useState(initialLarge);
   const [pending, startTransition] = useTransition();
 
@@ -20,7 +22,7 @@ export function TextSizeOptions({ initialLarge }: { initialLarge: boolean }) {
       const res = await setTextSize({ large: next });
       if (!res.ok) {
         setLarge(previous);
-        toast.error(res.error);
+        toast.error(siteT(res.error));
       }
     });
   }
@@ -29,14 +31,14 @@ export function TextSizeOptions({ initialLarge }: { initialLarge: boolean }) {
     <div className="flex flex-col gap-8">
       <div className="flex flex-col gap-3 lg:grid lg:grid-cols-2">
         <SizeCard
-          title="ขนาดปกติ"
+          title={siteT("ขนาดปกติ")}
           selected={!large}
           disabled={pending}
           sampleClass="text-base"
           onSelect={() => choose(false)}
         />
         <SizeCard
-          title="ขนาดใหญ่"
+          title={siteT("ขนาดใหญ่")}
           selected={large}
           disabled={pending}
           sampleClass="text-2xl"
@@ -45,13 +47,9 @@ export function TextSizeOptions({ initialLarge }: { initialLarge: boolean }) {
       </div>
 
       <section className="border-t border-border pt-6">
-        <h2 className="font-display text-xl font-normal">ตัวอย่าง</h2>
-        <p className="mt-2 text-base">
-          นี่คือข้อความตัวอย่าง ใช้ดูขนาดตัวอักษรที่คุณเลือกไว้ ตัวอักษรทั้งแอปจะเปลี่ยนตามขนาดนี้
-        </p>
-        <Button type="button" variant="secondary" size="xl" className="mt-4 w-full lg:w-auto" tabIndex={-1}>
-          ปุ่มตัวอย่าง
-        </Button>
+        <h2 className="font-display text-xl font-normal">{siteT("ตัวอย่าง")}</h2>
+        <p className="mt-2 text-base">{siteT("นี่คือข้อความตัวอย่าง ใช้ดูขนาดตัวอักษรที่คุณเลือกไว้ ตัวอักษรทั้งแอปจะเปลี่ยนตามขนาดนี้")}</p>
+        <Button type="button" variant="secondary" size="xl" className="mt-4 w-full lg:w-auto" tabIndex={-1}>{siteT("ปุ่มตัวอย่าง")}</Button>
       </section>
     </div>
   );
@@ -70,6 +68,7 @@ function SizeCard({
   sampleClass: string;
   onSelect: () => void;
 }) {
+  const siteT = useSiteTranslation();
   return (
     <button
       type="button"
@@ -83,7 +82,7 @@ function SizeCard({
     >
       <span className="min-w-0 flex-1">
         <span className="block text-base font-medium">{title}</span>
-        <span className={cn("mt-1 block", sampleClass)}>ตัวอย่างข้อความ ก ข ค 123</span>
+        <span className={cn("mt-1 block", sampleClass)}>{siteT("ตัวอย่างข้อความ ก ข ค 123")}</span>
       </span>
       <span
         aria-hidden="true"

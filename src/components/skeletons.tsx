@@ -1,6 +1,7 @@
 import { Skeleton } from "@/components/ui/skeleton";
 import { CardGrid } from "@/components/page-layout";
 import { cn } from "@/lib/utils";
+import { useSiteTranslation } from "#site-translation";
 
 /*
  * โครงรอโหลดที่มีรูปทรงเดียวกับหน้าจริง (หัวเรื่อง การ์ดศาล แถวรายการ) กะพริบความทึบเบา ๆ
@@ -84,8 +85,9 @@ export function ListSkeleton({ count = 4 }: { count?: number }) {
 
 /** หน้าแรก: แผงเด่น + แถวบริการ + กริดศาล */
 export function HomeSkeleton() {
+  const siteT = useSiteTranslation();
   return (
-    <div aria-busy="true" aria-label="กำลังโหลด">
+    <div aria-busy="true" aria-label={siteT("กำลังโหลด")}>
       <Skeleton className="h-80 w-full rounded-3xl lg:h-[26rem]" />
       <div className="mt-12 lg:mt-20 lg:grid lg:grid-cols-[16rem_minmax(0,1fr)] lg:gap-14">
         <div>

@@ -1,14 +1,16 @@
 import { AppShell } from "@/components/app-shell";
 import { Skeleton } from "@/components/ui/skeleton";
+import { useSiteTranslation } from "#site-translation";
 
 /**
  * โครงรอโหลด: รูปทรงเดียวกับหน้าจริง (หัวเรื่อง การ์ดเด่น รายการ) แสงวิ่งผ่านเบา ๆ
  * เดสก์ท็อป: เนื้อหาหลักกับแผงด้านข้างเหมือนหน้ารายละเอียด ไม่ใช่โครงมือถือที่ยืดกว้าง
  */
 export default function Loading() {
+  const siteT = useSiteTranslation();
   return (
     <AppShell width="full">
-      <div aria-busy="true" aria-label="กำลังโหลด">
+      <div aria-busy="true" aria-label={siteT("กำลังโหลด")}>
         <div className="flex flex-col gap-4 lg:gap-5">
           <div className="flex items-center gap-3">
             <Skeleton className="size-11 rounded-full lg:hidden" />

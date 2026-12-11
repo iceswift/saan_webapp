@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef, useState } from "react";
+import { useCustomerLocale } from "./customer-locale";
 import { formatBaht } from "@/lib/format";
 import { cn } from "@/lib/utils";
 import { priceNumberClass, type priceSizes } from "./price";
@@ -24,6 +25,7 @@ export function PriceTicker({
   className?: string;
 }) {
   // ระหว่างวิ่ง: ค่าที่แสดงอยู่ (null = แสดงค่าจริงตรง ๆ)
+  const locale = useCustomerLocale();
   const [running, setRunning] = useState<number | null>(null);
   const shownRef = useRef(amount);
   const frameRef = useRef(0);
@@ -50,8 +52,8 @@ export function PriceTicker({
 
   return (
     <span className={cn(priceNumberClass(size, emphasis), className)}>
-      <span className="sr-only">{formatBaht(amount)}</span>
-      <span aria-hidden="true">{formatBaht(running ?? amount)}</span>
+      <span className="sr-only">{formatBaht(amount, locale)}</span>
+      <span aria-hidden="true">{formatBaht(running ?? amount, locale)}</span>
     </span>
   );
 }
