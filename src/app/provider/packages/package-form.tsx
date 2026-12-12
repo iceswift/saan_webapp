@@ -115,7 +115,7 @@ export function PackageForm({
                 <div className="flex items-start gap-4">
                   <ThumbArt service={type ? PACKAGE_TYPE_ART[type] : "offering"} size="md" />
                   <div className="min-w-0 flex-1">
-                    <p className="text-sm text-muted-foreground">{type ? PACKAGE_TYPES[type] : siteT("ยังไม่เลือกประเภท")}</p>
+                    <p className="text-sm text-muted-foreground">{type ? siteT(PACKAGE_TYPES[type]) : siteT("ยังไม่เลือกประเภท")}</p>
                     <p className="line-clamp-2 text-base leading-snug font-medium">
                       {name.trim() || siteT("ชื่อบริการของคุณ")}
                     </p>

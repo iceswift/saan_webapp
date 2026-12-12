@@ -8,6 +8,8 @@ import { fileURLToPath } from 'node:url';
 import path from 'node:path';
 import { PrismaClient } from '@prisma/client';
 
+// Keep Thai copy assertions explicit while testing the default separately.
+const inThai = cookie => cookie + '; saan_customer_locale=th';
 const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
 const stamp = new Date().toISOString().replaceAll(/[:.]/g, '-');
 const scratch = path.join(root, 'storage/tests/coursework-http');
@@ -231,7 +233,7 @@ try {
     assert.deepEqual(events.map(({ byRole, title }) => [byRole, title]), [['CUSTOMER', 'ลูกค้ายกเลิกคำสั่ง']]);
     const notices = after.notices.filter(({ id }) => !before.notices.some((notice) => notice.id === id));
     assert.deepEqual(notices.map(({ userId, title }) => [userId, title]), paid ? [[owner.id, 'ลูกค้ายกเลิกคำสั่ง']] : []);
-    const response = await fetch(base + '/orders/' + id, { headers: { Cookie: buyerCookie } });
+    const response = await fetch(base + '/orders/' + id, { headers: { Cookie: inThai(buyerCookie) } });
     const html = await response.text();
     assert.ok(html.includes('คำสั่งนี้ถูกยกเลิก'));
     assert.equal(html.includes('มียอดชำระที่ต้องคืน ทีมงานกำลังตรวจสอบขั้นตอน ยังไม่ได้คืนเงิน'), paid);
@@ -367,7 +369,7 @@ try {
   await check('D2-T4-02A existing finance summaries are shop-scoped and state-aware', async () => {
     const financeRoute = '/provider/finance';
     const summary = async (cookie) => {
-      const response = await fetch(base + financeRoute, { headers: { Cookie: cookie } });
+      const response = await fetch(base + financeRoute, { headers: { Cookie: inThai(cookie) } });
       assert.equal(response.status, 200);
       return (await response.text()).replaceAll('<!-- -->', '');
     };
@@ -435,7 +437,7 @@ try {
     }
     const route = '/provider/finance?month=2025-11';
     async function values(cookie, url) {
-      const response = await fetch(base + url, { headers: { Cookie: cookie } });
+      const response = await fetch(base + url, { headers: { Cookie: inThai(cookie) } });
       assert.equal(response.status, 200);
       const html = (await response.text()).replaceAll('<!-- -->', '');
       assert.ok(html.includes('สรุปยอดขายรายเดือน'));
@@ -446,7 +448,7 @@ try {
     assert.deepEqual(await values(otherProviderCookie, route + '&providerId=' + shop.id), [1, 1, 700]);
     assert.deepEqual(await values(providerCookie, '/provider/finance?month=2025-10'), [1, 1, 900]);
     assert.deepEqual(await values(providerCookie, '/provider/finance?month=2025-12'), [1, 1, 1200]);
-    const unrelated = await fetch(base + route, { headers: { Cookie: buyerCookie }, redirect: 'manual' });
+    const unrelated = await fetch(base + route, { headers: { Cookie: inThai(buyerCookie) }, redirect: 'manual' });
     assert.equal((await unrelated.text()).includes('สรุปยอดขายรายเดือน'), false);
     console.log(JSON.stringify({ test: 'D2-T4-02B', month: '2025-11', shopA: [3, 2, 5300], shopB: [1, 1, 700] }));
   });
@@ -461,7 +463,7 @@ try {
     address: 'F07 SYNTHETIC PRIVATE SHRINE ADDRESS',
   };
   const privatePage = async (route, cookie) => {
-    const response = await fetch(base + route, { headers: { Cookie: cookie } });
+    const response = await fetch(base + route, { headers: { Cookie: inThai(cookie) } });
     return response.text();
   };
   let vowId;
@@ -850,7 +852,7 @@ try {
     const deliveryNotices = done.notices.filter(({ id }) => !confirmed.notices.some((notice) => notice.id === id));
     assert.deepEqual(deliveryNotices.map(({ userId, title }) => [userId, title]), [[buyer.id, 'ร้านแจ้งว่างานเสร็จ']]);
     const buyerUrl = base + '/orders/' + repairOrderId;
-    const awaiting = await fetch(buyerUrl, { headers: { Cookie: buyerCookie } });
+    const awaiting = await fetch(buyerUrl, { headers: { Cookie: inThai(buyerCookie) } });
     assert.ok((await awaiting.text()).includes('ร้านทำงานเสร็จแล้ว รอคุณตรวจรับ'));
 
     for (const cookie of ['', outsiderCookie, providerCookie]) {
@@ -867,9 +869,9 @@ try {
     assert.equal((await settle(repairOrderId)).result.ok, true);
     assert.deepEqual(await readFulfillment(repairOrderId), completed);
 
-    const reloaded = await fetch(buyerUrl, { headers: { Cookie: buyerCookie } });
+    const reloaded = await fetch(buyerUrl, { headers: { Cookie: inThai(buyerCookie) } });
     assert.ok((await reloaded.text()).includes('งานเสร็จสมบูรณ์'));
-    const foreign = await fetch(buyerUrl, { headers: { Cookie: outsiderCookie } });
+    const foreign = await fetch(buyerUrl, { headers: { Cookie: inThai(outsiderCookie) } });
     assert.equal((await foreign.text()).includes('F06 private synthetic address'), false);
     console.log(JSON.stringify({ test: 'F06-AC-02', orderId: repairOrderId, code: completed.order.code,
       status: completed.order.status, payments: completed.payments.map(({ kind, amount }) => ({ kind, amount })),
@@ -955,7 +957,7 @@ try {
       assert.ok(html.includes(requestInput.address) && html.includes(ownNote));
       assert.equal(html.includes(competingNote), false);
     }
-    const html = await readPage('/requests/' + requestId, buyerCookie);
+    const html = await readPage('/requests/' + requestId, inThai(buyerCookie));
     for (const text of [shop.name, otherShop.name, updatedNote, otherNote, '2,590', '3,490', 'ราคาต่ำสุด']) {
       assert.ok(html.includes(text), 'Owner comparison is missing: ' + text);
     }
@@ -1058,6 +1060,20 @@ try {
     assert.ok(html.includes(order.code) && html.includes('2,593') && html.includes('778'));
     console.log(JSON.stringify({ test: 'F05-AC-05', requestId: id, quoteId: winner.id, orderId: order.id,
       code: order.code, total: order.total, deposit: order.deposit, status: order.status }));
+  });
+
+  await check('Default English across public, customer, provider and admin pages', async () => {
+    for (const [route, cookie] of [
+      ['/', ''], ['/login', 'saan_customer_locale=invalid'], ['/browse', ''],
+      ['/orders', buyerCookie], ['/provider', providerCookie], ['/admin', adminCookie],
+    ]) {
+      const response = await fetch(base + route, { headers: { Cookie: cookie }, redirect: 'manual' });
+      assert.equal(response.status, 200, route);
+      const html = await response.text();
+      assert.match(html, /<html[^>]*\blang="en"/, route);
+      assert.ok(html.includes('Switch to Thai'), route);
+    }
+    assert.match(await readPage('/browse', 'saan_customer_locale=th'), /<html[^>]*\blang="th"/);
   });
 
   await check('F61-AC-02 localized request and quote pages preserve the owner and stored prices', async () => {
@@ -1250,7 +1266,7 @@ try {
       assert.equal((await readProvider()).status, 'VERIFIED');
       const added = (await notices()).filter(({ id }) => !beforeNotices.some((notice) => notice.id === id));
       assert.equal(added.length, 1);
-      const shopPage = await fetch(base + '/provider', { headers: { Cookie: otherProviderCookie } });
+      const shopPage = await fetch(base + '/provider', { headers: { Cookie: inThai(otherProviderCookie) } });
       const html = await shopPage.text();
       assert.ok(html.includes(pending.name) && html.includes('ดูหน้าร้านที่ลูกค้าเห็น'));
       console.log(JSON.stringify({ test: 'F09-AC-01', providerId, status: 'VERIFIED',
@@ -1292,7 +1308,7 @@ try {
 
     const financeRoute = '/admin/finance';
     const operationsRoute = '/admin/operations';
-    const page = (route, cookie) => fetch(base + route, { headers: { Cookie: cookie }, redirect: 'manual' });
+    const page = (route, cookie) => fetch(base + route, { headers: { Cookie: inThai(cookie) }, redirect: 'manual' });
     const financeResponse = await page(financeRoute, adminCookie);
     const operationsResponse = await page(operationsRoute, adminCookie);
     assert.equal(financeResponse.status, 200);

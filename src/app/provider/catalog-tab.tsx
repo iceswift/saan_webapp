@@ -164,7 +164,7 @@ export function CatalogTab({ products, packages }: { products: ProductDTO[]; pac
                 key: "type",
                 header: "ประเภท",
                 className: "whitespace-nowrap text-muted-foreground",
-                cell: (p) => PACKAGE_TYPES[p.type],
+                cell: (p) => siteT(PACKAGE_TYPES[p.type]),
               },
               {
                 key: "price",

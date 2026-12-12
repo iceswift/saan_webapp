@@ -5,7 +5,7 @@ import { formatDistance } from "./geo";
 export type CustomerLocale = "th" | "en";
 export const CUSTOMER_LOCALE_COOKIE = "saan_customer_locale";
 export function customerLocale(value?: string): CustomerLocale {
-  return value === "en" ? "en" : "th";
+  return value === "th" ? "th" : "en";
 }
 
 export function customerText<T, U>(locale: CustomerLocale, thai: T, english: U): T | U {

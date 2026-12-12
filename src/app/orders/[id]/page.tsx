@@ -48,7 +48,7 @@ const QUICK_REPLIES = ["สอบถามรายละเอียดเพ�
 const STEP_LABELS = [...ORDER_FLOW_STEPS.map((s) => s.label)];
 
 /** ประโยคสถานะเดียวของคำสั่ง (ที่มาเดียวของข้อความสถานะในหน้านี้) */
-function describe(order: OrderDetail): {
+function describe(order: OrderDetail, siteT: Awaited<ReturnType<typeof getSiteTranslation>>): {
   title: string;
   detail?: string;
   tone: "wait" | "info" | "good" | "bad";
@@ -58,17 +58,17 @@ function describe(order: OrderDetail): {
     case "AWAITING_DEPOSIT":
       return { title: "รอจ่ายมัดจำเพื่อให้ร้านรับงาน", detail: shop, tone: "wait" };
     case "AWAITING_PROVIDER":
-      return { title: "รอร้านยืนยันและนัดวัน", detail: `จ่ายมัดจำแล้ว · ${shop}`, tone: "wait" };
+      return { title: "รอร้านยืนยันและนัดวัน", detail: siteT("จ่ายมัดจำแล้ว · {0}", shop), tone: "wait" };
     case "CONFIRMED":
       return {
         title: order.scheduledAt ? `ร้านนัดเข้างาน ${formatWhen(order.scheduledAt)}` : "ร้านยืนยันแล้ว",
-        detail: order.scheduledAt ? shop : `${shop} จะแจ้งวันและเวลาอีกครั้ง`,
+        detail: order.scheduledAt ? shop : siteT("{0} จะแจ้งวันและเวลาอีกครั้ง", shop),
         tone: "info",
       };
     case "DONE":
       return { title: "ร้านทำงานเสร็จแล้ว รอคุณตรวจรับ", detail: shop, tone: "wait" };
     case "COMPLETED":
-      return { title: "งานเสร็จสมบูรณ์", detail: `ขอบคุณที่ใช้บริการ ${shop}`, tone: "good" };
+      return { title: "งานเสร็จสมบูรณ์", detail: siteT("ขอบคุณที่ใช้บริการ {0}", shop), tone: "good" };
     case "CANCELLED": {
       return {
         title: "คำสั่งนี้ถูกยกเลิก",
@@ -90,7 +90,7 @@ export default async function OrderDetailPage({ params }: PageProps<"/orders/[id
   if (order.viewerIs !== "CUSTOMER") redirect(`/provider/orders/${id}`);
 
   const stepIndex = orderStepIndex(order.status);
-  const status = describe(order);
+  const status = describe(order, siteT);
   const refundCases = order.status === "CANCELLED" ? await customerRefundCases(order.id, user.id) : [];
   const hasAction =
     order.status === "AWAITING_DEPOSIT" ||
@@ -117,14 +117,14 @@ export default async function OrderDetailPage({ params }: PageProps<"/orders/[id
   const after = {
     deposit: {
       title: "รอร้านยืนยันและนัดวัน",
-      detail: `จ่ายมัดจำแล้ว · ${shop}`,
+      detail: siteT("จ่ายมัดจำแล้ว · {0}", shop),
       tone: "wait" as const,
       steps: STEP_LABELS,
       step: 1,
     },
     complete: {
       title: "งานเสร็จสมบูรณ์",
-      detail: `ขอบคุณที่ใช้บริการ ${shop}`,
+      detail: siteT("ขอบคุณที่ใช้บริการ {0}", shop),
       tone: "good" as const,
       steps: STEP_LABELS,
       step: STEP_LABELS.length,

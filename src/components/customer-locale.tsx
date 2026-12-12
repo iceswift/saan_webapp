@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { customerText, type CustomerLocale } from "@/lib/customer-locale";
 import { saveCustomerLocale } from "@/server/actions/customer-locale";
 
-const CustomerLocaleContext = createContext<CustomerLocale>("th");
+const CustomerLocaleContext = createContext<CustomerLocale>("en");
 
 export function CustomerLocaleProvider({ preference, children }: { preference: CustomerLocale; children: ReactNode }) {
   const locale = preference;
@@ -38,7 +38,7 @@ export function CustomerLanguagePicker({ compact = false }: { compact?: boolean 
         aria-label={customerText(locale, "เปลี่ยนเป็นภาษาอังกฤษ", "Switch to Thai")}
       >
         <Languages aria-hidden="true" />
-        <span className={compact ? "sr-only" : undefined} lang={locale === "en" ? "th" : "en"}>{customerText(locale, "English", "ไทย")}</span>
+        <span className={compact ? "sr-only" : undefined} lang="en">{customerText(locale, "English", "Thai")}</span>
       </Button>
   );
   return compact ? picker : (
