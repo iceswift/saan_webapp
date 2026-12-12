@@ -84,14 +84,14 @@ export function SiteHeader() {
           <ArchMark className="size-7" />
           <span className="font-display text-2xl leading-none font-normal">
             <span className="sr-only"><CustomerCopy thai="Saan หน้าแรก" english="Saan home" /></span>
-            <span aria-hidden="true" lang="th">{siteT("ศาล")}</span>
+            <span aria-hidden="true">{siteT.locale === "en" ? "Saan" : "ศาล"}</span>
           </span>
-          <span
+          {siteT.locale === "th" && <span
             aria-hidden="true"
             className="max-w-12 overflow-hidden text-base text-muted-foreground transition-[max-width,opacity] duration-(--dur-base) ease-soft group-data-scrolled/island:max-w-0 group-data-scrolled/island:opacity-0 max-xl:[.text-large_&]:hidden"
           >
             Saan
-          </span>
+          </span>}
         </Link>
         <HeaderNav />
         {/* ช่องค้นหาเป็นส่วนเดียวที่ยืดหดได้ เพื่อให้แถบไม่ล้นเมื่อมีปุ่มร้านหรือผู้ดูแลเพิ่มเข้ามา */}

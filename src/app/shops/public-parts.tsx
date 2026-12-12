@@ -65,7 +65,7 @@ export function ReviewItem({ review, locale: localeOverride }: { review: PublicR
       <Monogram name={monogramName(label)} size="sm" />
       <div className="min-w-0 flex-1">
         <div className="flex flex-wrap items-center justify-between gap-x-3 gap-y-1">
-          <p className="text-base font-medium">{review.customerName}</p>
+          <p className="text-base font-medium">{locale === "en" ? siteT(label) : review.customerName}</p>
           <span className="text-sm text-muted-foreground">{locale === "th" ? formatShortDate(review.createdAt, siteT.locale) : customerDate(locale, review.createdAt, { day: "numeric", month: "short", year: "numeric" })}</span>
         </div>
         <div className="mt-1">
