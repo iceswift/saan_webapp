@@ -1,5 +1,8 @@
 {
-  "({0} รายการรอตรวจผลหรือดำเนินการ)": "({0} Waiting for the result to be checked or processed",
+  "({0} รายการรอตรวจผลหรือดำเนินการ)": "({0} awaiting review)",
+  "ใช้การชำระเงินจำลอง ไม่มีการตรวจผลจากธนาคาร": "Mock payments are active. No bank reconciliation runs in this mode.",
+  "ตรวจสอบผลสำรองข้อมูลใน Cloud SQL แยกจากระบบสำรองของแอป": "Check managed backups in Cloud SQL. This indicator tracks only the application backup job.",
+  "แสดง {0} รายการแรกจาก {1} รายการ": "Showing the first {0} of {1} operations",
   "(ยังไม่ยืนยันจ่ายสำเร็จ)": "(I have not confirmed the payment.)",
   "(วันนี้)": "(Today) I'm going to go to school.",
   "(เส้นตรง ไม่ใช่ระยะทางถนน)": "(Straight line, not road distance)",

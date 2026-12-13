@@ -387,7 +387,7 @@ export default async function BrowsePage({ searchParams }: PageProps<"/browse">)
             }
           />
         ) : (
-          <CardGrid cols="products-side">
+          <CardGrid cols="products-side" className="max-[400px]:grid-cols-1 max-[400px]:[&_.line-clamp-2]:line-clamp-none max-[400px]:[&_.truncate]:whitespace-normal max-[400px]:[&_.truncate]:h-auto max-[400px]:[&_li]:[overflow-wrap:anywhere]">
             {products.map((product) => (
               <Reveal as="li" key={product.id}>
                 <ProductCard locale={locale} product={product} href={`/products/${product.id}?${new URLSearchParams({ ...(area ? { area } : {}), ...(nearParam ? { near: nearParam } : {}), from: browseHref(filters) })}`} />
