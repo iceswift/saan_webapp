@@ -1,0 +1,31 @@
+# Final release verification supplement
+
+Release `a5700714eb997ec01a5f980e4afae1b24ef8457e` · 30 November 2026 · Team verification, AI-assisted.
+
+## FINAL-DEPLOY-01 · CI and serving acceptance
+
+The exact submitted main candidate passed [CI and Cloud Run release](https://github.com/iceswift/saan_webapp/actions/runs/46290597336). The workflow compiled the production build, passed 34 unit and 69 integration checks with zero failures or skips, verified the PostgreSQL migrations and constraints, built the Docker image, then passed database and HTML smoke checks before and after promotion. Its PostgreSQL job also passed the durable mock receipt replay test (1/1). At the time of that release, public traffic served `saan-00025-daz`. On 11 December 2026, the assessed revision was pinned to a [dedicated grading URL](https://final-a570071---saan-ejyiswz5ca-as.a.run.app/). The home page, Browse and the health endpoint returned HTTP 200 on that URL. Default public traffic remained on the newer `saan-00027-lef` revision, and the Deliverable 2 tag remained on `saan-00022-ril`.
+
+## FINAL-PERSIST-01 · Read durable records after Cloud Run redeployment
+
+The owner previously created synthetic vow `synthetic-record` with a pin on UAT revision `saan-uat-s3-a570071`. A separate Cloud Run redeployment created `saan-uat-final-persist-a570071` under tag `final-persist` at 0% default traffic. Both private revisions resolved to image digest `sha256:8f8f304034a412e45a54768de9a97c9d3abf72910021357302783595ab94e3b0`. The redeployment used release manifest digest `sha256:54161c40d621dccf7c1296b3d76b7ab02e3ff2f2c56314d5f76805bf43fe3ca7`. Both private revisions use the isolated `saan_uat` Cloud SQL database. Cloud Shell confirmed the two revision identities and traffic allocations at 21:13 ICT.
+
+The synthetic buyer signed in on the new tagged URL. The expected vow name and the directions link appeared on the same stored record. The buyer reopened existing order `SN-595681` on the new revision and observed the same confirmed appointment (29 November at 09:00 ICT), THB 1,000 total and paid THB 300 mock deposit. **PASS for the selected Cloud SQL records across UAT revisions.** No payment action or data migration occurred in this exercise. During the 30 November exercise, public traffic stayed on `saan-00025-daz` and private default traffic stayed on `saan-uat-00001-5nm`. This check covers the selected database records. The upload restore exercise is a separate verification.
+
+## FINAL-ACCESS-01 · Backend calendar authorization
+
+On the same tagged UAT revision, the order calendar GET returned a JSON sign-in error after the owner logged out. After signing in as a different synthetic account, the same GET returned an order-not-found error with no calendar or appointment data. **PASS for the selected anonymous and unrelated-account denials.** The browser captured the actual JSON response text. The route defines HTTP 401 and 404 for these cases in `src/app/orders/[id]/calendar/route.ts`.
+
+## FINAL-HTTP-01 · Local production build and built HTTP regression
+
+On 30 November a fresh Webpack production build succeeded. The built HTTP harness passed 42/42 checks with zero failures and skips on a new isolated SQLite database. The worktree commit `a996a74455fb8efbbc6a1cf0d084b26a2b422d36` and final main `a570071` have the same complete tracked Git tree `1bee43332b9d89f00734815b47f9c1c3594eb727`. A working-tree diff check confirmed no differences to the app, schema, tests, build config or harness. Cases included booking lead-time rejection without writes, quote persistence and competition, settlement, authenticated ownership boundaries, private pin readback, and admin controls. This team run exercised built HTTP and server actions with synthetic data and mock payments. The result is separate from the deployed Cloud SQL checks.
+
+## FINAL-UI-01 · Narrow layout, keyboard focus and language
+
+On the public release at 325 × 780 CSS px, Playwright measured `/shops` and `/browse` across normal/large text and light/dark themes. No horizontal overflow occurred in 8/8 checks. Four keyboard sequences applied a province filter and returned focus after Escape. Filter buttons measured 48/57 CSS px and chips 44/52.25 CSS px in normal/large text. The selected focus case had a visible unclipped 2 px outline. **PASS for the selected NFR-03 checks.** The public directory contained no verified listings. On the same-image private revision, the list showed two synthetic verified shops and zero pins. Enter selected `staging-provider`, moved focus to the selected shop heading and exposed the link that opened the correct public shop profile. **PASS for the tested unpinned list fallback.** The owner profile write remains separate from these final browser checks.
+
+The public #61 browser smoke passed 7/7 checks at the same width. It verified Thai default, English switching and reload, preserved active filters, the quote sign-in return path, Thai on the Thai-only shop route and switching back to Thai. This public run covers the selected signed-out UI path. The authenticated quote comparison is covered separately by the local built HTTP regression.
+
+## FINAL-RESTORE-01 · Final-version PostgreSQL and upload recovery
+
+On 30 November at approximately 21:19 ICT, the team built the Docker runtime from an unmodified `git archive` of `a570071`. The local image ID was `sha256:e38feca67966efba892e262dbe6b3381492b64454be51d7468c401c60874d079`. The F09-AC-03 drill used two disposable Docker Compose projects with PostgreSQL 16. The source applied all 10 migrations. Recovery refused an occupied database and an occupied upload directory. All 4 bundle checksums passed. The restored database matched the source counts for 2 users and one provider, order, payment, money operation and order event. The confirmed synthetic order retained its appointment, total and deposit. The new application container reported healthy and served an upload with the original SHA-256 `22056e41cc4106ac582c0cc793e17b2b138ad590685718c387c4d091ae8fa75d`. **PASS for F09-AC-03 on the final-release source.** Both drill projects were torn down. This local drill verifies database and upload recovery. FINAL-PERSIST-01 separately verifies selected Cloud SQL records across private Cloud Run revisions.
