@@ -1317,6 +1317,15 @@ try {
     const operations = await operationsResponse.text();
     assert.ok(finance.includes('โหมดทดสอบ') && finance.includes('ยอดที่ต้องคืน'));
     assert.ok(operations.includes('รอผลเกิน 30 นาที') && operations.includes('ยังยืนยันผลไม่ได้'));
+    const checkCount = (html, expected) => {
+      const heading = html.replaceAll('<!-- -->', '').match(/\((\d+) รายการรอตรวจผลหรือดำเนินการ\)/);
+      assert.equal(Number(heading?.[1]), expected, 'Operations heading must include overdue items');
+    };
+    const immediate = await db.moneyOperation.count({where:{status:{in:['UNKNOWN','ACTION_REQUIRED']}}});
+    const overdue = await db.moneyOperation.count({where:{
+      status:{in:['PENDING','PROCESSING']}, createdAt:{lt:new Date(Date.now()-30*60_000)},
+    }});
+    checkCount(operations, immediate + overdue);
     const labels = {
       ACTION_REQUIRED: 'ต้องตรวจสอบขั้นตอนคืนเงิน ยังไม่ได้ส่งคำสั่ง',
       UNKNOWN: 'รอตรวจสอบผล',
@@ -1350,6 +1359,12 @@ try {
     for (const { operation } of fixtures) {
       assert.deepEqual(await db.moneyOperation.findUnique({ where: { id: operation.id } }), operation);
     }
+    const fourth = fixtures[3].operation;
+    await db.moneyOperation.update({where:{id:fourth.id},data:{createdAt:age}});
+    const aged = await (await page(operationsRoute, adminCookie)).text();
+    checkCount(aged, immediate + overdue + 1);
+    assert.ok(aged.includes(fixtures[3].code) && !aged.includes(fixtures[4].code));
+    console.log(JSON.stringify({test:'Quevo-07', before:immediate+overdue, after:immediate+overdue+1, successExcluded:true}));
     console.log(JSON.stringify({ test: 'F09-AC-02', queue: fixtures.map(({ code, entersQueue, operation }) => ({
       code, entersQueue, status: operation.status, amountMinor: operation.amountMinor,
     })) }));
